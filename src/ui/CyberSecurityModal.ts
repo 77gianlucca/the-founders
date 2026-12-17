@@ -295,7 +295,7 @@ function ensureCyberStyles(): void {
       background: linear-gradient(162deg, rgba(13, 20, 38, 0.98) 0%, rgba(6, 10, 22, 0.99) 100%);
       border: 1px solid rgba(148, 163, 184, 0.26);
       border-radius: 20px;
-      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(56, 189, 248, 0.14) inset;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.14) inset;
       overflow: hidden;
     }
     #cyber-security-modal .cs-card.align-white {
@@ -420,8 +420,8 @@ function ensureCyberStyles(): void {
       color: #ffffff;
     }
     #cyber-security-modal .cs-tab-btn.active {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.32));
-      border-color: rgba(56, 189, 248, 0.7);
+      background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.28), rgba(99, 102, 241, 0.32));
+      border-color: rgba(var(--hx-accent-rgb), 0.7);
       color: #ffffff;
     }
     #cyber-security-modal .cs-tab-btn.active.danger-tab {
@@ -744,8 +744,8 @@ function ensureCyberStyles(): void {
       border: 1px solid rgba(148, 163, 184, 0.22);
     }
     #cyber-security-modal .cs-sec-card.escort-highlight {
-      border-color: rgba(56, 189, 248, 0.45);
-      background: linear-gradient(150deg, rgba(14, 165, 233, 0.12), rgba(22, 33, 55, 0.82));
+      border-color: rgba(var(--hx-accent-rgb), 0.45);
+      background: linear-gradient(150deg, rgba(var(--hx-accent-rgb), 0.12), rgba(22, 33, 55, 0.82));
     }
     #cyber-security-modal .cs-sec-head {
       display: flex;
@@ -783,9 +783,9 @@ function ensureCyberStyles(): void {
       border: 1px solid rgba(148, 163, 184, 0.35);
     }
     #cyber-security-modal .cs-pip.on {
-      background: #22d3ee;
-      border-color: #67e8f9;
-      box-shadow: 0 0 8px rgba(34, 211, 238, 0.75);
+      background: var(--hx-accent);
+      border-color: var(--hx-accent-2);
+      box-shadow: 0 0 8px rgba(var(--hx-accent-rgb), 0.75);
     }
     #cyber-security-modal .cs-level-bar {
       width: 100%;
@@ -797,7 +797,7 @@ function ensureCyberStyles(): void {
     #cyber-security-modal .cs-level-fill {
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #38bdf8, #34d399);
+      background: linear-gradient(90deg, var(--hx-accent), var(--hx-accent-2));
     }
 
     /* Raids Tab */
@@ -1117,8 +1117,8 @@ function ensureCyberStyles(): void {
       border-color: rgba(255, 255, 255, 0.52);
     }
     .cs-threat-btn.hack {
-      border-color: rgba(56, 189, 248, 0.65);
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.3), rgba(15, 23, 42, 0.9));
+      border-color: rgba(var(--hx-accent-rgb), 0.65);
+      background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.3), rgba(15, 23, 42, 0.9));
     }
     .cs-threat-btn.guard {
       border-color: rgba(52, 211, 153, 0.65);
@@ -1688,7 +1688,7 @@ export class CyberSecurityModal {
                 <h3 class="cs-sec-title">${escapeHtml(item.icon)} ${escapeHtml(item.name)}</h3>
                 <p class="cs-sec-desc">${escapeHtml(item.description)}</p>
               </div>
-              <span class="cs-pill mono" style="color:#7dd3fc;">Nv. ${lvl}/${item.maxLevel}</span>
+              <span class="cs-pill mono" style="color:var(--hx-accent);">Nv. ${lvl}/${item.maxLevel}</span>
             </div>
 
             ${pipsHtml ? `<div style="margin-top:10px;">${pipsHtml}</div>` : ''}
@@ -1903,7 +1903,7 @@ export class CyberSecurityModal {
           <div style="font-size:0.75rem; color:#cbd5e1; line-height:1.35;">${escapeHtml(vec.description)}</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px; font-family:'JetBrains Mono',monospace; font-size:0.71rem;">
             <span style="color:#6ee7b7;">💰 Loot: ${vec.lootMult.toFixed(2)}x</span>
-            <span style="color:#7dd3fc;">⚡ Stat: ${escapeHtml(vec.statLabel)}</span>
+            <span style="color:var(--hx-accent);">⚡ Stat: ${escapeHtml(vec.statLabel)}</span>
             <span style="color:#fca5a5;">🔥 ~+${vecHeat} Heat</span>
           </div>
         </button>
@@ -1964,7 +1964,7 @@ export class CyberSecurityModal {
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <span class="cs-pill mono" style="color:#6ee7b7;">💰 Retorno Est.: ~${escapeHtml(formatMoney(estLoot))}</span>
-            <span class="cs-pill mono" style="color:#7dd3fc;">🎲 Chance: ${estSuccess}%</span>
+            <span class="cs-pill mono" style="color:var(--hx-accent);">🎲 Chance: ${estSuccess}%</span>
             <span class="cs-pill mono" style="color:#fca5a5;">🔥 +${estHeat} Heat</span>
             <span class="cs-pill mono" style="color:${lowEnergy ? '#fda4af' : '#fde68a'};">⚡ Custo: 12 Energia (${Math.floor(state.energy)})</span>
           </div>

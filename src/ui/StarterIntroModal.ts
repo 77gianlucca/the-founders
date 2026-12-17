@@ -41,7 +41,7 @@ function ensureStarterIntroStyles(): void {
       padding: 12px 16px;
       background:
         radial-gradient(circle at 18% 18%, rgba(249, 115, 22, 0.16) 0%, transparent 40%),
-        radial-gradient(circle at 82% 22%, rgba(56, 189, 248, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 82% 22%, rgba(var(--hx-accent-rgb), 0.16) 0%, transparent 42%),
         radial-gradient(circle at 50% 88%, rgba(168, 85, 247, 0.18) 0%, transparent 45%),
         linear-gradient(165deg, #040711 0%, #091022 55%, #060916 100%);
       backdrop-filter: blur(14px);
@@ -66,7 +66,7 @@ function ensureStarterIntroStyles(): void {
       box-shadow:
         0 32px 96px rgba(0, 0, 0, 0.78),
         0 0 0 1px rgba(99, 102, 241, 0.18) inset,
-        0 0 60px rgba(56, 189, 248, 0.1);
+        0 0 60px rgba(var(--hx-accent-rgb), 0.1);
       padding: 14px 22px 14px;
       position: relative;
     }
@@ -151,8 +151,8 @@ function ensureStarterIntroStyles(): void {
       transition: border-color 0.16s, box-shadow 0.16s;
     }
     #starter-intro-modal .si-input:focus {
-      border-color: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+      border-color: var(--hx-accent);
+      box-shadow: 0 0 0 3px rgba(var(--hx-accent-rgb), 0.2);
     }
     #starter-intro-modal .si-section-label {
       text-align: center;

@@ -76,7 +76,7 @@ function ensureNegotiationStyles(): void {
       background: linear-gradient(160deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 15, 30, 0.99) 100%);
       border: 1px solid rgba(148, 163, 184, 0.24);
       border-radius: 18px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.12) inset;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.12) inset;
       padding: 24px 26px;
       position: relative;
     }
@@ -127,7 +127,7 @@ function ensureNegotiationStyles(): void {
     }
     #negotiation-modal .neg-pill.winter {
       color: #fef08a;
-      background: linear-gradient(90deg, rgba(234, 179, 8, 0.28), rgba(56, 189, 248, 0.25));
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.28), rgba(var(--hx-accent-rgb), 0.25));
       border-color: rgba(250, 204, 21, 0.65);
       box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
     }
@@ -199,7 +199,7 @@ function ensureNegotiationStyles(): void {
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #38bdf8;
+      color: var(--hx-accent);
     }
     #negotiation-modal .neg-greeting {
       font-size: 0.83rem;
@@ -207,7 +207,7 @@ function ensureNegotiationStyles(): void {
       font-style: italic;
       margin: 0 0 12px;
       padding: 8px 12px;
-      border-left: 2px solid rgba(56, 189, 248, 0.45);
+      border-left: 2px solid rgba(var(--hx-accent-rgb), 0.45);
       background: rgba(30, 41, 59, 0.35);
       border-radius: 0 8px 8px 0;
     }
@@ -252,7 +252,7 @@ function ensureNegotiationStyles(): void {
     }
     #negotiation-modal .neg-option-btn:hover:not(:disabled) {
       transform: translateY(-1px);
-      border-color: rgba(56, 189, 248, 0.75);
+      border-color: rgba(var(--hx-accent-rgb), 0.75);
       background: rgba(30, 58, 95, 0.55);
     }
     #negotiation-modal .neg-option-btn:disabled {
@@ -283,9 +283,9 @@ function ensureNegotiationStyles(): void {
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      background: rgba(56, 189, 248, 0.16);
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: rgba(var(--hx-accent-rgb), 0.16);
+      color: var(--hx-accent);
+      border: 1px solid rgba(var(--hx-accent-rgb), 0.35);
     }
     #negotiation-modal .neg-stat-badge {
       display: inline-block;
@@ -416,7 +416,7 @@ function ensureNegotiationStyles(): void {
       color: #f8fafc;
     }
     #negotiation-modal .neg-contract-banner {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(56, 189, 248, 0.16));
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(var(--hx-accent-rgb), 0.16));
       border: 1px solid rgba(52, 211, 153, 0.45);
       border-radius: 12px;
       padding: 12px 16px;
@@ -786,7 +786,7 @@ export class NegotiationModal {
           </div>
           <div class="neg-reward-card">
             <div class="neg-reward-label">Experiência</div>
-            <div class="neg-reward-value" style="color:#7dd3fc">+${reward.xp.toLocaleString('pt-BR')} XP</div>
+            <div class="neg-reward-value" style="color:var(--hx-accent)">+${reward.xp.toLocaleString('pt-BR')} XP</div>
           </div>
           <div class="neg-reward-card">
             <div class="neg-reward-label">Distribuição Global</div>

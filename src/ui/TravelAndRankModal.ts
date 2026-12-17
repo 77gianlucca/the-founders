@@ -108,7 +108,7 @@ function ensureTravelRankStyles(): void {
       background: linear-gradient(160deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 28, 0.99) 100%);
       border: 1px solid rgba(148, 163, 184, 0.24);
       border-radius: 18px;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(56, 189, 248, 0.1) inset;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.1) inset;
       overflow: hidden;
     }
     #travel-rank-modal .tr-topbar {
@@ -145,8 +145,8 @@ function ensureTravelRankStyles(): void {
       color: #ffffff;
     }
     #travel-rank-modal .tr-tab-btn.active {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(37, 99, 235, 0.32));
-      border-color: rgba(56, 189, 248, 0.65);
+      background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.28), rgba(37, 99, 235, 0.32));
+      border-color: rgba(var(--hx-accent-rgb), 0.65);
       color: #ffffff;
     }
     #travel-rank-modal .tr-tab-badge {
@@ -200,7 +200,7 @@ function ensureTravelRankStyles(): void {
       gap: 12px;
       padding: 12px 16px;
       border-radius: 12px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(56, 189, 248, 0.12));
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(var(--hx-accent-rgb), 0.12));
       border: 1px solid rgba(251, 191, 36, 0.38);
       margin-bottom: 16px;
       font-size: 0.85rem;
@@ -224,9 +224,9 @@ function ensureTravelRankStyles(): void {
       transition: border-color 0.18s, transform 0.18s;
     }
     #travel-rank-modal .tr-zone-card.current {
-      border-color: rgba(56, 189, 248, 0.72);
-      background: linear-gradient(155deg, rgba(14, 165, 233, 0.16), rgba(30, 41, 59, 0.75));
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.14);
+      border-color: rgba(var(--hx-accent-rgb), 0.72);
+      background: linear-gradient(155deg, rgba(var(--hx-accent-rgb), 0.16), rgba(30, 41, 59, 0.75));
+      box-shadow: 0 0 24px rgba(var(--hx-accent-rgb), 0.14);
     }
     #travel-rank-modal .tr-zone-card.locked {
       opacity: 0.76;
@@ -262,7 +262,7 @@ function ensureTravelRankStyles(): void {
     }
     #travel-rank-modal .tr-pill.winter-active {
       color: #fef08a;
-      background: linear-gradient(90deg, rgba(234, 179, 8, 0.25), rgba(56, 189, 248, 0.25));
+      background: linear-gradient(90deg, rgba(234, 179, 8, 0.25), rgba(var(--hx-accent-rgb), 0.25));
       border-color: rgba(250, 204, 21, 0.65);
     }
     #travel-rank-modal .tr-pill.winter-off {
@@ -347,7 +347,7 @@ function ensureTravelRankStyles(): void {
       border-color: rgba(139, 92, 246, 0.5);
     }
     #travel-rank-modal .rank-row.singularity-winner {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.26), rgba(234, 179, 8, 0.18), rgba(14, 165, 233, 0.22));
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.26), rgba(234, 179, 8, 0.18), rgba(var(--hx-accent-rgb), 0.22));
       border-color: rgba(250, 204, 21, 0.8);
       box-shadow: 0 0 28px rgba(168, 85, 247, 0.26);
     }
@@ -368,9 +368,9 @@ function ensureTravelRankStyles(): void {
       font-size: 0.88rem;
     }
     #travel-rank-modal .rank-row.me {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(16, 185, 129, 0.18));
-      border-color: rgba(56, 189, 248, 0.75);
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.16);
+      background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.22), rgba(16, 185, 129, 0.18));
+      border-color: rgba(var(--hx-accent-rgb), 0.75);
+      box-shadow: 0 0 22px rgba(var(--hx-accent-rgb), 0.16);
     }
     #travel-rank-modal .rank-pos {
       font-size: 1rem;
@@ -424,9 +424,9 @@ function ensureTravelRankStyles(): void {
     #travel-rank-modal .tr-skill-lvl {
       font-size: 0.85rem;
       font-weight: 800;
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--hx-accent);
+      background: rgba(var(--hx-accent-rgb), 0.14);
+      border: 1px solid rgba(var(--hx-accent-rgb), 0.35);
       padding: 2px 9px;
       border-radius: 999px;
     }
@@ -606,7 +606,7 @@ export class TravelAndRankModal {
         zoneDeals.length > 0
           ? `<span class="tr-pill">📜 Deals: ${completedCount}/${zoneDeals.length}</span>`
           : isCityHub
-            ? `<span class="tr-pill" style="color:#7dd3fc;">🏙️ Hub Aberto • Carros, Balada & Data Center</span>`
+            ? `<span class="tr-pill" style="color:var(--hx-accent);">🏙️ Hub Aberto • Carros, Balada & Data Center</span>`
             : '';
 
       let seasonBadge = '';
@@ -618,7 +618,7 @@ export class TravelAndRankModal {
 
       let actionHtml = '';
       if (isCurrent) {
-        actionHtml = `<span class="tr-pill" style="color:#7dd3fc; border-color:rgba(56,189,248,0.5)">📍 ${isCityHub ? 'Você está em Founders City' : 'Localização Atual'}</span>`;
+        actionHtml = `<span class="tr-pill" style="color:var(--hx-accent); border-color:rgba(var(--hx-accent-rgb),0.5)">📍 ${isCityHub ? 'Você está em Founders City' : 'Localização Atual'}</span>`;
       } else if (!travelCheck.ok) {
         actionHtml = `<button type="button" class="tr-btn primary" disabled>🔒 ${escapeHtml(travelCheck.reason ?? `Nível ${zone.unlockLevel}`)}</button>`;
       } else {
@@ -821,7 +821,7 @@ export class TravelAndRankModal {
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <span class="tr-pill mmr-pill">⚡ MMR: ${Math.round(state.mmrScore)}</span>
           <span class="tr-pill" style="color:#4ade80;">MRR Permanente: +${permBonusPct}%</span>
-          <span class="tr-pill" style="color:#7dd3fc;">Distribuição Base: ${state.distribution.toFixed(2)}x</span>
+          <span class="tr-pill" style="color:var(--hx-accent);">Distribuição Base: ${state.distribution.toFixed(2)}x</span>
         </div>
       </div>
 

@@ -128,7 +128,7 @@ function ensureLocationModalStyles(): void {
         box-shadow: 0 28px 86px rgba(0, 0, 0, 0.78), 0 0 38px rgba(168, 85, 247, 0.32), 0 0 0 1px rgba(168, 85, 247, 0.52) inset;
       }
       50% {
-        box-shadow: 0 28px 86px rgba(0, 0, 0, 0.78), 0 0 58px rgba(56, 189, 248, 0.36), 0 0 0 1px rgba(250, 204, 21, 0.55) inset;
+        box-shadow: 0 28px 86px rgba(0, 0, 0, 0.78), 0 0 58px rgba(var(--hx-accent-rgb), 0.36), 0 0 0 1px rgba(250, 204, 21, 0.55) inset;
       }
     }
     @keyframes lmShimmer {
@@ -145,7 +145,7 @@ function ensureLocationModalStyles(): void {
       background: linear-gradient(160deg, rgba(14, 22, 40, 0.98) 0%, rgba(7, 12, 24, 0.99) 100%);
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 20px;
-      box-shadow: 0 28px 84px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.12) inset;
+      box-shadow: 0 28px 84px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.12) inset;
       overflow: hidden;
     }
     #location-modal .lm-card.theme-club {
@@ -160,7 +160,7 @@ function ensureLocationModalStyles(): void {
     #location-modal .lm-card.theme-victory {
       background:
         radial-gradient(circle at 20% 10%, rgba(168, 85, 247, 0.2) 0%, transparent 45%),
-        radial-gradient(circle at 82% 20%, rgba(14, 165, 233, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 82% 20%, rgba(var(--hx-accent-rgb), 0.16) 0%, transparent 45%),
         linear-gradient(165deg, rgba(13, 14, 34, 0.98) 0%, rgba(5, 8, 20, 0.99) 100%);
       border-color: rgba(168, 85, 247, 0.55);
       animation: lmCosmicGlow 4s ease-in-out infinite;
@@ -264,8 +264,8 @@ function ensureLocationModalStyles(): void {
       color: #ffffff;
     }
     #location-modal .lm-tab-btn.active {
-      background: linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(14, 165, 233, 0.32));
-      border-color: rgba(56, 189, 248, 0.7);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(var(--hx-accent-rgb), 0.32));
+      border-color: rgba(var(--hx-accent-rgb), 0.7);
       color: #ffffff;
     }
     #location-modal .lm-body {
@@ -297,7 +297,7 @@ function ensureLocationModalStyles(): void {
       border-color: rgba(236, 72, 153, 0.48);
     }
     #location-modal .lm-banner.cosmic {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(14, 165, 233, 0.16));
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(var(--hx-accent-rgb), 0.16));
       border-color: rgba(168, 85, 247, 0.5);
     }
     #location-modal .lm-meters-grid {
@@ -367,16 +367,16 @@ function ensureLocationModalStyles(): void {
       background: linear-gradient(155deg, rgba(16, 185, 129, 0.14), rgba(24, 34, 56, 0.8));
     }
     #location-modal .lm-item-card.equipped {
-      border-color: rgba(56, 189, 248, 0.78);
-      background: linear-gradient(155deg, rgba(14, 165, 233, 0.18), rgba(24, 34, 56, 0.85));
-      box-shadow: 0 0 22px rgba(56, 189, 248, 0.16);
+      border-color: rgba(var(--hx-accent-rgb), 0.78);
+      background: linear-gradient(155deg, rgba(var(--hx-accent-rgb), 0.18), rgba(24, 34, 56, 0.85));
+      box-shadow: 0 0 22px rgba(var(--hx-accent-rgb), 0.16);
     }
     #location-modal .lm-item-card.locked {
       opacity: 0.7;
     }
     #location-modal .lm-item-card.singularity-card {
       border-color: rgba(168, 85, 247, 0.65);
-      background: linear-gradient(155deg, rgba(139, 92, 246, 0.2), rgba(14, 165, 233, 0.12), rgba(15, 23, 42, 0.9));
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.2), rgba(var(--hx-accent-rgb), 0.12), rgba(15, 23, 42, 0.9));
     }
     #location-modal .lm-item-head {
       display: flex;
@@ -430,9 +430,9 @@ function ensureLocationModalStyles(): void {
       background: rgba(245, 158, 11, 0.14);
     }
     #location-modal .lm-pill.cyan {
-      color: #7dd3fc;
-      border-color: rgba(56, 189, 248, 0.45);
-      background: rgba(14, 165, 233, 0.14);
+      color: var(--hx-accent);
+      border-color: rgba(var(--hx-accent-rgb), 0.45);
+      background: rgba(var(--hx-accent-rgb), 0.14);
     }
     #location-modal .lm-pill.violet {
       color: #d8b4fe;
@@ -536,7 +536,7 @@ function ensureLocationModalStyles(): void {
       padding: 14px 16px;
       border-radius: 13px;
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(99, 102, 241, 0.18));
-      border: 1px solid rgba(56, 189, 248, 0.5);
+      border: 1px solid rgba(var(--hx-accent-rgb), 0.5);
     }
     #location-modal .lm-club-result.negative {
       background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), rgba(15, 23, 42, 0.85));
@@ -1016,7 +1016,7 @@ export class LocationModals {
           <div style="font-size:1rem; font-weight:800; color:#ffffff;">🏠 ${escapeHtml(currentHome.name)}</div>
           <div style="font-size:0.8rem; color:#94a3b8; margin-top:3px;">
             Aluguel mensal: <strong style="color:#fde68a;">${escapeHtml(formatMoney(currentHome.monthlyRent))}</strong> •
-            Energia Máx: <strong style="color:#7dd3fc;">${state.maxEnergy}</strong> •
+            Energia Máx: <strong style="color:var(--hx-accent);">${state.maxEnergy}</strong> •
             Clout: <strong style="color:#c4b5fd;">${state.clout}</strong>
           </div>
         </div>
@@ -1107,7 +1107,7 @@ export class LocationModals {
       <div class="lm-banner">
         <div>
           <div style="font-size:0.95rem; font-weight:800; color:#ffffff;">
-            🚘 Garagem Atual: <span style="color:#7dd3fc;">${equippedDef ? escapeHtml(equippedDef.name) : 'A pé (Nenhum carro equipado)'}</span>
+            🚘 Garagem Atual: <span style="color:var(--hx-accent);">${equippedDef ? escapeHtml(equippedDef.name) : 'A pé (Nenhum carro equipado)'}</span>
           </div>
           <div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">
             💡 <strong>Dica:</strong> Aproxime-se do seu carro estacionado em Founders City e pressione <strong>[F]</strong> para entrar e dirigir pela cidade!
@@ -1747,7 +1747,7 @@ export class LocationModals {
           </div>
           <div class="lm-victory-stat">
             <div class="lm-victory-stat-label">Compute Acumulado</div>
-            <div class="lm-victory-stat-val" style="color:#7dd3fc;">${state.computePetaflops.toFixed(0)} PF</div>
+            <div class="lm-victory-stat-val" style="color:var(--hx-accent);">${state.computePetaflops.toFixed(0)} PF</div>
           </div>
           <div class="lm-victory-stat">
             <div class="lm-victory-stat-label">Nível do Founder</div>
