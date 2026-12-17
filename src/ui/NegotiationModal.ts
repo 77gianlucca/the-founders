@@ -462,6 +462,8 @@ export class NegotiationModal {
   private failReason = '';
   private lastFeedback = '';
   private rewardSummary: RewardSummary | null = null;
+  /** rAF da animação das barras; cancelado no fechamento/re-render para não vazar entre partidas. */
+  private barsRaf = 0;
 
   private readonly handleKeyDown = (e: KeyboardEvent): void => {
     if (e.key === 'Escape' && this.isOpen()) {
@@ -512,6 +514,8 @@ export class NegotiationModal {
   }
 
   private teardownDom(): void {
+    cancelAnimationFrame(this.barsRaf);
+    this.barsRaf = 0;
     window.removeEventListener('keydown', this.handleKeyDown);
     if (this.overlay) {
       this.overlay.remove();
@@ -856,8 +860,11 @@ export class NegotiationModal {
     // Animate Trust & Patience bars smoothly from previous values
     const targetTrust = this.trust;
     const targetPatience = this.patience;
+    cancelAnimationFrame(this.barsRaf);
+    this.barsRaf = 0;
     if (this.displayedTrust !== targetTrust || this.displayedPatience !== targetPatience) {
-      requestAnimationFrame(() => {
+      this.barsRaf = requestAnimationFrame(() => {
+        this.barsRaf = 0;
         if (!this.overlay) return;
         const trustBar = this.overlay.querySelector<HTMLElement>('[data-bar="trust"]');
         const patienceBar = this.overlay.querySelector<HTMLElement>('[data-bar="patience"]');

@@ -1237,6 +1237,12 @@ function ensureCyberStyles(): void {
       filter: brightness(1.08);
       transform: translateY(-1px);
     }
+    /* Banner/prisão vivem fora de .cs-overlay: sem o foco global dos modais. */
+    .cs-threat-btn:focus-visible,
+    .cs-jail-bail-btn:focus-visible {
+      outline: 2px solid var(--hx-accent);
+      outline-offset: 2px;
+    }
 
     @media (max-width: 1120px) {
       .cs-threat-banner,

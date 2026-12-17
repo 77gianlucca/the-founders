@@ -18,7 +18,10 @@
 function dataAttrNames(el: Element): string {
   let names = '';
   for (const attr of Array.from(el.attributes)) {
-    if (attr.name.startsWith('data-')) names += `${attr.name}|`;
+    if (!attr.name.startsWith('data-')) continue;
+    // `data-action` é ligado por VALOR (`[data-action="rest-home"]`), não lido do dataset no
+    // clique: se o valor mudar, o nó antigo manteria o handler errado — tratar como estrutura.
+    names += attr.name === 'data-action' ? `${attr.name}=${attr.value}|` : `${attr.name}|`;
   }
   return names;
 }

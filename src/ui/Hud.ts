@@ -186,6 +186,7 @@ export class Hud {
   private lastSkillPoints = 0;
   private promptAction: 'interact' | 'car' | null = null;
   private era: UiEra | null = null;
+  private pressTimer = 0;
 
   constructor(
     private root: HTMLElement,
@@ -577,6 +578,8 @@ export class Hud {
   /** Feedback tátil do botão do Claude Code (tecla Espaço). */
   pressClaude(): void {
     this.claudeBtn.classList.add('pressed');
-    window.setTimeout(() => this.claudeBtn.classList.remove('pressed'), 95);
+    // Auto-repeat do Espaço: um timeout antigo não pode tirar o "pressed" do toque mais novo.
+    window.clearTimeout(this.pressTimer);
+    this.pressTimer = window.setTimeout(() => this.claudeBtn.classList.remove('pressed'), 95);
   }
 }

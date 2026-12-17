@@ -828,6 +828,10 @@ export class LocationModals {
       // (isOpen() já fica false, então o jogo volta a receber input imediatamente).
       const device = this.overlay.querySelector('.ph-device');
       if (device) {
+        // O fantasma não recebe ponteiro, mas o foco de teclado iria junto com o aparelho:
+        // Enter/Espaço nos 260 ms da saída ainda "clicariam" um app do celular já fechado.
+        const focused = document.activeElement;
+        if (focused instanceof HTMLElement && device.contains(focused)) focused.blur();
         const g = document.createElement('div');
         g.className = 'ph-overlay-leaving';
         g.setAttribute('aria-hidden', 'true');
