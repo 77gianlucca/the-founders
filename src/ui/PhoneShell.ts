@@ -1,4 +1,5 @@
 import { activeSide } from '../game/systems/Quests';
+import { viewChallenges } from '../game/systems/Challenges';
 import { ACHIEVEMENTS, currentTitle, phoneTheme } from '../game/systems/Achievements';
 import '../styles/phone.css';
 import { MONTH_NAMES } from '../game/data';
@@ -55,7 +56,7 @@ const GRID: AppTile[] = [
     icon: 'quest',
     tint: ['#14532d', '#4ade80'],
     badge: (s) => {
-      const n = activeSide(s).length;
+      const n = activeSide(s).length + viewChallenges(s).daily.filter((d) => !d.done).length;
       return n > 0 ? String(n) : null;
     },
   },

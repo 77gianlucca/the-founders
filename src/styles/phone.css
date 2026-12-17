@@ -723,3 +723,4 @@
 .ib-hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .ib-hist li { color: var(--hx-text); line-height: 1.4; }
 .ib-hist li span { color: var(--hx-text-dim); }
+.qa-note { font-size: 10.5px; color: var(--hx-text-dim); line-height: 1.35; }

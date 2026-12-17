@@ -386,8 +386,23 @@ class TheFoundersApp {
       this.sfx.playLevelUp();
     }
     if (feats.length) saveState(this.state);
-    const { completions, leveledUp } = tickQuests(this.state);
-    if (!completions.length) return;
+    const { completions, challenges, leveledUp } = tickQuests(this.state);
+    for (const ch of challenges) {
+      this.pushToast(
+        `Desafio ${ch.def.kind === 'daily' ? 'diário' : 'semanal'}: ${ch.def.title}`,
+        `Recompensa: ${[ch.cash > 0 ? formatMoney(ch.cash) : '', ch.def.reward.xp ? `${ch.def.reward.xp} XP` : '', ch.def.reward.clout ? `+${ch.def.reward.clout} clout` : ''].filter(Boolean).join(' · ')}.`,
+        'target',
+        'success'
+      );
+      this.sfx.playBuy();
+    }
+    if (!completions.length) {
+      if (challenges.length) {
+        if (leveledUp) this.onLevelUp(false);
+        saveState(this.state);
+      }
+      return;
+    }
     for (const c of completions) {
       const reward = [c.cash > 0 ? formatMoney(c.cash) : '', c.xp ? `${c.xp} XP` : '', c.clout ? `+${c.clout} clout` : '']
         .filter(Boolean)

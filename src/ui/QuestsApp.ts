@@ -6,6 +6,7 @@ import type { GameState } from '../game/types';
 import { formatMoney } from '../game/state';
 import { ACTS, MAIN_QUESTS, activeSide, describeReward, type QuestDef } from '../game/systems/Quests';
 import { icon } from './icons';
+import { viewChallenges, type ChallengeView } from '../game/systems/Challenges';
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -57,7 +58,37 @@ export function renderQuestsApp(state: GameState, gross: number): string {
         <strong>${Math.min(cur, total)}/${total}</strong>
       </div>
       <div class="qa-track qa-track-big"><div class="qa-fill" style="width:${Math.round((Math.min(cur, total) / total) * 100)}%"></div></div>
+      ${challengesHtml(state, gross)}
       <section class="qa-act qa-side"><h4>Secundárias</h4><ul>${sideHtml}</ul></section>
       ${acts}
     </div>`;
+}
+
+function fmtN(n: number): string {
+  if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e4) return `${Math.round(n / 1e3)}K`;
+  return String(Math.round(n));
+}
+
+function chRow(v: ChallengeView, gross: number): string {
+  const pct = v.target > 0 ? Math.round((v.cur / v.target) * 100) : 0;
+  return `
+    <li class="qa-row ${v.done ? 'qa-done' : 'qa-now'}">
+      <span class="qa-mark">${icon(v.done ? 'check' : v.def.icon)}</span>
+      <div class="qa-body">
+        <div class="qa-title">${esc(v.def.title)} <span class="qa-prog">${fmtN(v.cur)}/${fmtN(v.target)}</span></div>
+        ${v.done ? '' : `<div class="qa-reward">${esc(describeReward(v.def.reward, gross, formatMoney))}</div>`}
+        ${v.done ? '' : `<div class="qa-track"><div class="qa-fill" style="width:${pct}%"></div></div>`}
+      </div>
+    </li>`;
+}
+
+function challengesHtml(state: GameState, gross: number): string {
+  const { daily, weekly } = viewChallenges(state);
+  if (!daily.length && !weekly.length) return '';
+  return `
+    <section class="qa-act"><h4>Desafios de hoje <span>${daily.filter((d) => d.done).length}/${daily.length}</span></h4><ul>${daily.map((d) => chRow(d, gross)).join('')}</ul></section>
+    <section class="qa-act"><h4>Desafios da semana <span>${weekly.filter((d) => d.done).length}/${weekly.length}</span></h4><ul>${weekly.map((d) => chRow(d, gross)).join('')}</ul></section>
+    <div class="qa-note">Sem sequência obrigatória: perder um dia não tira nada. Os desafios trocam à meia-noite e na segunda-feira.</div>`;
 }

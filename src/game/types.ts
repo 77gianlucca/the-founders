@@ -291,6 +291,8 @@ export interface GameState {
   dilemmas: import('./systems/Dilemmas').DilemmaState;
   /** Rival fixo (systems/Nemesis.ts). */
   nemesis: import('./systems/Nemesis').NemesisState;
+  /** Desafios diários/semanais (systems/Challenges.ts). */
+  challenges: import('./systems/Challenges').ChallengeState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 

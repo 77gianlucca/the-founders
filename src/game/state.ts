@@ -48,6 +48,8 @@ import { createGrowthState, recordMonthlyGrowth, sanitizeGrowthState, valuationM
 import { createFeatState, sanitizeFeatState } from './systems/Achievements';
 import { createDilemmaState, sanitizeDilemmaState } from './systems/Dilemmas';
 import { createNemesisState, sanitizeNemesisState } from './systems/Nemesis';
+import { createChallengeState, sanitizeChallengeState, snapshot as challengeSnapshot, tickChallenges, type ChallengeCompletion } from './systems/Challenges';
+import { rewardCash } from './systems/Quests';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -153,6 +155,7 @@ export function createInitialState(): GameState {
     feats: createFeatState(),
     dilemmas: createDilemmaState(),
     nemesis: createNemesisState(),
+    challenges: createChallengeState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -263,6 +266,7 @@ export function loadState(): GameState {
       feats: sanitizeFeatState(parsed.feats),
       dilemmas: sanitizeDilemmaState(parsed.dilemmas),
       nemesis: sanitizeNemesisState(parsed.nemesis),
+      challenges: sanitizeChallengeState(parsed.challenges),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
@@ -2089,6 +2093,7 @@ export function triggerPrestigeCycle(state: GameState): GameState {
   const preservedLegacy = state.legacy;
   const preservedTrust = state.trust;
   const preservedFeats = state.feats;
+  const preservedChallenges = state.challenges;
   preservedLegacy.points += earnedLp;
   preservedLegacy.earnedTotal += earnedLp;
   const preservedFounder = state.founderName;
@@ -2109,6 +2114,13 @@ export function triggerPrestigeCycle(state: GameState): GameState {
   state.legacy = preservedLegacy;
   state.trust = preservedTrust;
   state.feats = preservedFeats ?? state.feats;
+  // Desafios continuam (sem pagar de novo o que já completou), medidos a partir de agora.
+  if (preservedChallenges) {
+    state.challenges = preservedChallenges;
+    const start = challengeSnapshot(state, 0);
+    if (state.challenges.daily) state.challenges.daily.start = start;
+    if (state.challenges.weekly) state.challenges.weekly.start = { ...start };
+  }
   state.cash += legacyStartingCash(state);
   state.guanxi = Math.min(85, 45 + nextPrestige * 10);
   state.clout = nextPrestige * 30;
@@ -2370,12 +2382,25 @@ export function formatMoney(n: number): string {
 }
 
 /** Conclui missões cumpridas e paga as recompensas (chamado pelo loop do main.ts, ~350 ms). */
-export function tickQuests(state: GameState): { completions: QuestCompletion[]; leveledUp: boolean } {
+export function tickQuests(state: GameState): {
+  completions: QuestCompletion[];
+  challenges: ChallengeCompletion[];
+  leveledUp: boolean;
+} {
   const gross = computeEconomy(state).totalCashPerSec;
   let leveledUp = false;
-  const completions = checkQuests(state, gross, (xp) => {
+  const grant = (xp: number) => {
     if (addXp(state, xp).leveledUp) leveledUp = true;
+  };
+  const completions = checkQuests(state, gross, grant);
+  const ch = tickChallenges(state, gross, new Date(), (r) => {
+    const cash = rewardCash(r, gross);
+    state.cash += cash;
+    state.totalEarned += cash;
+    state.clout += r.clout ?? 0;
+    if (r.xp) grant(r.xp);
+    return cash;
   });
-  if (completions.length) computeEconomy(state);
-  return { completions, leveledUp };
+  if (completions.length || ch.completions.length) computeEconomy(state);
+  return { completions, challenges: ch.completions, leveledUp };
 }
