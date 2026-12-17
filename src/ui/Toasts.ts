@@ -55,6 +55,36 @@ interface ActiveToast {
   startedAt: number;
   timer: number | null;
   closing: boolean;
+  /** Intervalo do "streaming de tokens" (só na era Singularidade). */
+  streamTimer: number | null;
+}
+
+function shouldStream(): boolean {
+  return (
+    document.documentElement.dataset.era === 'singularity' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
+
+/**
+ * Escreve `text` em `el` em pedaços (palavra + espaço) a ~35 tokens/s, com cursor no fim.
+ * Retorna o id do intervalo (limpo no dismiss) — texto completo garantido no último tick.
+ */
+function streamTokens(el: HTMLElement, text: string): number {
+  const tokens = text.split(/(\s+)/).filter((t) => t.length > 0);
+  let i = 0;
+  el.textContent = '';
+  el.classList.add('hx-caret');
+  const id = window.setInterval(() => {
+    // 2 pedaços por tick (palavra + espaço) ≈ 1 palavra a cada 28 ms.
+    el.textContent += (tokens[i] ?? '') + (tokens[i + 1] ?? '');
+    i += 2;
+    if (i >= tokens.length) {
+      window.clearInterval(id);
+      el.classList.remove('hx-caret');
+    }
+  }, 28);
+  return id;
 }
 
 export class ToastManager {
@@ -96,7 +126,10 @@ export class ToastManager {
 
     const body = document.createElement('div');
     body.className = 'toast-msg';
-    body.textContent = stripEmoji(message);
+    const cleanMsg = stripEmoji(message);
+    // Era Singularidade: a mensagem é "gerada" token a token, como um modelo escrevendo.
+    const streamTimer = shouldStream() ? streamTokens(body, cleanMsg) : null;
+    if (streamTimer === null) body.textContent = cleanMsg;
 
     const bar = document.createElement('div');
     bar.className = 'toast-progress';
@@ -119,6 +152,7 @@ export class ToastManager {
       startedAt: now,
       timer: null,
       closing: false,
+      streamTimer,
     };
     this.active.push(toast);
 
@@ -163,6 +197,7 @@ export class ToastManager {
     if (t.closing) return;
     t.closing = true;
     if (t.timer !== null) window.clearTimeout(t.timer);
+    if (t.streamTimer !== null) window.clearInterval(t.streamTimer);
     t.el.classList.add('leaving');
     window.setTimeout(() => {
       t.el.remove();
