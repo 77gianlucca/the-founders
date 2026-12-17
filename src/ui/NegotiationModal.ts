@@ -713,7 +713,8 @@ export class NegotiationModal {
     if (!this.npc || !this.callbacks || this.phase !== 'closing') return;
     const res = resolveAnchor(id, this.trust, this.patience, this.npc.difficulty);
     this.anchorResult = res;
-    if (this.state) applyAnchorReputation(this.state, res);
+    // Reputação só no 1º fechamento com este NPC (repetir deal não pode farmar Trust).
+    if (this.state && !this.state.completedDeals.includes(this.npc.id)) applyAnchorReputation(this.state, res);
     const perfect = this.patience === 100 && res.accepted;
     this.callbacks.onChoiceFeedback(res.accepted);
     const result = this.callbacks.onSuccess(this.npc, perfect, res.mult);
@@ -723,6 +724,7 @@ export class NegotiationModal {
   }
 
   private renderClosingBody(npc: DealNPCDef): string {
+    const repeat = !!this.state?.completedDeals.includes(npc.id);
     const buttons = ANCHORS.map((a, idx) => {
       const chance = anchorAcceptChance(a.id, this.trust, this.patience, npc.difficulty);
       const pct = Math.round(chance * 100);
@@ -736,7 +738,7 @@ export class NegotiationModal {
           <div class="neg-option-text"><strong>${escapeHtml(a.label)}:</strong> “${escapeHtml(a.line)}”</div>
           <div class="neg-anchor-odds">
             <div class="neg-anchor-bar"><i style="width:${pct}%"></i></div>
-            <span>${pct}% de aceite${a.id === 'safe' ? '' : ` · se recusar: contraproposta ${a.counterMult.toFixed(2)}x`}${anchorRepLabel(a) ? ` · ${escapeHtml(anchorRepLabel(a))}` : ''}</span>
+            <span>${pct}% de aceite${a.id === 'safe' ? '' : ` · se recusar: contraproposta ${a.counterMult.toFixed(2)}x`}${anchorRepLabel(a) && !repeat ? ` · ${escapeHtml(anchorRepLabel(a))}` : ''}</span>
           </div>
         </button>`;
     }).join('');
