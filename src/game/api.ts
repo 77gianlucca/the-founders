@@ -9,6 +9,8 @@ export interface MacroEvent {
   desc: string;
   mrrMult: number;
   gpuCostMult: number;
+  /** Φ_Macro: multiplicador dos múltiplos de valuation (opcional). */
+  valuationMult?: number;
 }
 
 export interface WorldStateResponse {

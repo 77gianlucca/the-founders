@@ -2,6 +2,7 @@ import { patchInPlace } from './domPatch';
 import { icon, IconName, iconizeHtml } from './icons';
 import type { ToastOpts } from './Toasts';
 import { managementOverheadFraction, pipelineStatus } from '../game/systems/Payroll';
+import { valuationMultiple } from '../game/systems/Valuation';
 import {
   effectiveEquityCost,
   getNextOpponent,
@@ -1360,6 +1361,20 @@ export class LocationModals {
     `;
   }
 
+  /** Múltiplo dinâmico do valuation: crescimento MoM e ciclo de mercado (systems/Valuation.ts). */
+  private renderValuationMultiple(state: GameState): string {
+    if (state.singularityAchieved) return '';
+    const m = valuationMultiple(state);
+    const growthPct = (m.growth * 100).toFixed(1);
+    const growthBonus = Math.round((m.growthMult - 1) * 100);
+    const macroPct = Math.round((m.macroMult - 1) * 100);
+    return `<span class="lm-pill ${growthBonus > 0 ? 'cyan' : ''}" title="Crescimento do MRR mês a mês (média, teto 8%/mês) aumenta o múltiplo do valuation em até +24%.">${icon('mrr')} Crescimento ${growthPct}%/mês${growthBonus > 0 ? ` (+${growthBonus}% no múltiplo)` : ''}</span>${
+      macroPct !== 0
+        ? `<span class="lm-pill ${macroPct > 0 ? 'pos' : 'rose'}" title="Ciclo de mercado (evento global da rede).">${icon('globe')} Mercado ${macroPct > 0 ? '+' : ''}${macroPct}%</span>`
+        : ''
+    }`;
+  }
+
   /** Funil SDR → Closer + burn de gestão (systems/Payroll.ts). */
   private renderPipeline(eco: ReturnType<typeof computeEconomy>): string {
     const p = pipelineStatus(eco.leadsPerSec, eco.closeCapacityPerSec);
@@ -1595,6 +1610,7 @@ export class LocationModals {
         </div>
         <div class="lm-tags">
           <span class="lm-pill pos">Valuation: ${escapeHtml(formatMoney(state.valuation))}</span>
+          ${this.renderValuationMultiple(state)}
           <span class="lm-pill amber">Seu Equity: ${state.equity.toFixed(1)}%</span>
         </div>
       </div>

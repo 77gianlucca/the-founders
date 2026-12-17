@@ -15,6 +15,8 @@ import type { GameState } from '../types';
 export interface MacroMultipliers {
   mrrMult: number;
   gpuCostMult: number;
+  /** Φ_Macro do valuation (bíblia §3.2). Servidores antigos não mandam → 1.0. */
+  valuationMult: number;
 }
 
 export type LeaderboardEntry = WorldStateResponse['leaderboard'][number];
@@ -28,7 +30,7 @@ export interface NetworkSnapshot {
   playerId: string;
 }
 
-const NEUTRAL: MacroMultipliers = { mrrMult: 1, gpuCostMult: 1 };
+const NEUTRAL: MacroMultipliers = { mrrMult: 1, gpuCostMult: 1, valuationMult: 1 };
 /** Faixa aceita para multiplicadores vindos da rede (protege a economia de dados ruins). */
 const MULT_MIN = 0.5;
 const MULT_MAX = 2;
@@ -47,7 +49,11 @@ const clampMult = (v: unknown): number => {
 /** Multiplicadores do evento macro ativo (neutros offline). Lido por `computeEconomy` e custos. */
 export function getMacroMultipliers(): MacroMultipliers {
   if (!activeMacro) return NEUTRAL;
-  return { mrrMult: clampMult(activeMacro.mrrMult), gpuCostMult: clampMult(activeMacro.gpuCostMult) };
+  return {
+    mrrMult: clampMult(activeMacro.mrrMult),
+    gpuCostMult: clampMult(activeMacro.gpuCostMult),
+    valuationMult: clampMult(activeMacro.valuationMult ?? 1),
+  };
 }
 
 export function getActiveMacro(): MacroEvent | null {

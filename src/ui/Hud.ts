@@ -599,7 +599,10 @@ export class Hud {
    * Chip de rede: OFFLINE (solo) ou REDE + efeito do evento macro global. Só reescreve o DOM
    * quando algo muda.
    */
-  setNetwork(online: boolean, macro: { id: string; title: string; desc: string; mrrMult: number; gpuCostMult: number } | null): void {
+  setNetwork(
+    online: boolean,
+    macro: { id: string; title: string; desc: string; mrrMult: number; gpuCostMult: number; valuationMult?: number } | null
+  ): void {
     const key = `${online}|${macro?.id ?? ''}`;
     if (key === this.netKey) return;
     this.netKey = key;
@@ -617,6 +620,8 @@ export class Hud {
     const parts: string[] = [];
     if (macro.mrrMult !== 1) parts.push(`MRR ${macro.mrrMult > 1 ? '+' : ''}${Math.round((macro.mrrMult - 1) * 100)}%`);
     if (macro.gpuCostMult !== 1) parts.push(`GPU ${macro.gpuCostMult > 1 ? '+' : ''}${Math.round((macro.gpuCostMult - 1) * 100)}%`);
+    const vm = macro.valuationMult ?? 1;
+    if (vm !== 1 && parts.length < 2) parts.push(`VAL ${vm > 1 ? '+' : ''}${Math.round((vm - 1) * 100)}%`);
     setText(this.netText, parts.length ? `REDE · ${parts.join(' · ')}` : 'REDE');
     this.netChip.title = `Evento global: ${stripEmoji(macro.title)} — ${stripEmoji(macro.desc)}`;
   }

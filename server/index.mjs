@@ -45,10 +45,10 @@ function saveDb(db) {
 }
 
 const MACRO_EVENTS = [
-  { id: 'ai_boom', title: 'AI Enterprise Boom', desc: 'Demanda corporativa por agentes dispara: +25% MRR global.', mrrMult: 1.25, gpuCostMult: 1.0 },
-  { id: 'gpu_shortage', title: 'Escassez de GPUs', desc: 'Cluster caro no Ocidente — negociar em Shenzhen vale ouro!', mrrMult: 1.0, gpuCostMult: 1.3 },
-  { id: 'courchevel_summit', title: 'Alpine Founders Summit', desc: 'Bilionários reunidos nos Alpes: bônus de reputação em Courchevel.', mrrMult: 1.15, gpuCostMult: 0.95 },
-  { id: 'vc_frenzy', title: 'Sand Hill Road Frenzy', desc: 'VCs acelerando cheques: múltiplos de Valuation +20%.', mrrMult: 1.1, gpuCostMult: 1.0 },
+  { id: 'ai_boom', title: 'AI Enterprise Boom', desc: 'Demanda corporativa por agentes dispara: +25% MRR global.', mrrMult: 1.25, gpuCostMult: 1.0, valuationMult: 1.1 },
+  { id: 'gpu_shortage', title: 'Escassez de GPUs', desc: 'Cluster caro no Ocidente — negociar em Shenzhen vale ouro!', mrrMult: 1.0, gpuCostMult: 1.3, valuationMult: 0.9 },
+  { id: 'courchevel_summit', title: 'Alpine Founders Summit', desc: 'Bilionários reunidos nos Alpes: bônus de reputação em Courchevel.', mrrMult: 1.15, gpuCostMult: 0.95, valuationMult: 1.0 },
+  { id: 'vc_frenzy', title: 'Sand Hill Road Frenzy', desc: 'VCs acelerando cheques: múltiplos de Valuation +20%.', mrrMult: 1.1, gpuCostMult: 1.0, valuationMult: 1.2 },
 ];
 
 let db = loadDb();

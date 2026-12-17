@@ -25,6 +25,7 @@ import {
   rivalAggressionMult,
   sanitizeTrustLedger,
 } from './systems/TrustLedger';
+import { createGrowthState, recordMonthlyGrowth, sanitizeGrowthState, valuationMultiple } from './systems/Valuation';
 import { getMacroMultipliers } from './systems/WorldSync';
 import {
   ActiveThreat,
@@ -121,6 +122,7 @@ export function createInitialState(): GameState {
     rentDueAlert: false,
     rentStrikes: 0,
     trust: createTrustLedger(),
+    growth: createGrowthState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -223,6 +225,7 @@ export function loadState(): GameState {
         : [],
       activeContracts: Array.isArray(parsed.activeContracts) ? [...parsed.activeContracts] : [],
       trust: sanitizeTrustLedger(parsed.trust),
+      growth: sanitizeGrowthState(parsed.growth),
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
         ? clampNum(Math.floor(Number(parsed.rentStrikes)), 0, 2)
         : 0,
@@ -544,7 +547,8 @@ export function computeEconomy(state: GameState): ComputedEconomy {
       )
     );
   } else {
-    state.valuation = Math.max(50_000, baseValuation);
+    // Múltiplo dinâmico: crescimento MoM (teto) × ciclo de mercado da rede (systems/Valuation.ts).
+    state.valuation = Math.max(50_000, Math.round(baseValuation * valuationMultiple(state).total));
   }
 
   // Competitive Startup MMR Rating (800 -> 9999)
@@ -788,6 +792,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
       state.year += 1;
     }
 
+    recordMonthlyGrowth(state);
     const rent = applyMonthlyRent(state, eco.monthlyRent);
     rentAmount = rent.rentAmount;
     rentPaid = rent.rentPaid;

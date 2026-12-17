@@ -277,6 +277,8 @@ export interface GameState {
   rentDueAlert: boolean;
   /** Trust Ledger: reputação de cumprir pactos + memória dos rivais (systems/TrustLedger.ts). */
   trust: import('./systems/TrustLedger').TrustLedgerState;
+  /** Crescimento MoM do MRR para o múltiplo de valuation (systems/Valuation.ts). */
+  growth: import('./systems/Valuation').GrowthState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 
