@@ -693,6 +693,7 @@ export class World3D {
   }
 
   private clearGroup(g: THREE.Group): void {
+    const disposed = new Set<THREE.Material>();
     while (g.children.length > 0) {
       const child = g.children[0];
       g.remove(child);
@@ -703,12 +704,20 @@ export class World3D {
         if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
           obj.geometry.dispose();
           if (Array.isArray(obj.material)) {
-            for (const m of obj.material) m.dispose();
+            for (const m of obj.material) {
+              m.dispose();
+              disposed.add(m);
+            }
           } else {
             obj.material.dispose();
+            disposed.add(obj.material);
           }
         }
       });
+    }
+    // Materiais de janela descartados saem da lista de brilho (upgrades de Casa/HQ sem trocar de hub).
+    if (disposed.size > 0 && this.windowMats.length > 0) {
+      this.windowMats = this.windowMats.filter((m) => !disposed.has(m));
     }
   }
 

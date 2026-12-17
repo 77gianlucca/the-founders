@@ -1,6 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BoxBatch, flatMat, InstanceSpec, makeInstanced, mulberry32, paintGeometry } from './BuildKit';
+import { BoxBatch, flatMat, InstanceSpec, makeInstanced, mulberry32, paintGeometry, safeMerge } from './BuildKit';
 import { getAsphaltTexture, getGlassFacadeTexture, getSidewalkTexture, GlassStyle } from './ProceduralTextures';
 
 /**
@@ -121,7 +120,7 @@ export function buildInstancedStreetLamps(
   const base = new THREE.CylinderGeometry(0.16, 0.22, 0.55, 6).translate(0, 0.28, 0);
   const pole = new THREE.CylinderGeometry(0.08, 0.12, 4.8, 6).translate(0, 2.4, 0);
   const arm = new THREE.BoxGeometry(1.15, 0.08, 0.1).translate(0.52, 4.76, 0);
-  const structure = mergeGeometries([base, pole, arm]);
+  const structure = safeMerge([base, pole, arm]);
   base.dispose();
   pole.dispose();
   arm.dispose();
@@ -144,7 +143,7 @@ export function buildInstancedCityTrees(trees: ReadonlyArray<readonly [number, n
   // Folhagem secundária (2 tons fixos) mesclada com cores por vértice.
   const f2 = new THREE.DodecahedronGeometry(0.78, 0).translate(0.36, 2.95, -0.22);
   const f3 = new THREE.DodecahedronGeometry(0.65, 0).translate(-0.42, 2.65, 0.3);
-  const leaves = mergeGeometries([paintGeometry(f2, 0x4ade80), paintGeometry(f3, 0x22c55e)]);
+  const leaves = safeMerge([paintGeometry(f2, 0x4ade80), paintGeometry(f3, 0x22c55e)]);
   f2.dispose();
   f3.dispose();
 
@@ -511,7 +510,7 @@ function buildBenchGeometry(): THREE.BufferGeometry {
   const back = new THREE.BoxGeometry(1.6, 0.45, 0.08).translate(0, 0.75, -0.22);
   const legL = new THREE.BoxGeometry(0.08, 0.45, 0.45).translate(-0.7, 0.22, 0);
   const legR = new THREE.BoxGeometry(0.08, 0.45, 0.45).translate(0.7, 0.22, 0);
-  const merged = mergeGeometries([seat, back, legL, legR]);
+  const merged = safeMerge([seat, back, legL, legR]);
   for (const g of [seat, back, legL, legR]) g.dispose();
   return merged;
 }
@@ -521,7 +520,7 @@ export function buildParkedCars(specs: InstanceSpec[]): THREE.Object3D[] {
   if (specs.length === 0) return [];
   const body = new THREE.BoxGeometry(1.9, 0.62, 4.2).translate(0, 0.62, 0);
   const cabin = new THREE.BoxGeometry(1.66, 0.5, 2.1).translate(0, 1.18, -0.15);
-  const bodyGeo = mergeGeometries([body, cabin]);
+  const bodyGeo = safeMerge([body, cabin]);
   body.dispose();
   cabin.dispose();
   const glassGeo = new THREE.BoxGeometry(1.7, 0.34, 2.14).translate(0, 1.2, -0.15);
@@ -534,7 +533,7 @@ export function buildParkedCars(specs: InstanceSpec[]): THREE.Object3D[] {
   ]) {
     wheelParts.push(new THREE.CylinderGeometry(0.36, 0.36, 0.28, 10).rotateZ(Math.PI / 2).translate(wx, 0.36, wz));
   }
-  const wheelGeo = mergeGeometries(wheelParts);
+  const wheelGeo = safeMerge(wheelParts);
   for (const g of wheelParts) g.dispose();
 
   const out: THREE.Object3D[] = [];

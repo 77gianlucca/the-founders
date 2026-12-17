@@ -54,7 +54,7 @@ export function paintGeometry(g: THREE.BufferGeometry, hex: number): THREE.Buffe
 export function mergePainted(parts: Array<[THREE.BufferGeometry, number]>): THREE.BufferGeometry {
   // Partes não indexadas e indexadas não podem ser mescladas juntas: normaliza tudo para não indexado.
   const geos = parts.map(([g, hex]) => paintGeometry(g.index ? g.toNonIndexed() : g, hex));
-  const merged = mergeGeometries(geos);
+  const merged = safeMerge(geos);
   for (const [g] of parts) g.dispose();
   for (const g of geos) g.dispose();
   return merged;
@@ -62,9 +62,20 @@ export function mergePainted(parts: Array<[THREE.BufferGeometry, number]>): THRE
 
 /** Mescla geometrias de um só material; descarta as partes. */
 export function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
-  const merged = mergeGeometries(parts);
+  const merged = safeMerge(parts);
   for (const g of parts) g.dispose();
   return merged;
+}
+
+/**
+ * `mergeGeometries` devolve null se as partes tiverem atributos diferentes. Em vez de quebrar o
+ * mundo inteiro com um InstancedMesh sem geometria, loga e devolve uma caixinha de fallback.
+ */
+export function safeMerge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const merged = mergeGeometries(parts);
+  if (merged) return merged;
+  console.error('[BuildKit] mergeGeometries falhou (atributos incompatíveis) — usando fallback.');
+  return new THREE.BoxGeometry(0.01, 0.01, 0.01);
 }
 
 // ==================== INSTÂNCIAS ====================
