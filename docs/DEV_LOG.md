@@ -89,6 +89,11 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `f1605b9` | **ui:** HUD sem recriação de DOM (Hud.ts), tokens do design system, piso de 11px, dígitos tabulares, media queries 1366×768, atalhos com keycap nos botões. |
 | 2026-12-17 | `0d9da4e` | **ui:** modais legíveis (raiz 15px; antes 0.8rem = 10.4px), piso 11px em px fixos, botão fechar 36px, foco visível, cards 100dvh em telas baixas, `role=dialog`. |
 | 2026-12-17 | `4f8eb18` | **ui:** ToastManager — tom por cor, limite de 4, agrupamento ×N, clique fecha, hover pausa, barra de tempo, aria-live. |
+| 2026-12-17 | `6968686` | **ui:** loader inline no index.html (some no 1º frame; mostra erro se a inicialização falhar), pulso do caixa em ganhos/gastos discretos, tooltips das métricas. |
+| 2026-12-17 | `6a09781` | **ui:** `domPatch.patchInPlace` — refresh de 350 ms dos modais Local/Cyber atualiza no lugar (sem engolir cliques nem reiniciar animações). |
+| 2026-12-17 | `8ffaf81` | **mundo:** transição de viagem (cortina com nome do destino) + glide de câmera de chegada (`ARRIVAL_*` em World3D). |
+
+> **Divisão de trabalho (2 sessões no mesmo repo, desde 2026-12-17):** sessão "mundo/jogo" = `src/world/*`, `src/game/*`; sessão "Identidade visual e HUD" = `src/ui/*`, `src/styles/main.css`, HUD/celular em `main.ts`. Avisar antes de tocar no território da outra; no DEV_LOG só acrescentar linhas.
 
 ### Contagem de draw calls (estimativa pelo código; confirmar no overlay de dev)
 
