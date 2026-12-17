@@ -2152,7 +2152,9 @@ export function canTravelTo(state: GameState, zoneId: ZoneId): { ok: boolean; re
 export function completeDealReward(
   state: GameState,
   npcId: string,
-  perfectBonus: boolean
+  perfectBonus: boolean,
+  /** Multiplicador da rodada de fechamento (âncora, systems/DealClose.ts). */
+  closeMult = 1
 ): {
   cash: number;
   xp: number;
@@ -2180,6 +2182,7 @@ export function completeDealReward(
     (perfectBonus ? 1.25 : 1.0) *
     starterZoneBonus *
     hatDealEffect(state).rewardMult *
+    Math.max(0.5, Math.min(2, closeMult)) *
     getPrestigeMult(state);
   const isRepeat = state.completedDeals.includes(npcId);
   const repeatMult = isRepeat ? 0.35 : 1.0;

@@ -5,11 +5,21 @@ import { icon, iconizeHtml } from './icons';
 import { negotiationTrustBonus } from '../game/systems/TrustLedger';
 import { legacyNegotiationBonus } from '../game/systems/Legacy';
 import { hatDealEffect } from '../game/systems/Hats';
+import {
+  AnchorId,
+  AnchorResult,
+  ANCHORS,
+  anchorAcceptChance,
+  anchorRepLabel,
+  applyAnchorReputation,
+  resolveAnchor,
+} from '../game/systems/DealClose';
 
 export interface NegotiationCallbacks {
   onSuccess: (
     npc: DealNPCDef,
-    perfect: boolean
+    perfect: boolean,
+    closeMult: number
   ) => { cash: number; xp: number; dist: number; winterBoost: boolean };
   onFail: (npc: DealNPCDef) => void;
   onChoiceFeedback: (good: boolean) => void;
@@ -440,6 +450,42 @@ function ensureNegotiationStyles(): void {
       box-shadow: inset 0 0 0 1px currentColor;
     }
     #negotiation-modal .neg-ledger.pos { color: var(--hx-money); }
+    #negotiation-modal .tactic-tag kbd {
+      font: 700 0.68rem/1 var(--hx-font-mono);
+      padding: 2px 5px;
+      margin-right: 4px;
+      color: var(--hx-text-soft);
+      box-shadow: inset 0 0 0 1px rgba(var(--hx-neutral-rgb), 0.35);
+      border-radius: 3px;
+    }
+    #negotiation-modal .neg-anchor-mult {
+      font: 800 0.95rem/1 var(--hx-font-mono);
+      color: var(--hx-money);
+    }
+    #negotiation-modal .neg-anchor-odds {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.76rem;
+      color: var(--hx-text-soft);
+    }
+    #negotiation-modal .neg-anchor-bar {
+      flex: 0 0 90px;
+      height: 6px;
+      background: rgba(var(--hx-neutral-rgb), 0.18);
+      overflow: hidden;
+    }
+    #negotiation-modal .neg-anchor-bar i {
+      display: block;
+      height: 100%;
+      background: var(--hx-money);
+    }
+    #negotiation-modal .neg-anchor.mid .neg-anchor-bar i { background: var(--hx-warn); }
+    #negotiation-modal .neg-anchor.high .neg-anchor-bar i { background: var(--hx-alert); }
+    #negotiation-modal .neg-pill.counter {
+      color: var(--hx-warn);
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
     #negotiation-modal .neg-ledger.neg { color: var(--hx-alert); }
   `;
   document.head.appendChild(style);
@@ -469,7 +515,8 @@ export class NegotiationModal {
   private statBonusTriggered = false;
   private lastTrustDelta = 0;
   private lastPatienceDelta = 0;
-  private phase: 'playing' | 'success' | 'failed' = 'playing';
+  private phase: 'playing' | 'closing' | 'success' | 'failed' = 'playing';
+  private anchorResult: AnchorResult | null = null;
   private failReason = '';
   private lastFeedback = '';
   private rewardSummary: RewardSummary | null = null;
@@ -477,8 +524,31 @@ export class NegotiationModal {
   private barsRaf = 0;
 
   private readonly handleKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && this.isOpen()) {
+    if (!this.isOpen()) return;
+    if (e.key === 'Escape') {
       this.close();
+      return;
+    }
+    if (e.repeat) return;
+    // Atalhos: 1/2/3 escolhem a opção (ou a âncora no fechamento); Enter avança.
+    const n = Number(e.key);
+    if (Number.isInteger(n) && n >= 1 && n <= 3) {
+      if (this.phase === 'playing' && !this.selectedOption) {
+        const opt = this.currentOptions[n - 1];
+        if (opt) {
+          e.preventDefault();
+          this.handleSelectOption(opt);
+        }
+      } else if (this.phase === 'closing') {
+        const a = ANCHORS[n - 1];
+        if (a) {
+          e.preventDefault();
+          this.handleAnchor(a.id);
+        }
+      }
+    } else if (e.key === 'Enter' && this.phase === 'playing' && this.selectedOption) {
+      e.preventDefault();
+      this.handleAdvanceRound();
     }
   };
 
@@ -512,6 +582,8 @@ export class NegotiationModal {
 
   public close(): void {
     if (!this.overlay) return;
+    // Confiança já conquistada: sair no fechamento assina a proposta segura em vez de perder o deal.
+    if (this.phase === 'closing') this.handleAnchor('safe');
     const onClose = this.callbacks?.onClose;
     this.teardownDom();
     this.npc = null;
@@ -568,6 +640,7 @@ export class NegotiationModal {
     this.failReason = '';
     this.lastFeedback = '';
     this.rewardSummary = null;
+    this.anchorResult = null;
     if (this.npc && this.npc.rounds.length > 0) {
       this.currentOptions = shuffleOptions(this.npc.rounds[0].options);
     } else {
@@ -626,16 +699,56 @@ export class NegotiationModal {
     // End of all rounds
     const succeeded = this.trust >= 70 || (this.patience > 0 && this.trust >= 65);
     if (succeeded) {
-      const perfect = this.patience === 100;
-      const result = this.callbacks.onSuccess(this.npc, perfect);
-      this.rewardSummary = { ...result, perfect };
-      this.phase = 'success';
+      // Confiança conquistada: agora o founder escolhe quanto pedir (systems/DealClose.ts).
+      this.phase = 'closing';
     } else {
       this.phase = 'failed';
       this.failReason = `Confiança final de ${this.trust}% ficou abaixo do mínimo (65%) para fechar o contrato.`;
       this.callbacks.onFail(this.npc);
     }
     this.render();
+  }
+
+  private handleAnchor(id: AnchorId): void {
+    if (!this.npc || !this.callbacks || this.phase !== 'closing') return;
+    const res = resolveAnchor(id, this.trust, this.patience, this.npc.difficulty);
+    this.anchorResult = res;
+    if (this.state) applyAnchorReputation(this.state, res);
+    const perfect = this.patience === 100 && res.accepted;
+    this.callbacks.onChoiceFeedback(res.accepted);
+    const result = this.callbacks.onSuccess(this.npc, perfect, res.mult);
+    this.rewardSummary = { ...result, perfect };
+    this.phase = 'success';
+    this.render();
+  }
+
+  private renderClosingBody(npc: DealNPCDef): string {
+    const buttons = ANCHORS.map((a, idx) => {
+      const chance = anchorAcceptChance(a.id, this.trust, this.patience, npc.difficulty);
+      const pct = Math.round(chance * 100);
+      const risk = pct >= 90 ? 'low' : pct >= 55 ? 'mid' : 'high';
+      return `
+        <button type="button" class="neg-option-btn neg-anchor ${risk}" data-anchor="${a.id}">
+          <div class="neg-option-top">
+            <span class="tactic-tag"><kbd>${idx + 1}</kbd> ${escapeHtml(a.tactic)}</span>
+            <span class="neg-anchor-mult">${a.mult.toFixed(2)}x</span>
+          </div>
+          <div class="neg-option-text"><strong>${escapeHtml(a.label)}:</strong> “${escapeHtml(a.line)}”</div>
+          <div class="neg-anchor-odds">
+            <div class="neg-anchor-bar"><i style="width:${pct}%"></i></div>
+            <span>${pct}% de aceite${a.id === 'safe' ? '' : ` · se recusar: contraproposta ${a.counterMult.toFixed(2)}x`}${anchorRepLabel(a) ? ` · ${escapeHtml(anchorRepLabel(a))}` : ''}</span>
+          </div>
+        </button>`;
+    }).join('');
+    return `
+      <div class="neg-round-meta">
+        <span>Fechamento</span>
+        <span>Contrato: ${escapeHtml(npc.contractName)}</span>
+      </div>
+      <div class="neg-dialogue">“Ok, você me convenceu. Qual é o número?”</div>
+      <div class="neg-clue">${icon('idea')} Quem ancora primeiro define a ZOPA. Confiança alta e paciência sobrando tornam a âncora alta mais crível; recusa vira contraproposta (o contrato nunca se perde aqui).</div>
+      <div class="neg-options">${buttons}</div>
+    `;
   }
 
   private renderHeader(npc: DealNPCDef, state: GameState): string {
@@ -680,7 +793,7 @@ export class NegotiationModal {
         </div>
         <div class="neg-meter">
           <div class="neg-meter-head">
-            <span>⏳ Paciência</span>
+            <span>${icon('clock')} Paciência</span>
             <span>${this.patience}%</span>
           </div>
           <div class="neg-bar-track">
@@ -723,7 +836,7 @@ export class NegotiationModal {
             ${this.selectedOption ? 'disabled' : ''}
           >
             <div class="neg-option-top">
-              <span class="tactic-tag">${escapeHtml(opt.tactic)}</span>
+              <span class="tactic-tag"><kbd>${idx + 1}</kbd> ${escapeHtml(opt.tactic)}</span>
               ${statBadgeHtml}
             </div>
             <div class="neg-option-text">${escapeHtml(opt.text)}</div>
@@ -745,7 +858,7 @@ export class NegotiationModal {
           <div>${escapeHtml(this.selectedOption.feedback)}</div>
           <div class="neg-delta-row">
             <span class="neg-delta-pill">${icon('handshake')} Confiança: ${trustSign}%</span>
-            <span class="neg-delta-pill">⏳ Paciência: ${patienceSign}%</span>
+            <span class="neg-delta-pill">${icon('clock')} Paciência: ${patienceSign}%</span>
             ${
               this.statBonusTriggered
                 ? `<span class="neg-delta-pill">${icon('sparkle')} Bônus de Atributo: +12% Confiança!</span>`
@@ -757,7 +870,7 @@ export class NegotiationModal {
 
       const nextLabel = isLastRound
         ? canCloseDeal
-          ? 'Fechar Acordo!'
+          ? 'Ir para o Fechamento →'
           : 'Ver Resultado →'
         : 'Próxima Rodada →';
 
@@ -805,6 +918,15 @@ export class NegotiationModal {
           ${
             reward.perfect
               ? `<span class="neg-pill stars">${icon('sparkle')} NEGOCIAÇÃO PERFEITA (+25%)</span>`
+              : ''
+          }
+          ${
+            this.anchorResult
+              ? `<span class="neg-pill ${this.anchorResult.accepted ? 'stars' : 'counter'}">${icon('contract')} ${
+                  this.anchorResult.accepted
+                    ? `${escapeHtml(this.anchorResult.anchor.label)} aceita (${this.anchorResult.mult.toFixed(2)}x)`
+                    : `Âncora recusada: contraproposta ${this.anchorResult.mult.toFixed(2)}x`
+                }</span>`
               : ''
           }
           ${
@@ -874,6 +996,8 @@ export class NegotiationModal {
     let bodyHtml = '';
     if (this.phase === 'playing') {
       bodyHtml = this.renderPlayingBody(this.npc, this.state);
+    } else if (this.phase === 'closing') {
+      bodyHtml = this.renderClosingBody(this.npc);
     } else if (this.phase === 'success') {
       bodyHtml = this.renderSuccessBody(this.npc);
     } else {
@@ -923,6 +1047,10 @@ export class NegotiationModal {
         this.render();
       });
     }
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-anchor]').forEach((btn) => {
+      btn.addEventListener('click', () => this.handleAnchor(btn.dataset.anchor as AnchorId));
+    });
 
     this.overlay.querySelectorAll<HTMLButtonElement>('[data-option-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {

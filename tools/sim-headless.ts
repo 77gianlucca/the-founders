@@ -62,3 +62,11 @@ console.log('prestige: LP', before, '->', st.legacy.points, 'count', st.prestige
   store['the_founders_save_v2'] = JSON.stringify({ started: true, model: { gen: 99, training: true, progress: -5 } });
   console.log('model sanitize ->', JSON.stringify(S.loadState().model));
 }
+// Fechamento por âncora: valor esperado por estratégia
+{
+  const DC = require('../src/game/systems/DealClose');
+  for (const [t, p, d] of [[66, 60, 3], [80, 100, 2], [100, 100, 1], [70, 40, 5]]) {
+    const ev = DC.ANCHORS.map((a: any) => { const c = DC.anchorAcceptChance(a.id, t, p, d); return `${a.id} ${(c * 100).toFixed(0)}% EV ${(c * a.mult + (1 - c) * a.counterMult).toFixed(2)}`; });
+    console.log(`anchor trust ${t} pat ${p} diff ${d}:`, ev.join(' | '));
+  }
+}

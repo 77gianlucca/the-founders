@@ -443,8 +443,8 @@ class TheFoundersApp {
     if (this.anyModalOpen() || this.state.jailSeconds > 0) return;
     this.negotiationModal.open(npc, this.state, {
       onChoiceFeedback: () => {},
-      onSuccess: (dealNpc, perfect) => {
-        const reward = completeDealReward(this.state, dealNpc.id, perfect);
+      onSuccess: (dealNpc, perfect, closeMult) => {
+        const reward = completeDealReward(this.state, dealNpc.id, perfect, closeMult);
         if (reward.leveledUp) this.onLevelUp(false);
         this.pushToast(
           `Acordo Fechado: ${dealNpc.name}`,
