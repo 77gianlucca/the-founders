@@ -269,3 +269,27 @@ export function mergeStaticByMaterial(root: THREE.Object3D, exclude: (m: THREE.M
     root.add(mesh);
   }
 }
+
+/**
+ * Caixa com as arestas SUPERIORES longitudinais chanfradas (seção transversal em x/y, extrudada
+ * ao longo de z). `topInset` estreita o topo ("tumblehome" de cabine de carro).
+ * Mesmas dimensões externas de `BoxGeometry(w, h, d)` e centrada na origem: dá para trocar uma
+ * pela outra sem reposicionar peças vizinhas.
+ */
+export function chamferBoxGeometry(w: number, h: number, d: number, chamfer: number, topInset = 0): THREE.BufferGeometry {
+  const hw = w / 2;
+  const hh = h / 2;
+  const c = Math.min(chamfer, hh, hw * 0.5);
+  const ti = Math.min(topInset, hw * 0.5);
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw, -hh);
+  shape.lineTo(hw, -hh);
+  shape.lineTo(hw, hh - c);
+  shape.lineTo(hw - c - ti, hh);
+  shape.lineTo(-hw + c + ti, hh);
+  shape.lineTo(-hw, hh - c);
+  shape.closePath();
+  const g = new THREE.ExtrudeGeometry(shape, { depth: d, bevelEnabled: false, steps: 1 });
+  g.translate(0, 0, -d / 2);
+  return g;
+}

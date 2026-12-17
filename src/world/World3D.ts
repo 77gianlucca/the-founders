@@ -1,5 +1,5 @@
 import { buildCharacterRig, CharacterOptions, CharacterRig } from './CharacterRig';
-import { mergeStaticByMaterial } from './BuildKit';
+import { chamferBoxGeometry, mergeStaticByMaterial } from './BuildKit';
 import * as THREE from 'three';
 import {
   CARS,
@@ -1203,12 +1203,12 @@ export class World3D {
 
     if (style === 'beater') {
       // Iconic Uno Mille com Escada no Teto (Upgraded!)
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.56, 3.38), bodyMat);
+      const chassis = new THREE.Mesh(chamferBoxGeometry(1.78, 0.56, 3.38, 0.12), bodyMat);
       chassis.position.set(0, 0.54, 0);
       chassis.castShadow = true;
       chassis.receiveShadow = true;
 
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.68, 1.98), bodyMat);
+      const cabin = new THREE.Mesh(chamferBoxGeometry(1.62, 0.68, 1.98, 0.1, 0.1), bodyMat);
       cabin.position.set(0, 1.12, -0.24);
       cabin.castShadow = true;
 
@@ -1220,7 +1220,7 @@ export class World3D {
       rearGlass.position.set(0, 1.13, -1.24);
       rearGlass.rotation.x = 0.18;
 
-      const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.44, 1.56), glassMat);
+      const sideGlass = new THREE.Mesh(chamferBoxGeometry(1.66, 0.44, 1.56, 0.05, 0.06), glassMat);
       sideGlass.position.set(0, 1.14, -0.24);
 
       const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.24, 0.3), darkMat);
@@ -1270,16 +1270,16 @@ export class World3D {
       bodyGroup.add(chassis, cabin, windshield, rearGlass, sideGlass, frontBumper, rearBumper, grille, stripe, ladderGroup);
     } else if (style === 'sedan') {
       // Civic Si Rebaixado Sport Sedan
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.52, 4.08), bodyMat);
+      const chassis = new THREE.Mesh(chamferBoxGeometry(1.92, 0.52, 4.08, 0.13), bodyMat);
       chassis.position.set(0, 0.5, 0);
       chassis.castShadow = true;
       chassis.receiveShadow = true;
 
-      const hood = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.2, 1.38), bodyMat);
+      const hood = new THREE.Mesh(chamferBoxGeometry(1.84, 0.2, 1.38, 0.08), bodyMat);
       hood.position.set(0, 0.8, 1.16);
       hood.rotation.x = 0.09;
 
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.58, 1.98), bodyMat);
+      const cabin = new THREE.Mesh(chamferBoxGeometry(1.66, 0.58, 1.98, 0.09, 0.12), bodyMat);
       cabin.position.set(0, 1.04, -0.16);
       cabin.castShadow = true;
 
@@ -1291,7 +1291,7 @@ export class World3D {
       rearWindshield.position.set(0, 1.04, -1.15);
       rearWindshield.rotation.x = 0.54;
 
-      const sideGlass = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 1.66), glassMat);
+      const sideGlass = new THREE.Mesh(chamferBoxGeometry(1.7, 0.4, 1.66, 0.05, 0.08), glassMat);
       sideGlass.position.set(0, 1.05, -0.16);
 
       const frontLip = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.13, 0.36), accentMat);
@@ -1323,7 +1323,7 @@ export class World3D {
       bodyGroup.add(chassis, hood, cabin, frontWindshield, rearWindshield, sideGlass, frontLip, sideSkirts, wing);
     } else if (style === 'sports') {
       // Porsche 911 Carrera Sculpted Coupe
-      const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.46, 4.14), bodyMat);
+      const lowerBody = new THREE.Mesh(chamferBoxGeometry(2.04, 0.46, 4.14, 0.14), bodyMat);
       lowerBody.position.set(0, 0.46, 0);
       lowerBody.castShadow = true;
 
@@ -1338,7 +1338,7 @@ export class World3D {
       canopy.position.set(0, 0.95, -0.2);
       canopy.castShadow = true;
 
-      const roofCap = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.13, 1.36), bodyMat);
+      const roofCap = new THREE.Mesh(chamferBoxGeometry(1.24, 0.13, 1.36, 0.06), bodyMat);
       roofCap.position.set(0, 1.23, -0.28);
 
       for (const lx of [-0.68, 0.68]) {
@@ -1366,7 +1366,7 @@ export class World3D {
       bodyGroup.add(lowerBody, nose, canopy, roofCap, rearBar, duckWing, diffuser);
     } else if (style === 'cyber') {
       // Angular CyberGT with Full-Width Cyan Lightbar & Underglow
-      const lowerWedge = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.48, 4.38), bodyMat);
+      const lowerWedge = new THREE.Mesh(chamferBoxGeometry(2.1, 0.48, 4.38, 0.07), bodyMat);
       lowerWedge.position.set(0, 0.48, 0);
       lowerWedge.castShadow = true;
 
@@ -1409,7 +1409,7 @@ export class World3D {
       bodyGroup.add(lowerWedge, pyramid, visor, frontBar, rearBar);
     } else {
       // 'hyper' — Valkyrie V12 Hypercar with Intense Neon Underglow & Swan-Neck Wing
-      const monocoque = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.4, 4.48), bodyMat);
+      const monocoque = new THREE.Mesh(chamferBoxGeometry(2.2, 0.4, 4.48, 0.12), bodyMat);
       monocoque.position.set(0, 0.4, 0);
       monocoque.castShadow = true;
 
