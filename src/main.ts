@@ -23,7 +23,8 @@ import {
   triggerPrestigeCycle,
 } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
-import { postDealToFeed, syncStateToBackend } from './game/api';
+import { MacroEvent, postDealToFeed } from './game/api';
+import { WorldSync } from './game/systems/WorldSync';
 import {
   CyberSecurityModal,
   renderJailOverlay,
@@ -63,6 +64,14 @@ function escapeLabel(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** Ícone de cada evento macro do servidor (ids em server/index.mjs). */
+const MACRO_ICON: Record<string, IconName> = {
+  ai_boom: 'mrr',
+  gpu_shortage: 'datacenter',
+  courchevel_summit: 'snow',
+  vc_frenzy: 'coins',
+};
+
 class TheFoundersApp {
   private state: GameState;
   private world: World3D;
@@ -80,6 +89,11 @@ class TheFoundersApp {
   private labelEls = new Map<string, HTMLElement>();
 
   private hud!: Hud;
+  /** Camada online (evento macro, ranking global, feed). Funciona offline sem efeito. */
+  private net = new WorldSync({
+    onMacroChange: (next, prev) => this.handleMacroChange(next, prev),
+    onOnlineChange: () => this.hud?.setNetwork(this.net.isOnline(), this.net.snapshot().macro),
+  });
   private minimapZoneEl!: HTMLElement;
   private minimapCoordsEl!: HTMLElement;
   private toasts!: ToastManager;
@@ -128,6 +142,7 @@ class TheFoundersApp {
     this.buildBaseHUD();
     this.world.syncZone(this.state, true);
     this.renderHUD();
+    void this.net.pullWorld();
     this.bindGlobalShortcuts();
 
     if (!this.state.started) {
@@ -402,7 +417,7 @@ class TheFoundersApp {
           dealNpc.zone
         );
         saveState(this.state);
-        void syncStateToBackend(this.state);
+        void this.net.push(this.state);
         this.renderHUD();
         return {
           cash: reward.cash,
@@ -427,7 +442,14 @@ class TheFoundersApp {
     if (this.locationModals.isOpen()) this.locationModals.close();
     if (this.cyberModal.isOpen()) this.cyberModal.close();
 
+    // Ranking global: busca dados frescos da rede e re-renderiza se o modal ainda estiver aberto.
+    if (tab === 'rank') {
+      void this.net.pullWorld().then(() => {
+        if (this.travelModal.isOpen()) this.travelModal.refresh();
+      });
+    }
     this.travelModal.open(tab, this.state, {
+      getNetwork: () => this.net.snapshot(),
       onTravel: (zoneId: ZoneId) => {
         const check = canTravelTo(this.state, zoneId);
         if (!check.ok) {
@@ -646,6 +668,18 @@ class TheFoundersApp {
     setTimeout(() => el.remove(), 1050);
   }
 
+  /** Evento macro global mudou (ou a rede caiu): recalcula a economia e avisa o jogador. */
+  private handleMacroChange(next: MacroEvent | null, prev: MacroEvent | null): void {
+    computeEconomy(this.state);
+    this.hud?.setNetwork(this.net.isOnline(), next);
+    if (next) {
+      this.pushToast(`Evento global: ${stripEmoji(next.title)}`, stripEmoji(next.desc), MACRO_ICON[next.id] ?? 'globe', 'info');
+    } else if (prev) {
+      this.pushToast('Rede offline', 'Evento global encerrado: economia de volta ao normal (modo solo).', 'globe', 'warn');
+    }
+    this.renderHUD();
+  }
+
   /** Toast com ícone/tom explícitos. Sem eles (títulos vindos de state.ts/modais), o ToastManager infere. */
   private pushToast(title: string, message: string, icon?: IconName, tone?: ToastTone): void {
     this.toasts.push(title, message, { icon, tone });
@@ -777,7 +811,7 @@ class TheFoundersApp {
     if (this.saveTimer >= 4.0) {
       this.saveTimer = 0;
       saveState(this.state);
-      void syncStateToBackend(this.state);
+      void this.net.push(this.state);
     }
 
     requestAnimationFrame((t) => this.loop(t));

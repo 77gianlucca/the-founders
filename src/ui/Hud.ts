@@ -3,7 +3,7 @@ import { ALIGNMENT_INFO, CARS, CITY_LANDMARKS, getSeasonFromMonth, MONTH_NAMES, 
 import { formatMoney, getExposureRisk } from '../game/state';
 import { GameState, HatAlignment, LandmarkId } from '../game/types';
 import { WorldTelemetry } from '../world/World3D';
-import { icon, IconName } from './icons';
+import { icon, IconName, stripEmoji } from './icons';
 
 /**
  * HUD PRINCIPAL — direção de arte "hacker urbano + IA" (design system v2, src/styles/theme.css).
@@ -135,6 +135,10 @@ export class Hud {
   private seasonIcon = el('span', 'hx-ic');
   private seasonText = el('span');
   private wantedChip = el('span', 'hx-chip hx-chip-alert');
+  /** Status da rede (servidor MMO) + evento macro global ativo. */
+  private netChip = el('span', 'hx-chip hx-chip-net');
+  private netText = el('span');
+  private netKey = '';
   private wantedText = el('span');
   private singularityBox = el('div', 'hx-sing');
   private singularityValue = el('span', 'hx-sing-val');
@@ -232,7 +236,11 @@ export class Hud {
     this.wantedChip.title = 'Procurado pela Polícia Federal (calor do governo)';
     this.wantedChip.append(iconSpan('siren'), this.wantedText);
     this.wantedChip.hidden = true;
-    chips.append(zone, season, this.wantedChip);
+    this.netChip.append(iconSpan('globe'), this.netText);
+    this.netChip.dataset.state = 'offline';
+    setText(this.netText, 'OFFLINE');
+    this.netChip.title = 'Rede offline: jogando solo (sem evento global)';
+    chips.append(zone, season, this.netChip, this.wantedChip);
 
     card.append(head, xp, chips);
 
@@ -573,6 +581,32 @@ export class Hud {
     }
     this.sparkLine.setAttribute('d', d);
     this.sparkArea.setAttribute('d', `${d}L${SPARK_W} ${SPARK_H}L${x0.toFixed(1)} ${SPARK_H}Z`);
+  }
+
+  /**
+   * Chip de rede: OFFLINE (solo) ou REDE + efeito do evento macro global. Só reescreve o DOM
+   * quando algo muda.
+   */
+  setNetwork(online: boolean, macro: { id: string; title: string; desc: string; mrrMult: number; gpuCostMult: number } | null): void {
+    const key = `${online}|${macro?.id ?? ''}`;
+    if (key === this.netKey) return;
+    this.netKey = key;
+    this.netChip.dataset.state = !online ? 'offline' : macro ? 'event' : 'online';
+    if (!online) {
+      setText(this.netText, 'OFFLINE');
+      this.netChip.title = 'Rede offline: jogando solo (sem evento global)';
+      return;
+    }
+    if (!macro) {
+      setText(this.netText, 'REDE');
+      this.netChip.title = 'Conectado à rede global de founders';
+      return;
+    }
+    const parts: string[] = [];
+    if (macro.mrrMult !== 1) parts.push(`MRR ${macro.mrrMult > 1 ? '+' : ''}${Math.round((macro.mrrMult - 1) * 100)}%`);
+    if (macro.gpuCostMult !== 1) parts.push(`GPU ${macro.gpuCostMult > 1 ? '+' : ''}${Math.round((macro.gpuCostMult - 1) * 100)}%`);
+    setText(this.netText, parts.length ? `REDE · ${parts.join(' · ')}` : 'REDE');
+    this.netChip.title = `Evento global: ${stripEmoji(macro.title)} — ${stripEmoji(macro.desc)}`;
   }
 
   /** Feedback tátil do botão do Claude Code (tecla Espaço). */

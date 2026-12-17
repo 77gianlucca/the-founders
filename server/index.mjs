@@ -45,10 +45,10 @@ function saveDb(db) {
 }
 
 const MACRO_EVENTS = [
-  { id: 'ai_boom', title: '🔥 AI Enterprise Boom', desc: 'Demanda corporativa por agentes dispara: +25% MRR global.', mrrMult: 1.25, gpuCostMult: 1.0 },
-  { id: 'gpu_shortage', title: '⚡ Escassez de GPUs', desc: 'Cluster caro no Ocidente — negociar em Shenzhen vale ouro!', mrrMult: 1.0, gpuCostMult: 1.3 },
-  { id: 'courchevel_summit', title: '❄️ Alpine Founders Summit', desc: 'Bilionários reunidos nos Alpes: bônus de reputação em Courchevel.', mrrMult: 1.15, gpuCostMult: 0.95 },
-  { id: 'vc_frenzy', title: '💰 Sand Hill Road Frenzy', desc: 'VCs acelerando cheques: múltiplos de Valuation +20%.', mrrMult: 1.1, gpuCostMult: 1.0 },
+  { id: 'ai_boom', title: 'AI Enterprise Boom', desc: 'Demanda corporativa por agentes dispara: +25% MRR global.', mrrMult: 1.25, gpuCostMult: 1.0 },
+  { id: 'gpu_shortage', title: 'Escassez de GPUs', desc: 'Cluster caro no Ocidente — negociar em Shenzhen vale ouro!', mrrMult: 1.0, gpuCostMult: 1.3 },
+  { id: 'courchevel_summit', title: 'Alpine Founders Summit', desc: 'Bilionários reunidos nos Alpes: bônus de reputação em Courchevel.', mrrMult: 1.15, gpuCostMult: 0.95 },
+  { id: 'vc_frenzy', title: 'Sand Hill Road Frenzy', desc: 'VCs acelerando cheques: múltiplos de Valuation +20%.', mrrMult: 1.1, gpuCostMult: 1.0 },
 ];
 
 let db = loadDb();
@@ -126,7 +126,7 @@ const server = http.createServer(async (req, res) => {
         startupName: String(state.startupName || 'NexusAI'),
         level: Number(state.level || 1),
         valuation: Number(state.valuation || 50_000),
-        zone: String(state.currentZone || 'hq'),
+        zone: String(state.currentZone || 'city'),
         contracts: Array.isArray(state.completedDeals) ? state.completedDeals.length : 0,
         updatedAt: Date.now(),
       };
@@ -141,7 +141,7 @@ const server = http.createServer(async (req, res) => {
       db.feed.push({
         id: `f_${Date.now()}`,
         text: String(text).slice(0, 180),
-        zone: String(zone || 'hq'),
+        zone: String(zone || 'city'),
         ts: Date.now(),
       });
       if (db.feed.length > 40) db.feed = db.feed.slice(-40);

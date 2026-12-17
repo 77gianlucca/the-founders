@@ -14,6 +14,7 @@ import {
   ZONES,
 } from './data';
 import { DEAL_NPCS } from './puzzles';
+import { getMacroMultipliers } from './systems/WorldSync';
 import {
   ActiveThreat,
   GameState,
@@ -301,8 +302,13 @@ export function getVerticalCost(state: GameState, verticalId: string): number {
   const v = VERTICALS.find((item) => item.id === verticalId);
   if (!v) return 0;
   const lvl = state.verticals[verticalId] || 0;
-  return Math.floor(v.cost * Math.pow(1.65, lvl));
+  // Evento macro da rede (ex.: escassez de GPUs) encarece/barateia só as verticais de compute.
+  const gpuMult = GPU_CATEGORIES.has(v.category) ? getMacroMultipliers().gpuCostMult : 1;
+  return Math.floor(v.cost * Math.pow(1.65, lvl) * gpuMult);
 }
+
+/** Verticais cujo custo segue o preço de GPU (evento macro `gpuCostMult`). */
+const GPU_CATEGORIES = new Set<string>(['hardware', 'datacenter', 'foundation', 'singularity']);
 
 export function getSecurityCost(state: GameState, id: string): number {
   const item = SECURITY_ITEMS.find((s) => s.id === id);
@@ -354,7 +360,7 @@ export function getSingularityBoostCost(state: GameState): {
   const step = Math.floor(state.singularityProgress / 20);
   return {
     computeCost: Math.round(140 + step * 80),
-    cashCost: Math.round(350_000 + step * 150_000),
+    cashCost: Math.round((350_000 + step * 150_000) * getMacroMultipliers().gpuCostMult),
   };
 }
 
@@ -446,7 +452,10 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   const burnoutMult = state.stress >= 90 ? 0.72 : state.stress >= 75 ? 0.88 : 1.0;
   const singularityCashMult = state.singularityAchieved ? 4.0 : 1.0;
   const alignmentMult = ALIGNMENT_INFO[state.alignment]?.mrrMult ?? 1.0;
+  // Evento macro global (servidor). Offline = 1.0 → mesmo balanceamento do single-player.
+  const macroMrrMult = getMacroMultipliers().mrrMult;
   const globalMult =
+    macroMrrMult *
     office.mrrMult *
     state.permanentMrrMult *
     distributionMult *

@@ -2,7 +2,8 @@ import { getSeasonFromMonth, MONTH_NAMES, RIVAL_FOUNDERS, ZONES } from '../game/
 import { DEAL_NPCS } from '../game/puzzles';
 import { canTravelTo, formatMoney } from '../game/state';
 import { GameState, StatKey, ZoneDef, ZoneId } from '../game/types';
-import { icon, iconizeHtml } from './icons';
+import { icon, iconizeHtml, stripEmoji } from './icons';
+import type { NetworkSnapshot } from '../game/systems/WorldSync';
 
 export type TravelRankTab = 'travel' | 'rank' | 'skills';
 
@@ -13,6 +14,8 @@ export interface TravelAndRankCallbacks {
   onSandboxBoost: () => void;
   onSingularityDemo?: () => void;
   onClose: () => void;
+  /** Snapshot da rede (ranking global de jogadores reais + feed). Ausente/offline = só rivais locais. */
+  getNetwork?: () => NetworkSnapshot;
 }
 
 interface SkillMeta {
@@ -356,6 +359,60 @@ function ensureTravelRankStyles(): void {
       flex-direction: column;
       gap: 9px;
     }
+    /* Rede global (servidor MMO) */
+    #travel-rank-modal .tr-net-pill {
+      color: var(--hx-accent);
+      border-color: rgba(var(--hx-accent-rgb), 0.45);
+      font-size: 0.72rem;
+    }
+    #travel-rank-modal .tr-net-feed {
+      margin-top: 16px;
+      padding: 12px 14px;
+      background: rgba(var(--hx-raised-rgb), 0.6);
+      box-shadow: inset 0 0 0 1px var(--hx-line);
+      clip-path: var(--hx-chamfer-sm);
+      font-size: 0.82rem;
+      color: var(--hx-text-soft);
+    }
+    #travel-rank-modal .tr-net-feed.offline {
+      color: var(--hx-text-dim);
+    }
+    #travel-rank-modal .tr-net-feed code {
+      font-family: var(--hx-font-mono);
+      color: var(--hx-accent);
+    }
+    #travel-rank-modal .tr-net-feed h3 {
+      margin: 0 0 8px;
+      font: 700 0.82rem/1.2 var(--hx-font-title);
+      letter-spacing: var(--hx-track-title);
+      text-transform: uppercase;
+      color: var(--hx-text);
+    }
+    #travel-rank-modal .tr-net-macro {
+      margin-bottom: 8px;
+      color: var(--hx-accent);
+    }
+    #travel-rank-modal .tr-net-feed ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    #travel-rank-modal .tr-net-feed li {
+      display: grid;
+      grid-template-columns: 52px 1fr auto;
+      gap: 10px;
+      align-items: baseline;
+    }
+    #travel-rank-modal .tr-net-time,
+    #travel-rank-modal .tr-net-zone {
+      font-family: var(--hx-font-mono);
+      font-size: 0.74rem;
+      color: var(--hx-text-dim);
+      white-space: nowrap;
+    }
     #travel-rank-modal .rank-row {
       display: grid;
       grid-template-columns: 54px 1.4fr 1fr 0.7fr 1fr;
@@ -672,9 +729,32 @@ export class TravelAndRankModal {
       zone: ZoneId;
       isMe: boolean;
       crowned: boolean;
+      /** Jogador real vindo do servidor (ranking global online). */
+      net?: boolean;
     }
 
+    const network = this.callbacks?.getNetwork?.() ?? null;
+    const netEntries: RankEntry[] =
+      network && network.online
+        ? network.leaderboard
+            .filter((p) => p.id !== network.playerId)
+            .slice(0, 12)
+            .map((p) => ({
+              id: `net_${p.id}`,
+              handle: stripEmoji(String(p.handle ?? '')),
+              startup: stripEmoji(String(p.startupName ?? 'Startup')),
+              level: Math.max(1, Math.floor(Number(p.level) || 1)),
+              valuation: Math.max(0, Number(p.valuation) || 0),
+              mmr: Math.round(900 + (Number(p.level) || 1) * 58 + Math.log10(Math.max(10, Number(p.valuation) || 10)) * 120),
+              zone: (ZONES.some((z) => z.id === p.zone) ? p.zone : 'city') as ZoneId,
+              isMe: false,
+              crowned: false,
+              net: true,
+            }))
+        : [];
+
     const entries: RankEntry[] = [
+      ...netEntries,
       ...RIVAL_FOUNDERS.map((r) => ({
         id: r.id,
         handle: r.handle,
@@ -715,6 +795,7 @@ export class TravelAndRankModal {
             <div>
               <strong>${escapeHtml(entry.startup)}</strong>
               ${entry.isMe ? '<span class="tr-pill" style="margin-left:6px; color:#7dd3fc;">VOCÊ</span>' : ''}
+              ${entry.net ? `<span class="tr-pill tr-net-pill" style="margin-left:6px;" title="Jogador real conectado à rede">${icon('globe')} REDE</span>` : ''}
               ${
                 entry.crowned
                   ? `<span class="tr-pill singularity-crown" style="margin-left:6px;">${icon('crown')}${icon('singularity')} SINGULARIDADE</span>`
@@ -760,7 +841,45 @@ export class TravelAndRankModal {
         </div>
       </div>
       <div class="tr-rank-list">${rowsHtml}</div>
+      ${this.renderNetworkFeed(network)}
     `;
+  }
+
+  /** Feed da rede (deals fechados por outros founders). Offline: aviso discreto. */
+  private renderNetworkFeed(network: NetworkSnapshot | null): string {
+    if (!network || !network.online) {
+      return `<div class="tr-net-feed offline">${icon('globe')} Rede offline — ranking só com os rivais locais. Inicie o servidor (<code>npm run server</code>) para ver founders reais e o feed global.</div>`;
+    }
+    const macro = network.macro
+      ? `<div class="tr-net-macro">${icon('alert')} <strong>Evento global:</strong> ${escapeHtml(stripEmoji(network.macro.title))} — ${escapeHtml(stripEmoji(network.macro.desc))}</div>`
+      : '';
+    const now = Date.now();
+    const ago = (ts: number): string => {
+      const s = Math.max(0, Math.round((now - ts) / 1000));
+      if (s < 60) return `${s}s`;
+      if (s < 3600) return `${Math.round(s / 60)} min`;
+      return `${Math.round(s / 3600)} h`;
+    };
+    const items = network.feed.length
+      ? network.feed
+          .map(
+            (f) => `<li><span class="tr-net-time">${escapeHtml(ago(Number(f.ts) || now))}</span>
+              <span>${escapeHtml(stripEmoji(String(f.text ?? '')))}</span>
+              <span class="tr-net-zone">${icon('pin')} ${escapeHtml(getZoneName((ZONES.some((z) => z.id === f.zone) ? f.zone : 'city') as ZoneId))}</span></li>`
+          )
+          .join('')
+      : '<li><span>Nenhuma atividade recente na rede.</span></li>';
+    return `
+      <div class="tr-net-feed">
+        <h3>${icon('globe')} Feed da Rede</h3>
+        ${macro}
+        <ul>${items}</ul>
+      </div>`;
+  }
+
+  /** Re-renderiza (ex.: quando chegam dados novos da rede com o modal aberto). */
+  public refresh(): void {
+    if (this.overlay) this.render();
   }
 
   private renderSkillsTab(state: GameState): string {

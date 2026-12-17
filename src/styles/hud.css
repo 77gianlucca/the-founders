@@ -1068,3 +1068,16 @@
     animation: none;
   }
 }
+
+/* Chip de rede (servidor MMO): offline apagado, online no acento, evento macro com brilho. */
+.hx-chip-net[data-state='offline'] {
+  color: var(--hx-text-mute);
+}
+.hx-chip-net[data-state='offline'] .hx-ic {
+  color: var(--hx-text-mute);
+}
+.hx-chip-net[data-state='event'] {
+  color: var(--hx-accent);
+  box-shadow: inset 0 0 0 1px rgba(var(--hx-accent-rgb), 0.45);
+  background: rgba(var(--hx-accent-rgb), 0.08);
+}
