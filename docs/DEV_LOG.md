@@ -92,6 +92,20 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `6968686` | **ui:** loader inline no index.html (some no 1º frame; mostra erro se a inicialização falhar), pulso do caixa em ganhos/gastos discretos, tooltips das métricas. |
 | 2026-12-17 | `6a09781` | **ui:** `domPatch.patchInPlace` — refresh de 350 ms dos modais Local/Cyber atualiza no lugar (sem engolir cliques nem reiniciar animações). |
 | 2026-12-17 | `8ffaf81` | **mundo:** transição de viagem (cortina com nome do destino) + glide de câmera de chegada (`ARRIVAL_*` em World3D). |
+| 2026-12-17 | `990fab1` | **mundo:** 24 pedestres ambientes (Pedestrians.ts) nas calçadas centrais — 5 InstancedMesh, passada animada, desviam de jogador/carro. Draw calls cidade: +5 (+3 sombra). |
+| 2026-12-17 | `8270303` | **perf:** água com normais analíticas (fim do `computeVertexNormals()` por frame). |
+
+> **Notas da sessão mundo/jogo (2026-12-17):**
+> - Fila: itens 3 (pedestres) e 6 (água) concluídos. Item 4 (cache de `polyMat`) **despriorizado**:
+>   133 chamadas e vários materiais são mutados em runtime (letreiro do HQ, LEDs do servidor,
+>   lanternas, dançarinos da Club) — compartilhar por parâmetros faria animações "vazarem" entre
+>   objetos; não reduz draw calls. Só vale com auditoria visual.
+> - Pedestres: rotas em `cityPedestrianPaths()`; para mais densidade, criar rotas novas longe de
+>   colisores (não aumentar o desvio lateral: postes em |c| = 5.2).
+> - Checklist extra: pedestres andam sem atravessar postes/árvores; param e dão meia-volta ao
+>   encostar no jogador/carro; viagem mostra cortina com o nome do destino e câmera desliza na chegada.
+> - Próximo (mundo/jogo): melhorar proporções dos carros/personagens; depois, com o visual
+>   validado no navegador, Fase 2 começando por `src/game/systems/` (extração sem mudar comportamento).
 
 > **Divisão de trabalho (2 sessões no mesmo repo, desde 2026-12-17):** sessão "mundo/jogo" = `src/world/*`, `src/game/*`; sessão "Identidade visual e HUD" = `src/ui/*`, `src/styles/main.css`, HUD/celular em `main.ts`. Avisar antes de tocar no território da outra; no DEV_LOG só acrescentar linhas.
 
