@@ -1,12 +1,5 @@
 import './styles/main.css';
-import {
-  ALIGNMENT_INFO,
-  CARS,
-  CITY_LANDMARKS,
-  getSeasonFromMonth,
-  MONTH_NAMES,
-  ZONES,
-} from './game/data';
+import { CARS, CITY_LANDMARKS, ZONES } from './game/data';
 import { DEAL_NPCS } from './game/puzzles';
 import {
   canTravelTo,
@@ -16,7 +9,6 @@ import {
   fastTrackToLevel30,
   fastTrackToSingularityDemo,
   formatMoney,
-  getExposureRisk,
   investSkillPoint,
   loadState,
   payBail,
@@ -35,6 +27,7 @@ import {
   renderJailOverlay,
   renderThreatBanner,
 } from './ui/CyberSecurityModal';
+import { Hud } from './ui/Hud';
 import { LocationModals } from './ui/LocationModals';
 import { Minimap } from './ui/Minimap';
 import { NegotiationModal } from './ui/NegotiationModal';
@@ -68,10 +61,7 @@ class TheFoundersApp {
   private fxRoot = document.getElementById('floating-fx')!;
   private labelEls = new Map<string, HTMLElement>();
 
-  private topLeftEl!: HTMLElement;
-  private topRightEl!: HTMLElement;
-  private speedoEl!: HTMLElement;
-  private promptEl!: HTMLElement;
+  private hud!: Hud;
   private minimapZoneEl!: HTMLElement;
   private minimapCoordsEl!: HTMLElement;
   private toastStack!: HTMLElement;
@@ -129,9 +119,6 @@ class TheFoundersApp {
 
   private buildBaseHUD(): void {
     this.uiRoot.innerHTML = `
-      <div class="gta-top-left" id="gta-top-left"></div>
-      <div class="gta-top-right" id="gta-top-right"></div>
-
       <div class="minimap-wrap" id="minimap-wrap">
         <canvas id="gta-minimap" width="168" height="168"></canvas>
         <div class="minimap-meta">
@@ -141,17 +128,46 @@ class TheFoundersApp {
         <div class="minimap-legend" id="minimap-legend"></div>
       </div>
 
-      <div class="speedo-wrap" id="speedo-wrap"></div>
-      <div class="gta-prompt" id="gta-prompt"></div>
       <div id="threat-overlay-root"></div>
       <div id="jail-overlay-root"></div>
       <div class="toast-stack" id="toast-stack"></div>
     `;
 
-    this.topLeftEl = document.getElementById('gta-top-left')!;
-    this.topRightEl = document.getElementById('gta-top-right')!;
-    this.speedoEl = document.getElementById('speedo-wrap')!;
-    this.promptEl = document.getElementById('gta-prompt')!;
+    // HUD montado uma única vez; os callbacks preservam exatamente as ações dos botões antigos.
+    const hudRoot = document.createElement('div');
+    hudRoot.className = 'hud-root';
+    this.uiRoot.prepend(hudRoot);
+    this.hud = new Hud(hudRoot, {
+      onPhone: () => this.openLandmark('phone'),
+      onCyber: (highExposure) => this.openCyberModal(highExposure ? 'security' : 'alignment'),
+      onMap: () => this.openTravelModal('travel'),
+      onRank: (hasSkillPoints) => this.openTravelModal(hasSkillPoints ? 'skills' : 'rank'),
+      onDemo30: () => {
+        fastTrackToLevel30(this.state);
+        this.world.syncZone(this.state, true);
+        saveState(this.state);
+        this.pushToast('⚡ Modo Nível 30 Ativado!', 'Porsche 911 estacionado [F], 1 Guarda-Costas 3D te escoltando e Trancoso/Floripa/Ibiza/Courchevel liberados!');
+        this.renderHUD();
+      },
+      onDemoAgi: () => {
+        fastTrackToSingularityDemo(this.state);
+        this.world.syncZone(this.state, true);
+        saveState(this.state);
+        this.pushToast('🌌 Modo End-Game Ativado!', 'Valkyrie V12 Neon [F], 3 Guarda-Costas 3D, Moscou & Shenzhen liberados e Data Center pronto para a Singularidade!');
+        this.renderHUD();
+      },
+      onReset: () => {
+        if (confirm('Reiniciar do zero na Kitnet com $150 e escolher um novo Starter?')) {
+          this.state = resetSavedState();
+          this.world.syncZone(this.state, true);
+          this.renderHUD();
+          this.openStarterIntro();
+        }
+      },
+      onToggleCar: () => this.world.toggleCar(this.state),
+      onClaude: () => this.handleClaudeSprint(),
+      onInteract: () => this.world.interactNearest(this.state),
+    });
     this.minimapZoneEl = document.getElementById('minimap-zone')!;
     this.minimapCoordsEl = document.getElementById('minimap-coords')!;
     this.toastStack = document.getElementById('toast-stack')!;
@@ -235,11 +251,7 @@ class TheFoundersApp {
     this.comboDecayTimer = 3.2;
     this.world.triggerClaudePulse();
 
-    const btn = document.getElementById('claude-code-btn');
-    if (btn) {
-      btn.classList.add('pressed');
-      setTimeout(() => btn.classList.remove('pressed'), 95);
-    }
+    this.hud.pressClaude();
 
     const snippet = CLAUDE_COMMIT_SNIPPETS[this.state.claudeCommits % CLAUDE_COMMIT_SNIPPETS.length];
     const cx = window.innerWidth * 0.5 + (Math.random() - 0.5) * 140;
@@ -446,151 +458,10 @@ class TheFoundersApp {
   }
 
   private renderHUD(): void {
-    const eco = computeEconomy(this.state);
-    const season = getSeasonFromMonth(this.state.month);
-    const isWinter = season === 'Inverno';
-    const xpPct = Math.min(100, Math.round((this.state.xp / this.state.xpToNext) * 100));
-    const currentZoneDef = ZONES.find((z) => z.id === this.state.currentZone) || ZONES[0];
-    const align = ALIGNMENT_INFO[this.state.alignment];
-    const stars = Math.min(5, Math.ceil(this.state.govHeat / 20));
-    const bodyguards = this.state.security['bodyguard'] || 0;
-    const exposure = getExposureRisk(this.state);
+    // HUD: atualização incremental (sem recriar DOM) — ver src/ui/Hud.ts.
+    this.hud.update(this.state, computeEconomy(this.state), this.lastTelemetry);
 
-    // 1. Top-Left Compact Brand, Zone, Season, Wanted Stars & Singularity Bar
-    const showSingularity =
-      (this.state.verticals['singularity_core'] || 0) > 0 ||
-      this.state.singularityProgress > 0 ||
-      this.state.singularityAchieved;
-
-    const wantedStarsHtml =
-      stars > 0
-        ? `<span class="zone-pill" style="border-color:rgba(244,63,94,0.7);color:#fda4af;">🚨 ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span>`
-        : '';
-
-    this.topLeftEl.innerHTML = `
-      <div class="gta-brand-pill">
-        <div class="brand-row">
-          <span class="startup-name">${this.state.startupName}</span>
-          <span class="level-pill">NV.${this.state.level}</span>
-          <span class="mmr-badge">MMR ${this.state.mmrScore}</span>
-          <span class="level-pill" style="border-color:${align.color};color:#fff;background:rgba(15,23,42,0.8);">${align.icon} ${align.name}</span>
-        </div>
-        <div class="xp-bar-wrap">
-          <div class="xp-bar"><div class="xp-fill" style="width:${xpPct}%"></div></div>
-          <span class="xp-text">${Math.floor(this.state.xp)}/${this.state.xpToNext} XP</span>
-        </div>
-      </div>
-
-      <div class="gta-zone-row">
-        <span class="zone-pill">📍 ${currentZoneDef.name}</span>
-        <span class="season-pill ${isWinter ? 'season-winter' : ''}">
-          ${isWinter ? '❄️' : season === 'Verão' ? '☀️' : season === 'Primavera' ? '🌸' : '🍂'}
-          ${MONTH_NAMES[this.state.month - 1]} ${this.state.year} • ${season}
-        </span>
-        ${wantedStarsHtml}
-      </div>
-
-      ${
-        showSingularity
-          ? `<div class="singularity-mini">
-              <div class="singularity-mini-head">
-                <span>🌌 SINGULARIDADE AGI</span>
-                <span>${this.state.singularityAchieved ? '100% COMPLETA 👑' : `${this.state.singularityProgress.toFixed(1)}%`}</span>
-              </div>
-              <div class="singularity-mini-bar">
-                <div class="singularity-mini-fill" style="width:${Math.min(100, this.state.singularityProgress)}%"></div>
-              </div>
-            </div>`
-          : ''
-      }
-    `;
-
-    // 2. Top-Right GTA Stat Stack + Compact Action Row
-    const energyPct = Math.round((this.state.energy / Math.max(1, this.state.maxEnergy)) * 100);
-    const stressPct = Math.round(this.state.stress);
-
-    this.topRightEl.innerHTML = `
-      <div class="gta-stat-panel">
-        <div class="gta-cash-row">
-          ${this.state.rentDueAlert ? `<span class="rent-alert-tag">⚠ ALUGUEL</span>` : ''}
-          <span class="gta-cash ${this.state.rentDueAlert ? 'rent-alert' : ''}">${formatMoney(this.state.cash)}</span>
-        </div>
-        <div class="gta-substats">
-          <span class="stat-pill mrr">+${formatMoney(eco.totalCashPerSec)}/s</span>
-          <span class="stat-pill valuation">VAL ${formatMoney(this.state.valuation)}</span>
-          <span class="stat-pill clout">CLOUT ${Math.floor(this.state.clout)}</span>
-          <span class="stat-pill guanxi">GUANXI ${Math.floor(this.state.guanxi)}</span>
-          <span class="stat-pill equity">🕶️ ${bodyguards}/4</span>
-        </div>
-        <div class="gta-bars">
-          <div class="vital-bar-group">
-            <div class="vital-head"><span>⚡ Energia</span><span>${energyPct}%</span></div>
-            <div class="vital-track"><div class="vital-fill energy ${energyPct < 25 ? 'low' : ''}" style="width:${energyPct}%"></div></div>
-          </div>
-          <div class="vital-bar-group">
-            <div class="vital-head"><span>🧠 Estresse</span><span>${stressPct}%</span></div>
-            <div class="vital-track"><div class="vital-fill stress ${stressPct > 70 ? 'high' : ''}" style="width:${stressPct}%"></div></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="gta-actions">
-        <button class="gta-btn primary" id="btn-phone">📱 Celular [TAB]</button>
-        <button class="gta-btn ${exposure >= 60 ? 'danger' : ''}" id="btn-cyber" title="Alinhamento White/Grey/Black Hat, Guarda-Costas 3D e Invasões">
-          ${align.icon} Cyber & Escolta [C]
-        </button>
-        <button class="gta-btn" id="btn-map">🌍 Mapa [M]</button>
-        <button class="gta-btn" id="btn-rank">
-          🏆 Rank
-          ${this.state.skillPoints > 0 ? `<span class="badge-dot">${this.state.skillPoints}</span>` : ''}
-        </button>
-        ${
-          import.meta.env.DEV && this.state.level < 30
-            ? `<button class="gta-btn gold" id="btn-demo-30" title="[DEV] Pular para Nv.30 com Porsche, Guarda-Costas e Courchevel">⚡ Nv.30</button>`
-            : ''
-        }
-        ${
-          import.meta.env.DEV && !this.state.singularityAchieved
-            ? `<button class="gta-btn violet" id="btn-demo-agi" title="[DEV] Testar End-Game: Rússia, China, 3 Guarda-Costas, Valkyrie Neon e Singularidade">🌌 AGI</button>`
-            : ''
-        }
-        <button class="gta-btn danger" id="btn-reset" title="Reiniciar do Zero">↺</button>
-      </div>
-    `;
-
-    document.getElementById('btn-phone')?.addEventListener('click', () => this.openLandmark('phone'));
-    document.getElementById('btn-cyber')?.addEventListener('click', () => this.openCyberModal(exposure >= 60 ? 'security' : 'alignment'));
-    document.getElementById('btn-map')?.addEventListener('click', () => this.openTravelModal('travel'));
-    document.getElementById('btn-rank')?.addEventListener('click', () =>
-      this.openTravelModal(this.state.skillPoints > 0 ? 'skills' : 'rank')
-    );
-    document.getElementById('btn-demo-30')?.addEventListener('click', () => {
-      fastTrackToLevel30(this.state);
-      this.world.syncZone(this.state, true);
-      saveState(this.state);
-      this.pushToast('⚡ Modo Nível 30 Ativado!', 'Porsche 911 estacionado [F], 1 Guarda-Costas 3D te escoltando e Trancoso/Floripa/Ibiza/Courchevel liberados!');
-      this.renderHUD();
-    });
-    document.getElementById('btn-demo-agi')?.addEventListener('click', () => {
-      fastTrackToSingularityDemo(this.state);
-      this.world.syncZone(this.state, true);
-      saveState(this.state);
-      this.pushToast('🌌 Modo End-Game Ativado!', 'Valkyrie V12 Neon [F], 3 Guarda-Costas 3D, Moscou & Shenzhen liberados e Data Center pronto para a Singularidade!');
-      this.renderHUD();
-    });
-    document.getElementById('btn-reset')?.addEventListener('click', () => {
-      if (confirm('Reiniciar do zero na Kitnet com $150 e escolher um novo Starter?')) {
-        this.state = resetSavedState();
-        this.world.syncZone(this.state, true);
-        this.renderHUD();
-        this.openStarterIntro();
-      }
-    });
-
-    // 3. Bottom-Right Speedometer + Car Toggle + Compact Claude Code Button
-    this.renderSpeedoAndPrompt(eco.clickCash);
-
-    // 4. Live Threat & Jail Overlays
+    // Overlays de ameaça e prisão (já fazem diff interno por threatId/jailActive)
     renderThreatBanner(this.threatOverlayEl, this.state, (action) => {
       const res = defendActiveThreat(this.state, action);
       this.pushToast(res.title, res.detail);
@@ -603,88 +474,6 @@ class TheFoundersApp {
       this.pushToast(res.ok ? '🔓 Liberdade Comprada!' : '❌ Sem Saldo p/ Fiança', res.detail);
       saveState(this.state);
       this.renderHUD();
-    });
-  }
-
-  private renderSpeedoAndPrompt(clickCash?: number): void {
-    const t = this.lastTelemetry;
-    const ecoClick = clickCash ?? computeEconomy(this.state).clickCash;
-    const carDef = CARS.find((c) => c.id === this.state.equippedCar);
-    const comboMult = (1 + this.state.comboCount * 0.04).toFixed(2);
-
-    if (t.inCar && carDef) {
-      const pct = Math.min(100, Math.round((t.speedKmh / 240) * 100));
-      this.speedoEl.innerHTML = `
-        <div class="speedo-card">
-          <div class="speedo-top">
-            <span class="speedo-val">${Math.round(t.speedKmh)}</span>
-            <span class="speedo-unit">KM/H</span>
-          </div>
-          <div class="speedo-car-name">🚗 ${carDef.name}</div>
-          <div class="speedo-bar"><div class="speedo-fill" style="width:${pct}%"></div></div>
-        </div>
-        <button class="car-toggle-btn" id="btn-car-toggle">
-          <span class="keycap">F</span> Sair do Carro
-        </button>
-      `;
-    } else {
-      const carBtn =
-        this.state.currentZone === 'city' && this.state.equippedCar
-          ? `<button class="car-toggle-btn" id="btn-car-toggle"><span class="keycap">F</span> ${t.nearCar ? `Dirigir ${carDef?.name}` : 'Chamar / Entrar no Carro'}</button>`
-          : '';
-      this.speedoEl.innerHTML = `
-        ${carBtn}
-        <button class="claude-quick-btn" id="claude-code-btn">
-          <span>⚡ Claude Code</span>
-          <span class="combo-badge">+${formatMoney(ecoClick)} • ${comboMult}x</span>
-        </button>
-      `;
-    }
-
-    document.getElementById('btn-car-toggle')?.addEventListener('click', () => {
-      this.world.toggleCar(this.state);
-    });
-    document.getElementById('claude-code-btn')?.addEventListener('click', () => {
-      this.handleClaudeSprint();
-    });
-
-    // Contextual GTA Prompt at Bottom-Center
-    let promptHtml = '';
-    if (t.nearNPC) {
-      promptHtml = `
-        <button class="zone-quick-pill" id="btn-ctx-interact" style="border-color:rgba(251,191,36,0.75);color:#fef3c7;">
-          <span class="keycap">E</span> Negociar com ${t.nearNPC.name} (${t.nearNPC.company})
-        </button>
-      `;
-    } else if (t.nearLandmark) {
-      const lm = CITY_LANDMARKS.find((l) => l.id === t.nearLandmark);
-      if (lm) {
-        promptHtml = `
-          <button class="zone-quick-pill" id="btn-ctx-interact" style="border-color:${lm.color};">
-            <span class="keycap">E</span> ${lm.icon} Entrar em ${lm.label}
-          </button>
-        `;
-      }
-    } else if (t.nearCar && !t.inCar && carDef) {
-      promptHtml = `
-        <button class="zone-quick-pill" id="btn-ctx-car">
-          <span class="keycap">F</span> Entrar em ${carDef.name}
-        </button>
-      `;
-    }
-
-    this.promptEl.innerHTML = `
-      ${promptHtml}
-      <div class="movement-hint" style="margin-top:4px;">
-        WASD Andar/Dirigir • Arraste Mouse: Câmera GTA • [E] Interagir • [F] Carro • [TAB] Celular • [C] Cyber/Escolta • [M] Mapa
-      </div>
-    `;
-
-    document.getElementById('btn-ctx-interact')?.addEventListener('click', () => {
-      this.world.interactNearest(this.state);
-    });
-    document.getElementById('btn-ctx-car')?.addEventListener('click', () => {
-      this.world.toggleCar(this.state);
     });
   }
 
@@ -851,13 +640,8 @@ class TheFoundersApp {
              <span class="legend-item"><span class="legend-dot" style="background:#22d3ee"></span>Você</span>`;
     }
 
-    // Fast speedometer update when driving
-    if (telemetry.inCar) {
-      const speedVal = document.querySelector('.speedo-val');
-      const speedFill = document.querySelector('.speedo-fill') as HTMLElement | null;
-      if (speedVal) speedVal.textContent = String(Math.round(telemetry.speedKmh));
-      if (speedFill) speedFill.style.width = `${Math.min(100, Math.round((telemetry.speedKmh / 240) * 100))}%`;
-    }
+    // Velocímetro, botão do carro e prompt contextual: atualização por frame (só escreve o que mudou).
+    this.hud.updateDynamic(this.state, telemetry);
 
     // Overlay de dev: FPS, draw calls e triângulos (orçamento de performance). Some no build de produção.
     if (import.meta.env.DEV) {

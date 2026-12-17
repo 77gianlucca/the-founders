@@ -2426,11 +2426,12 @@ textarea {
   }
 }
 
-/* Overlay de performance (somente em `npm run dev`) */
+/* Overlay de performance (somente em `npm run dev`) — topo central para não cobrir o minimapa */
 .dev-stats {
   position: fixed;
-  left: 8px;
-  bottom: 8px;
+  left: 50%;
+  top: 6px;
+  transform: translateX(-50%);
   z-index: 9999;
   padding: 3px 8px;
   border-radius: 6px;
@@ -2438,4 +2439,222 @@ textarea {
   color: #a7f3d0;
   font: 500 11px/1.4 var(--font-mono);
   pointer-events: none;
+}
+
+/* ==========================================================================
+   DESIGN SYSTEM v1 — tokens semânticos + camada de legibilidade do HUD
+   Regra: componentes novos usam APENAS estes tokens. Os valores legados acima
+   continuam válidos; esta camada só sobrepõe o necessário (ordem de cascata).
+   ========================================================================== */
+
+:root {
+  /* Espaçamento (escala de 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Tipografia — mínimo legível no HUD é 11px (antes havia 9.5–10px) */
+  --text-2xs: 11px;
+  --text-xs: 11.5px;
+  --text-sm: 12.5px;
+  --text-md: 14px;
+  --text-lg: 17px;
+  --text-xl: 22px;
+  --text-2xl: 28px;
+  --weight-regular: 500;
+  --weight-bold: 700;
+  --weight-black: 800;
+
+  /* Cores semânticas */
+  --color-accent: var(--sky);
+  --color-success: var(--emerald-bright);
+  --color-warning: var(--gold);
+  --color-danger: var(--rose);
+  --color-premium: var(--violet);
+  --color-money: #4ade80;
+  --surface-hud: rgba(10, 16, 32, 0.84);
+  --surface-hud-hover: rgba(30, 41, 59, 0.96);
+
+  /* Movimento */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+
+  /* Camadas (z-index) */
+  --z-world-labels: 20;
+  --z-hud: 40;
+  --z-overlay: 60;
+  --z-modal: 100;
+  --z-toast: 120;
+
+  /* Foco acessível */
+  --focus-ring: 0 0 0 2px rgba(2, 6, 23, 0.9), 0 0 0 4px rgba(56, 189, 248, 0.85);
+}
+
+/* O wrapper do HUD não cria caixa própria: os filhos continuam position:fixed. */
+.hud-root {
+  display: contents;
+}
+
+/* Várias classes do HUD definem `display`, o que anularia o atributo [hidden]. */
+.hud-root [hidden] {
+  display: none !important;
+}
+
+/* Foco visível por teclado em todos os controles do HUD e modais */
+.gta-btn:focus-visible,
+.car-toggle-btn:focus-visible,
+.claude-quick-btn:focus-visible,
+.zone-quick-pill:focus-visible,
+.modal-backdrop button:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* --- Legibilidade: piso de 11px nos textos do HUD --- */
+.keycap,
+.level-pill,
+.mmr-badge,
+.rent-alert-tag,
+.vital-head,
+.xp-text,
+.combo-badge,
+.speedo-car-name,
+.singularity-mini-head,
+.badge-dot {
+  font-size: var(--text-2xs);
+}
+
+.stat-pill,
+.zone-pill,
+.season-pill,
+.gta-btn,
+.movement-hint {
+  font-size: var(--text-xs);
+}
+
+.zone-quick-pill {
+  font-size: var(--text-sm);
+}
+
+.startup-name {
+  font-size: var(--text-md);
+}
+
+/* Números de dinheiro com dígitos tabulares: não "tremem" quando o valor muda a cada tick */
+.gta-cash,
+.stat-pill,
+.speedo-val,
+.xp-text,
+.vital-head,
+.combo-badge {
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-pill.mrr {
+  color: var(--color-money);
+}
+
+/* Pílulas que antes usavam style inline */
+.align-pill {
+  color: var(--text-primary);
+  background: rgba(15, 23, 42, 0.8);
+}
+
+.wanted-pill {
+  border-color: rgba(244, 63, 94, 0.7);
+  color: #fda4af;
+}
+
+.gta-btn.icon-only {
+  min-width: 30px;
+  padding-inline: var(--space-2);
+}
+
+.gta-btn .keycap {
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+  font-size: 10px;
+  opacity: 0.85;
+  box-shadow: none;
+}
+
+/* Barras com transição — agora funcionam porque o DOM persiste entre atualizações */
+.singularity-mini-fill,
+.speedo-fill {
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+.prompt-action {
+  pointer-events: auto;
+  animation: promptIn var(--dur-base) var(--ease-out);
+}
+
+@keyframes promptIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prompt-action,
+  .rent-alert-tag,
+  .vital-fill.stress.high {
+    animation: none;
+  }
+}
+
+/* --- Telas de notebook (1366×768 e menores em altura) --- */
+@media (max-width: 1440px), (max-height: 820px) {
+  .gta-top-left,
+  .gta-top-right {
+    top: var(--space-2);
+  }
+  .gta-top-left {
+    left: var(--space-2);
+  }
+  .gta-top-right {
+    right: var(--space-2);
+    max-width: 360px;
+  }
+  .minimap-wrap {
+    left: var(--space-2);
+    bottom: var(--space-2);
+  }
+  .speedo-wrap {
+    right: var(--space-2);
+    bottom: var(--space-2);
+  }
+  .gta-prompt {
+    bottom: var(--space-2);
+  }
+  .gta-btn {
+    padding: 5px 8px;
+  }
+}
+
+@media (max-height: 800px) {
+  /* Minimapa um pouco menor libera espaço vertical sem perder leitura */
+  #gta-minimap {
+    width: 140px;
+    height: 140px;
+  }
+  .minimap-legend {
+    display: none;
+  }
+  .movement-hint {
+    display: none;
+  }
 }
