@@ -50,6 +50,7 @@ import {
   ColliderBox,
 } from './CityDistricts';
 import { buildHubDressing } from './HubDressing';
+import { cityPedestrianPaths, PedestrianCrowd } from './Pedestrians';
 
 // Plano de chegada ao trocar de hub (syncZone → updateCamera).
 const ARRIVAL_SECONDS = 1.8;
@@ -276,6 +277,9 @@ export class World3D {
 
   // Vehicle state (persists parked position in city)
   private playerCarRig: CarRig | null = null;
+  /** Pedestres ambientes da cidade (Pedestrians.ts); null fora da cidade. */
+  private pedestrians: PedestrianCrowd | null = null;
+  private pedAvoid: Array<{ x: number; z: number; r: number }> = [];
   private playerCarDef: CarDef | null = null;
   private builtCarId: string | null = null;
   private carPos = new THREE.Vector3(-6.5, 0, 15.5);
@@ -1870,6 +1874,7 @@ export class World3D {
       this.colliders = [];
       this.districtColliders = [];
       this.trafficCars = [];
+      this.pedestrians = null; // malhas descartadas pelo clearGroup do zoneGroup
       this.dealershipTurntables = [];
       this.clubSpotlights = [];
       this.clubLasers = [];
@@ -2473,6 +2478,10 @@ export class World3D {
       [-23.2, -8.2], [23.2, -8.2],
     ];
     for (const o of buildInstancedCityTrees(treeCoords)) this.zoneGroup.add(o);
+
+    // 6a. Pedestres ambientes nas calçadas centrais: 4 rotas × 6 = 24 pessoas, 5 draw calls.
+    this.pedestrians = new PedestrianCrowd(cityPedestrianPaths(), 6, 0x5eed);
+    this.zoneGroup.add(this.pedestrians.group);
 
     // 6b. Distritos (Financeiro/Neon/Residencial/Comercial), anel externo, estacionamento e props
     const districts = buildCityDistricts({ texMat: (map, opts) => this.texMat(map, opts) });
@@ -4810,6 +4819,13 @@ export class World3D {
     // 5. Zone Animations (Waves, Superyachts, Club Lasers, Snow, Traffic, Singularity)
     if (this.currentZone === 'city') {
       this.updateCityAnimations(safeDt, elapsed, state);
+      if (this.pedestrians) {
+        // Reutiliza o array (sem alocação por frame). Carro só conta se estiver visível na cidade.
+        this.pedAvoid.length = 0;
+        this.pedAvoid.push({ x: this.playerPos.x, z: this.playerPos.z, r: 1.25 });
+        if (this.playerCarRig?.group.visible) this.pedAvoid.push({ x: this.carPos.x, z: this.carPos.z, r: 2.6 });
+        this.pedestrians.update(safeDt, elapsed, this.pedAvoid);
+      }
     } else {
       this.updateInternationalAnimations(safeDt, elapsed);
     }
