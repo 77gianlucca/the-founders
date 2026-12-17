@@ -168,6 +168,8 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `f2d1ea7` | **sistema:** `systems/Valuation.ts` — múltiplo com crescimento MoM (EMA, teto 8%/mês → +24%) e Φ_macro [0.7, 1.4]. Save: `growth`. |
 | 2026-12-17 | `2af42d8` | **sistema:** `systems/Legacy.ts` — Legacy Points no Prestige + 5 perks permanentes (aba Skills). Ledger e legado sobrevivem ao Prestige. Save: `legacy` (retroativo 500 LP/ciclo). |
 | 2026-12-17 | `8837c5c` | **balance:** carência de aluguel < Nv. 3 e despejo na kitnet sem cortar energia (achado da simulação headless `tools/sim-headless.ts`). |
+| 2026-12-17 | `e2af0fd` | **sistema:** `systems/Hats.ts` — Hat muda a mesa de negociação (White +6 confiança; Grey +10% recompensa; Black -6 confiança e +25% recompensa). Listado nos cards de doutrina. |
+| 2026-12-17 | `760d922` | **micro-loop:** `systems/Flow.ts` — faixas de combo (Aquecendo → Flow 1.5x [5] → Hyperfocus 2x [10] → 10x Engineer 3x [20]), commit crítico 8% (×5 cash, ×2 XP) com pity de 20 cliques. `SoundFX` (existia, nunca era usado) ligado: clique com tom subindo na pentatônica, crítico, subida de faixa, level up, viagem. Tecla [N] liga/desliga (`soundEnabled`). Save: `critPity`. |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -217,8 +219,7 @@ descartada; `rentFailed` calculado e ignorado.
 > rivais, Trust Ledger/Tit-for-Tat, burn + funil SDR/Closer).
 
 1. ~~Valuation~~ e ~~Legacy Points~~ (feitos).
-3. Hats: efeitos narrativos/mecânicos extras (ex.: Hat muda confiança em hubs; Black Hat e o Ledger).
-4. Micro-loop: recompensas variáveis no Claude Code (commit crítico), feedback claro.
+3. ~~Hats na negociação~~ e ~~micro-loop~~ (feitos).
 5. Data Center / Foundation Model: progressão visível (painel de compute, depreciação de GPU?).
 6. Puzzles de negociação: mais variedade/feedback.
 7. Teclas E/F ouvidas em World3D e main.ts (há debounce) — unificar. Bundle ~950 kB: code-split.
@@ -226,6 +227,11 @@ descartada; `rentFailed` calculado e ignorado.
 ## Checklist de teste manual no navegador
 
 ### Fase 2 (sistemas)
+- [ ] Micro-loop: segurar o ritmo no [ESPAÇO] → botão Claude Code mostra "Flow · 1.5x" (verde),
+      "Hyperfocus · 2.0x" (âmbar), "10x Engineer · 3.0x" (rosa pulsando) e toast "Modo 10x Engineer!".
+      De vez em quando aparece "COMMIT CRÍTICO ×5" dourado com som de moeda (nunca mais de 20 cliques sem).
+      O clique soa mais agudo conforme o combo sobe; [N] alterna "Som ligado/desligado" (dica "N som/mudo").
+- [ ] Hats: White Hat começa a negociação com +6 de confiança; Black Hat com -6, mas o deal rende +25%.
 - [ ] HQ › VC: pílula "Crescimento x%/mês (+y% no múltiplo)" sobe quando o MRR cresce mês a mês;
       com servidor em "Sand Hill Road Frenzy", pílula "Mercado +20%" e valuation maior.
 - [ ] Singularidade: card "Legacy Points no Exit +N LP". Após o Prestige, aba Skills mostra
