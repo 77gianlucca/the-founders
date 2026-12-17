@@ -356,6 +356,115 @@ export const DEAL_NPCS: DealNPCDef[] = [
     ],
   },
 
+  {
+    id: 'florianopolis_helena',
+    zone: 'florianopolis',
+    name: 'Helena Zanatta',
+    title: 'Gestora do Fundo Maré Azul • Ilha do Silício',
+    company: 'Maré Azul Climate Ventures',
+    difficulty: 3,
+    position: [8, -6],
+    coatColor: 0x0f766e,
+    accentColor: 0x5eead4,
+    greeting:
+      'Senta aqui no trapiche. Floripa virou polo de tecnologia porque a gente aprendeu a crescer sem destruir a ilha. Meu fundo só investe em IA que prova impacto com dado, não com post.',
+    rewardCash: 64_000,
+    rewardXp: 1040,
+    rewardDist: 0.3,
+    rewardMrrMult: 0.15,
+    contractName: 'Fundo Maré Azul de Clima & Oceano (+15% MRR)',
+    rounds: [
+      {
+        npcLine:
+          'Recebo três decks por semana dizendo que a IA "salva o planeta". Como eu sei que o seu impacto não é greenwashing com gráfico bonito?',
+        clue: 'Dica: Fundos de impacto exigem MRV — medição, relato e verificação por terceiros, com a mesma régua do financeiro.',
+        options: [
+          {
+            text: 'Cada tonelada evitada entra num relatório trimestral auditado por terceiro, com a mesma régua de MRV que usamos para receita. Se o número não fecha, o bônus da equipe não sai.',
+            tactic: 'Impacto Auditável',
+            trustDelta: 40,
+            patienceDelta: 0,
+            feedback: 'Helena anota no caderno molhado de maresia: "MRV amarrado a bônus. Isso eu consigo levar ao comitê."',
+            isBest: true,
+          },
+          {
+            text: 'Nosso logo é verde e a gente planta uma árvore a cada assinatura.',
+            tactic: 'Marketing Verde',
+            trustDelta: -12,
+            patienceDelta: -35,
+            feedback: '"Árvore por assinatura é o greenwashing mais antigo do livro. Próximo."',
+          },
+          {
+            text: 'A IA otimiza tudo, então naturalmente o impacto deve ser positivo.',
+            tactic: 'Fé no Algoritmo',
+            trustDelta: 8,
+            patienceDelta: -18,
+            feedback: '"Deve ser? Meu LP não aceita \'deve ser\'. Quero ver medido."',
+          },
+        ],
+      },
+      {
+        npcLine:
+          'O piloto seria com a cooperativa de pescadores da Barra da Lagoa. Eles têm medo de entregar dados de pesca e perder o ponto para barco grande. Como você resolve isso?',
+        clue: 'Dica (Teoria dos Jogos): Quem gera o dado precisa ganhar com ele. Propriedade + participação tornam a cooperação estável.',
+        options: [
+          {
+            text: 'Os dados ficam com a cooperativa, sob LGPD e contrato de licença revogável. Eles recebem participação na receita de cada previsão vendida e veto sobre quem compra.',
+            tactic: 'Dado é do Pescador',
+            trustDelta: 38,
+            patienceDelta: 0,
+            feedback: 'Helena sorri pela primeira vez: "Com veto e participação, o Seu Nilo assina. Ninguém tinha oferecido isso."',
+            isBest: true,
+            statCheck: { stat: 'negociacao', min: 3 },
+          },
+          {
+            text: 'A gente coleta tudo de graça e depois vê como compensar.',
+            tactic: 'Extração',
+            trustDelta: -15,
+            patienceDelta: -40,
+            feedback: '"Isso é exatamente o que os barcos grandes fazem. Você acabou de perder a cooperativa."',
+          },
+          {
+            text: 'Os dados ficam anonimizados no nosso servidor, eles podem confiar.',
+            tactic: 'Confia em Mim',
+            trustDelta: 10,
+            patienceDelta: -15,
+            feedback: '"Anonimizado no SEU servidor. Para eles, a diferença é toda."',
+          },
+        ],
+      },
+      {
+        npcLine:
+          'Última coisa. Meu cheque é de impacto, não de crescimento a qualquer custo. Como estruturamos o dinheiro sem te empurrar para queimar caixa?',
+        clue: 'Dica: Capital misto (blended finance) com parcelas por marco alinha impacto e crescimento sem pressão artificial.',
+        options: [
+          {
+            text: 'Parcelas liberadas por marco: piloto validado, 3 cooperativas ativas e o relatório de MRV entregue. Sem marco, sem parcela, e o fundo mantém assento de observador.',
+            tactic: 'Capital por Marcos',
+            trustDelta: 40,
+            patienceDelta: 0,
+            feedback: '"Marcos claros, observador no conselho e nada de burn para inflar métrica. Temos acordo, founder."',
+            isBest: true,
+          },
+          {
+            text: 'Quero o cheque inteiro adiantado e exclusividade da região por 10 anos.',
+            tactic: 'Exclusividade Abusiva',
+            trustDelta: -14,
+            patienceDelta: -38,
+            feedback: '"Dez anos de exclusividade numa ilha inteira? Isso não é parceria, é capitania hereditária."',
+          },
+          {
+            text: 'Pode mandar como achar melhor, a gente se adapta.',
+            tactic: 'Passividade',
+            trustDelta: 12,
+            patienceDelta: -12,
+            feedback: '"Founder que não estrutura o próprio round não estrutura a própria empresa."',
+          },
+        ],
+      },
+    ],
+  },
+
   // ===================== IBIZA & MAIORCA (LV 26+) =====================
   {
     id: 'ibiza_mateo',
