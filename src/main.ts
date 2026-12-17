@@ -24,6 +24,7 @@ import {
 } from './game/state';
 import { setExploring } from './game/systems/Pacing';
 import { noteOnboardingEvent } from './game/systems/Onboarding';
+import { checkAchievements, cosmeticById } from './game/systems/Achievements';
 import { tickQuests } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
 import { MacroEvent, postDealToFeed } from './game/api';
@@ -358,6 +359,15 @@ class TheFoundersApp {
 
   /** Missões cumpridas: paga, anuncia e salva (systems/Quests.ts). */
   private processQuests(): void {
+    const feats = checkAchievements(this.state);
+    for (const f of feats) {
+      const extra = [f.title ? `Título: ${f.title}` : '', f.cosmetic ? `Cosmético: ${cosmeticById(f.cosmetic)?.name ?? ''}` : '']
+        .filter(Boolean)
+        .join(' · ');
+      this.pushToast(`Conquista: ${f.name}`, `${f.desc}${extra ? ` ${extra}.` : ''}`, 'trophy', 'success');
+      this.sfx.playLevelUp();
+    }
+    if (feats.length) saveState(this.state);
     const { completions, leveledUp } = tickQuests(this.state);
     if (!completions.length) return;
     for (const c of completions) {

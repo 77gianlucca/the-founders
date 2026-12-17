@@ -45,6 +45,7 @@ import {
   sanitizeTrustLedger,
 } from './systems/TrustLedger';
 import { createGrowthState, recordMonthlyGrowth, sanitizeGrowthState, valuationMultiple } from './systems/Valuation';
+import { createFeatState, sanitizeFeatState } from './systems/Achievements';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -147,6 +148,7 @@ export function createInitialState(): GameState {
     legacy: createLegacyState(),
     model: createModelLabState(),
     quests: createQuestState(),
+    feats: createFeatState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -254,6 +256,7 @@ export function loadState(): GameState {
       legacy: sanitizeLegacyState(parsed.legacy, Number(parsed.prestigeCount) || 0),
       model: sanitizeModelLabState(parsed.model),
       quests: sanitizeQuestState(parsed.quests),
+      feats: sanitizeFeatState(parsed.feats),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
@@ -297,9 +300,11 @@ export function startGameWithStarter(
   const preservedPrestige = state.prestigeCount;
   const preservedSound = state.soundEnabled;
   const preservedLegacy = state.legacy;
+  const preservedFeats = state.feats;
 
   Object.assign(state, fresh);
   state.legacy = preservedLegacy ?? fresh.legacy;
+  state.feats = preservedFeats ?? fresh.feats;
 
   state.started = true;
   state.founderName = founderName.trim() || 'Founder';
@@ -2077,6 +2082,7 @@ export function triggerPrestigeCycle(state: GameState): GameState {
   const earnedLp = legacyPointsForExit(state);
   const preservedLegacy = state.legacy;
   const preservedTrust = state.trust;
+  const preservedFeats = state.feats;
   preservedLegacy.points += earnedLp;
   preservedLegacy.earnedTotal += earnedLp;
   const preservedFounder = state.founderName;
@@ -2096,6 +2102,7 @@ export function triggerPrestigeCycle(state: GameState): GameState {
   state.prestigeCount = nextPrestige;
   state.legacy = preservedLegacy;
   state.trust = preservedTrust;
+  state.feats = preservedFeats ?? state.feats;
   state.cash += legacyStartingCash(state);
   state.guanxi = Math.min(85, 45 + nextPrestige * 10);
   state.clout = nextPrestige * 30;

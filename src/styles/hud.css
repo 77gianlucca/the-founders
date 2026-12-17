@@ -1265,3 +1265,11 @@
 @media (prefers-reduced-motion: reduce) {
   .hx-btn.hx-unlocked { animation: none; }
 }
+.hx-title {
+  color: #fbbf24;
+  text-transform: uppercase;
+  white-space: nowrap;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

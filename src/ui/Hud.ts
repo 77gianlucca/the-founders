@@ -6,6 +6,7 @@ import { WorldTelemetry } from '../world/World3D';
 import { icon, IconName, stripEmoji } from './icons';
 import { flowTier } from '../game/systems/Flow';
 import { activeMain, activeSide, describeReward } from '../game/systems/Quests';
+import { currentTitle } from '../game/systems/Achievements';
 import { currentCoach, noteOnboardingEvent, skipCoach, uiUnlocks, UNLOCK_LABELS, type UiUnlocks } from '../game/systems/Onboarding';
 
 
@@ -143,6 +144,7 @@ export class Hud {
   private hatBox = el('span', 'hx-meta-item hx-hat');
   private hatIcon = el('span', 'hx-ic');
   private hatText = el('span');
+  private titleChip = el('span', 'hx-meta-item hx-title');
   private xpFill = el('div', 'hx-xp-fill');
   private xpText = el('span', 'hx-xp-text');
   private zoneText = el('span');
@@ -257,7 +259,8 @@ export class Hud {
     this.mmrText.title = 'MMR: rating competitivo nas mesas de negociação';
     this.hatBox.title = 'Alinhamento (Hat)';
     this.hatBox.append(this.hatIcon, this.hatText);
-    meta.append(this.mmrText, this.hatBox);
+    this.titleChip.title = 'Título (troque no celular → Conquistas)';
+    meta.append(this.mmrText, this.hatBox, this.titleChip);
     names.append(this.startupName, meta);
     head.append(lvl, names);
 
@@ -584,6 +587,9 @@ export class Hud {
     setText(this.mmrText, `MMR ${Math.round(state.mmrScore)}`);
     setIcon(this.hatIcon, HAT_ICON[state.alignment]);
     setText(this.hatText, HAT_SHORT[state.alignment]);
+    const title = currentTitle(state);
+    this.titleChip.hidden = !title;
+    setText(this.titleChip, title ?? '');
     if (this.hatBox.style.color !== align.color) this.hatBox.style.color = align.color;
     const hatTip = `Alinhamento: ${align.name}`;
     if (this.hatBox.title !== hatTip) this.hatBox.title = hatTip;

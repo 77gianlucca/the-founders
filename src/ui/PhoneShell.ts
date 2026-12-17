@@ -1,4 +1,5 @@
 import { activeSide } from '../game/systems/Quests';
+import { ACHIEVEMENTS, currentTitle, phoneTheme } from '../game/systems/Achievements';
 import '../styles/phone.css';
 import { MONTH_NAMES } from '../game/data';
 import { computeEconomy, formatMoney } from '../game/state';
@@ -17,7 +18,7 @@ import { icon, IconName, stripEmoji } from './icons';
  * atalhos externos usam `data-action="open-travel|open-rank|open-cyber"`.
  */
 
-export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests';
+export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests' | 'feats';
 
 interface AppTile {
   /** App interno (tela própria) ou atalho para outro painel do jogo. */
@@ -42,6 +43,7 @@ export const PHONE_APP_TITLES: Record<Exclude<PhoneApp, 'home'>, string> = {
   club: 'Club Zero',
   dossier: 'Dossiê',
   quests: 'Missões',
+  feats: 'Conquistas',
 };
 
 const GRID: AppTile[] = [
@@ -63,6 +65,7 @@ const GRID: AppTile[] = [
   { app: 'house', label: 'Casa', title: 'Residência, descanso e mudança', icon: 'home', tint: ['#164e63', '#22d3ee'] },
   { app: 'garage', label: 'Garagem', title: 'Concessionária e garagem', icon: 'car', tint: ['#7c2d12', '#fb923c'] },
   { app: 'club', label: 'Club Zero', title: 'Networking e Dilema do Prisioneiro', icon: 'club', tint: ['#831843', '#f472b6'] },
+  { app: 'feats', label: 'Conquistas', title: 'Conquistas, títulos e cosméticos', icon: 'medal', tint: ['#78350f', '#fbbf24'] },
   { app: 'dossier', label: 'Dossiê', title: 'Seu perfil de founder', icon: 'doc', tint: ['#334155', 'var(--hx-text-dim)'] },
 ];
 
@@ -175,7 +178,7 @@ export function renderPhoneFrame(o: PhoneFrameOpts): string {
     <div class="ph-device${o.anim === 'open' ? ' opening' : ''}" role="dialog" aria-modal="true" aria-label="Celular de ${esc(o.state.founderName || 'founder')}">
       <span class="ph-btn-side ph-btn-power" aria-hidden="true"></span>
       <span class="ph-btn-side ph-btn-vol" aria-hidden="true"></span>
-      <div class="ph-screen" data-era="${era}" data-app="${o.app}">
+      <div class="ph-screen" data-era="${era}" data-app="${o.app}"${phoneTheme(o.state) ? ` data-theme="${phoneTheme(o.state)}"` : ''}>
         ${statusBar(o.state)}
         <div class="ph-content${animCls}">${content}</div>
         <div class="ph-homebar" aria-hidden="true"></div>
@@ -195,6 +198,7 @@ export function renderDossier(state: GameState, starterName: string, starterElem
         <div>
           <div class="ph-dos-name">${esc(state.founderName || 'Founder')}</div>
           <div class="ph-dos-sub">${esc(stripEmoji(starterName))} · ${esc(stripEmoji(starterElement))}</div>
+          ${currentTitle(state) ? `<div class="ph-dos-title">${icon('medal')} ${esc(currentTitle(state) as string)}</div>` : ''}
         </div>
       </div>
       ${row('level', 'Nível', String(state.level))}
@@ -205,6 +209,7 @@ export function renderDossier(state: GameState, starterName: string, starterElem
       ${row('crown', 'Prestige', `x${eco.prestigeMult}`)}
       ${row('handshake', 'Deals fechados', String(state.completedDeals.length))}
       ${row('coins', 'Rodadas VC', `${state.completedAuctions.length}/3`)}
+      ${row('trophy', 'Conquistas', `${state.feats?.unlocked.length ?? 0}/${ACHIEVEMENTS.length}`)}
     </div>`;
 }
 

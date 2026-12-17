@@ -1,3 +1,5 @@
+import { renderFeatsApp } from './FeatsApp';
+import { equipCosmetic, equipTitle } from '../game/systems/Achievements';
 import { renderQuestsApp } from './QuestsApp';
 import { RECOVERY_ITEMS, buyRecovery, recoveryCost, type RecoveryId } from '../game/systems/Recovery';
 import { patchInPlace } from './domPatch';
@@ -1947,6 +1949,8 @@ export class LocationModals {
         return this.renderClubContent(state);
       case 'quests':
         return renderQuestsApp(state, computeEconomy(state).totalCashPerSec);
+      case 'feats':
+        return renderFeatsApp(state);
       case 'dossier': {
         const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
         return renderDossier(state, starter.name, starter.element);
@@ -2138,6 +2142,24 @@ export class LocationModals {
         if (next) {
           this.mode = next;
           this.lastClubOutcome = null;
+          this.render();
+        }
+      });
+    });
+
+    // Conquistas: título e cosméticos (systems/Achievements.ts)
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-feat-title]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (equipTitle(state, btn.dataset.featTitle || null)) {
+          this.callbacks?.onStateMutated();
+          this.render();
+        }
+      });
+    });
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-feat-cosmetic]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (equipCosmetic(state, btn.dataset.featCosmetic || '', btn.dataset.on === '1')) {
+          this.callbacks?.onStateMutated();
           this.render();
         }
       });

@@ -649,3 +649,46 @@
 .qa-track-big { height: 4px; }
 .qa-fill { height: 100%; background: var(--hx-accent); }
 .qa-empty { color: var(--hx-text-dim); padding: 6px 2px; }
+
+/* ---------- App Conquistas (src/ui/FeatsApp.ts) ---------- */
+.fa { display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
+.fa-sec h4 { margin: 4px 0 6px; font: 700 10.5px/1 var(--hx-font-mono); letter-spacing: .1em; color: var(--hx-text-dim); }
+.fa-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fa-chip { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; font: 600 11px/1 var(--hx-font-mono); color: var(--hx-text); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.fa-chip:hover, .fa-chip:focus-visible { border-color: rgba(var(--hx-accent-rgb), .6); }
+.fa-chip.on { border-color: var(--hx-accent); background: rgba(var(--hx-accent-rgb), .14); color: var(--hx-accent); }
+.fa-swatch { width: 12px; height: 12px; display: inline-block; border: 1px solid rgba(255,255,255,.3); }
+.fa-empty { color: var(--hx-text-dim); font-size: 11px; display: inline-flex; align-items: center; gap: 4px; }
+.fa-empty svg, .fa-perks svg { width: 13px; height: 13px; }
+.fa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.fa-row { display: flex; gap: 8px; align-items: flex-start; padding: 8px 9px; background: rgba(255,255,255,.035); opacity: .6; }
+.fa-row.ok { opacity: 1; border-left: 2px solid var(--hx-money, #b6ff3b); }
+.fa-ic, .fa-check { flex: none; width: 18px; height: 18px; color: var(--hx-text-dim); }
+.fa-ic svg, .fa-check svg { width: 18px; height: 18px; }
+.fa-row.ok .fa-ic { color: var(--hx-accent); }
+.fa-check { color: var(--hx-money, #b6ff3b); }
+.fa-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fa-name { font-weight: 700; color: var(--hx-text); }
+.fa-desc { color: var(--hx-text-dim); line-height: 1.35; }
+.fa-perks { display: flex; gap: 8px; flex-wrap: wrap; font: 600 10.5px/1.2 var(--hx-font-mono); color: #fbbf24; }
+.fa-perks svg { vertical-align: -2px; }
+.ph-dos-title { margin-top: 4px; display: inline-flex; gap: 4px; align-items: center; font: 700 10.5px/1 var(--hx-font-mono); color: #fbbf24; letter-spacing: .06em; text-transform: uppercase; }
+.ph-dos-title svg { width: 13px; height: 13px; }
+
+/* Temas do celular (cosméticos) — sobrescrevem o papel de parede da era. */
+.ph-screen[data-theme='unicorn'], .fa-theme-unicorn {
+  --ph-wall: radial-gradient(ellipse at 20% 0%, rgba(244,114,182,.45), transparent 55%), radial-gradient(ellipse at 90% 60%, rgba(129,140,248,.45), transparent 55%), radial-gradient(ellipse at 30% 100%, rgba(45,212,191,.35), transparent 55%), linear-gradient(180deg, #1a0b24, #0b0f24);
+  background: var(--ph-wall);
+}
+.ph-screen[data-theme='saint'], .fa-theme-saint {
+  --ph-wall: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.28), transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(253,230,138,.18), transparent 60%), linear-gradient(180deg, #1b1d24, #0d0f14);
+  background: var(--ph-wall);
+}
+.ph-screen[data-theme='firewall'], .fa-theme-firewall {
+  --ph-wall: repeating-linear-gradient(90deg, rgba(248,113,113,.08) 0 2px, transparent 2px 18px), radial-gradient(ellipse at 50% 120%, rgba(239,68,68,.45), transparent 60%), linear-gradient(180deg, #160606, #050202);
+  background: var(--ph-wall);
+}
+.ph-screen[data-theme='legacy'], .fa-theme-legacy {
+  --ph-wall: repeating-radial-gradient(circle at 50% 35%, rgba(251,191,36,.07) 0 2px, transparent 2px 26px), radial-gradient(circle at 50% 35%, rgba(251,191,36,.32), transparent 55%), linear-gradient(180deg, #171003, #070502);
+  background: var(--ph-wall);
+}

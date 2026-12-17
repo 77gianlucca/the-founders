@@ -1,3 +1,4 @@
+import { paintHex } from '../game/systems/Achievements';
 import { buildCharacterRig, CharacterOptions, CharacterRig } from './CharacterRig';
 import { chamferBoxGeometry, mergeStaticByMaterial } from './BuildKit';
 import * as THREE from 'three';
@@ -1650,14 +1651,18 @@ export class World3D {
       return;
     }
 
-    if (this.builtCarId === desiredCarId && this.playerCarRig) {
+    // Pintura cosmética (systems/Achievements.ts) entra na chave: trocar a cor reconstrói o carro.
+    const paint = paintHex(state);
+    const carKey = paint === null ? desiredCarId : `${desiredCarId}|${paint}`;
+    if (this.builtCarId === carKey && this.playerCarRig) {
       return;
     }
 
     this.clearGroup(this.vehicleGroup);
-    const carDef = resolveCarDef(desiredCarId);
+    const baseDef = resolveCarDef(desiredCarId);
+    const carDef = paint === null ? baseDef : { ...baseDef, bodyColor: paint };
     this.playerCarDef = carDef;
-    this.builtCarId = desiredCarId;
+    this.builtCarId = carKey;
 
     if (!this.carInitialized) {
       this.carPos.set(-6.5, 0, 15.5);

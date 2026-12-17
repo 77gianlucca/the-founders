@@ -285,6 +285,8 @@ export interface GameState {
   model: import('./systems/FoundationModel').ModelLabState;
   /** Missões principal/secundárias (systems/Quests.ts). */
   quests: import('./systems/Quests').QuestState;
+  /** Conquistas, títulos e cosméticos — sobrevive ao Prestige (systems/Achievements.ts). */
+  feats: import('./systems/Achievements').FeatState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 
