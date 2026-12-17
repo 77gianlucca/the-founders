@@ -229,7 +229,7 @@ descartada; `rentFailed` calculado e ignorado.
       Em "Escassez de GPUs", verticais Chips/Data Center/Foundation/Singularidade ficam 30% mais caras.
 - [ ] Aluguel: deixar o caixa < aluguel por 1 mês → toast "Aluguel atrasado (1/3)", HUD "ALUGUEL 1/3";
       2º mês → "Aviso de despejo (2/3)" (-5 Clout); 3º → "DESPEJADO!" e volta uma residência
-      (na kitnet: energia cai para 15). Pagar um mês zera o contador.
+      (na kitnet: só estresse e -10 Clout; abaixo do Nv. 3 há carência, sem strike). Pagar um mês zera o contador.
 - [ ] Singularidade (botão AGI em dev): rivais no mundo ficam violeta, etiqueta "AGI" e
       "… • ABSORVIDA", falas novas; botão de invasão vira "Rivais absorvidos pela sua AGI".
 - [ ] Club › Mesa Secreta: mostra "Na mesa" (@handle), perfil, memória, Trust x/100 e histórico CD/DC;

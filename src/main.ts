@@ -729,10 +729,12 @@ class TheFoundersApp {
           'DESPEJADO!',
           events.evictedTo
             ? `3 meses sem pagar o aluguel: você voltou para ${events.evictedTo}.`
-            : '3 meses sem pagar o aluguel: sem casa, dormindo no escritório (energia no chão, -10 Clout).',
+            : '3 meses sem pagar: o síndico da kitnet ameaçou na frente do prédio inteiro (+estresse, -10 Clout).',
           'home',
           'error'
         );
+      } else if (events.rentFailed && events.rentStrikes === 0) {
+        this.pushToast('Aluguel atrasado', 'Faltou caixa para o aluguel. Ainda em carência — a partir do Nv. 3, atrasos contam para despejo.', 'alert', 'warn');
       } else if (events.rentFailed) {
         const last = events.rentStrikes >= EVICTION_STRIKES - 1;
         this.pushToast(
