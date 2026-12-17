@@ -445,6 +445,19 @@
   outline: none;
   box-shadow: inset 0 0 0 1px var(--hx-accent), 0 0 0 2px rgba(var(--hx-accent-rgb), 0.4);
 }
+/* Rótulos dos botões de ação: escondidos por padrão (ícone + tecla; rótulo no tooltip).
+   Só em telas largas (≥1600px) o painel cresce e o botão principal (Celular) mostra o rótulo. */
+.hx-btn .hx-btn-label {
+  display: none;
+}
+@media (min-width: 1600px) and (min-height: 821px) {
+  .hx-tr {
+    width: 340px;
+  }
+  .hx-btn.primary .hx-btn-label {
+    display: inline;
+  }
+}
 .hx-btn.primary {
   color: var(--hx-void);
   background: var(--hx-accent);
@@ -998,9 +1011,9 @@
   .hx-cash-val {
     font-size: 24px;
   }
-  /* Só ícone + tecla nos botões de ação: os rótulos vão para o tooltip/aria-label. */
-  .hx-btn:not(.primary) .hx-btn-label {
-    display: none;
+  /* 4 botões (ícone + tecla) + reset cabem numa linha de 276 px (~4×53 + 30 + gaps ≈ 258 px). */
+  .hx-btn {
+    padding: 0 7px;
   }
 }
 @media (max-height: 720px) {
