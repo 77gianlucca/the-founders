@@ -345,3 +345,71 @@ html body :is(#location-modal, #cyber-security-modal, #negotiation-modal, #trave
     animation: none;
   }
 }
+
+/* --- Trust Ledger (Mesa Secreta da Club Zero) ------------------------------------------ */
+.lm-ledger {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) 2fr;
+  gap: 8px 14px;
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  background: rgba(var(--hx-raised-rgb), 0.55);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+  clip-path: var(--hx-chamfer-sm);
+  font-size: 0.8rem;
+  color: var(--hx-text-soft);
+}
+.lm-ledger-opp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lm-ledger-opp strong {
+  color: var(--hx-accent);
+  font-family: var(--hx-font-mono);
+}
+.lm-ledger-mem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.lm-ledger-k {
+  font: 700 0.66rem/1.3 var(--hx-font-mono);
+  letter-spacing: var(--hx-track-label);
+  text-transform: uppercase;
+  color: var(--hx-text-dim);
+}
+.lm-ledger-sub {
+  color: var(--hx-text-dim);
+  font-size: 0.74rem;
+}
+.lm-ledger-hist {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lm-ledger-chip {
+  padding: 1px 6px;
+  font: 700 0.7rem/1.5 var(--hx-font-mono);
+  letter-spacing: 0.08em;
+  clip-path: var(--hx-chamfer-xs);
+}
+.lm-ledger-chip.c {
+  color: var(--hx-money);
+  background: rgba(184, 255, 90, 0.1);
+}
+.lm-ledger-chip.d {
+  color: var(--hx-alert);
+  background: rgba(var(--hx-alert-rgb), 0.12);
+}
+.lm-ledger-warn {
+  grid-column: 1 / -1;
+  color: var(--hx-warn);
+}
+@media (max-width: 720px) {
+  .lm-ledger {
+    grid-template-columns: 1fr;
+  }
+}

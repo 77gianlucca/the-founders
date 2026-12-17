@@ -275,6 +275,8 @@ export interface GameState {
   year: number;
   monthProgress: number;
   rentDueAlert: boolean;
+  /** Trust Ledger: reputação de cumprir pactos + memória dos rivais (systems/TrustLedger.ts). */
+  trust: import('./systems/TrustLedger').TrustLedgerState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 

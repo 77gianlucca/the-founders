@@ -2,6 +2,13 @@ import { patchInPlace } from './domPatch';
 import { icon, IconName, iconizeHtml } from './icons';
 import type { ToastOpts } from './Toasts';
 import {
+  effectiveEquityCost,
+  getNextOpponent,
+  isPredatory,
+  STRATEGY_HINT,
+  trustLabel,
+} from '../game/systems/TrustLedger';
+import {
   AI_PRODUCTS,
   CARS,
   getSeasonFromMonth,
@@ -1132,7 +1139,9 @@ export class LocationModals {
     const stressPct = Math.min(100, Math.round(state.stress));
     const energyPct = Math.min(100, Math.round((state.energy / Math.max(1, state.maxEnergy)) * 100));
     const guanxiPct = Math.min(100, Math.round(state.guanxi));
-    const coopChance = state.guanxi >= 50 ? 75 : 30;
+    const opponent = getNextOpponent(state);
+    const ledger = state.trust;
+    const predatory = isPredatory(state);
     const stake = Math.max(600, Math.round(state.mrr * 0.45 + state.level * 180));
 
     let outcomeHtml = '';
@@ -1141,7 +1150,9 @@ export class LocationModals {
       const isNeg = !o.ok || o.cashDelta < 0 || o.guanxiDelta < 0;
       const rivalBadge = o.rivalChoice
         ? `<span class="lm-pill ${o.rivalChoice === 'cooperate' ? 'pos' : 'rose'}">${
-            o.rivalChoice === 'cooperate' ? `${icon('handshake')} Rival Cooperou` : `${icon('dagger')} Rival Traiu`
+            o.rivalChoice === 'cooperate'
+              ? `${icon('handshake')} ${escapeHtml(o.opponentHandle ?? 'Rival')} cooperou`
+              : `${icon('dagger')} ${escapeHtml(o.opponentHandle ?? 'Rival')} traiu`
           }</span>`
         : '';
 
@@ -1271,9 +1282,47 @@ export class LocationModals {
               Um founder rival na Club Zero propõe um pacto de mercado / co-selling valendo <strong>~${escapeHtml(formatMoney(stake))}</strong>!
             </div>
           </div>
-          <span class="lm-pill ${coopChance >= 50 ? 'pos' : 'amber'}">
-            Chance de Cooperação do Rival: ${coopChance}% (Guanxi ${guanxiPct >= 50 ? '≥ 50' : '< 50'})
+          <span class="lm-pill ${ledger.score >= 50 ? 'pos' : ledger.score >= 30 ? 'amber' : 'rose'}" title="Trust Ledger: reputação pública de cumprir pactos. Afeta negociações, VCs e a agressividade dos rivais.">
+            ${icon('scale')} Trust ${Math.round(ledger.score)}/100 • ${escapeHtml(trustLabel(ledger.score))}
           </span>
+        </div>
+
+        <div class="lm-ledger">
+          <div class="lm-ledger-opp">
+            <span class="lm-ledger-k">Na mesa</span>
+            <strong>${escapeHtml(opponent.rival.handle)}</strong>
+            <span class="lm-ledger-sub">${escapeHtml(opponent.rival.startup)}</span>
+          </div>
+          <div class="lm-ledger-mem">
+            <span class="lm-ledger-k">Perfil</span>
+            <span>${escapeHtml(STRATEGY_HINT[opponent.strategy])}</span>
+            <span class="lm-ledger-k">Memória</span>
+            <span>${
+              opponent.memory
+                ? opponent.memory.lastYou === 'C'
+                  ? `${icon('handshake')} Da última vez você <strong>cooperou</strong> com ele.`
+                  : `${icon('dagger')} Da última vez você <strong>traiu</strong> ele${opponent.memory.betrayals > 1 ? ` (${opponent.memory.betrayals}× no total)` : ''}.`
+                : 'Primeiro encontro — ele só conhece sua reputação.'
+            }</span>
+          </div>
+          <div class="lm-ledger-hist" aria-label="Últimas rodadas (você/rival)">
+            ${
+              ledger.history.length
+                ? ledger.history
+                    .slice(-8)
+                    .map(
+                      (h) =>
+                        `<span class="lm-ledger-chip ${h.you === 'C' ? 'c' : 'd'}" title="Você ${h.you === 'C' ? 'cooperou' : 'traiu'} • rival ${h.them === 'C' ? 'cooperou' : 'traiu'}">${h.you}${h.them}</span>`
+                    )
+                    .join('')
+                : '<span class="lm-ledger-sub">Sem histórico ainda.</span>'
+            }
+          </div>
+          ${
+            predatory
+              ? `<div class="lm-ledger-warn">${icon('alert')} <strong>Margem Predatória</strong> ativa: você traiu um parceiro. VCs cobram +2% de equity nos Term Sheets por alguns minutos.</div>`
+              : ''
+          }
         </div>
 
         <table class="lm-payoff-table">
@@ -1458,16 +1507,18 @@ export class LocationModals {
 
       const offersHtml = round.offers
         .map((offer, idx) => {
-          const tooDilutive = state.equity - offer.equityCost < 10;
+          // Trust Ledger: "Margem Predatória" encarece o Term Sheet (+equity pelo mesmo cheque).
+          const equityCost = effectiveEquityCost(state, offer.equityCost);
+          const tooDilutive = state.equity - equityCost < 10;
           const canSign = !completed && unlocked && !tooDilutive;
-          const impliedPostMoney = offer.cash / (offer.equityCost / 100);
+          const impliedPostMoney = offer.cash / (equityCost / 100);
           return `
             <div class="lm-vc-offer">
               <div>
                 <div style="font-weight:800; font-size:0.93rem; color:var(--hx-text);">${icon('bank')} ${escapeHtml(offer.vcName)}</div>
                 <div class="lm-tags" style="margin:8px 0;">
                   <span class="lm-pill pos">+${escapeHtml(formatMoney(offer.cash))}</span>
-                  <span class="lm-pill rose">-${offer.equityCost}% Equity</span>
+                  <span class="lm-pill rose"${equityCost !== offer.equityCost ? ' title="Margem Predatória: VCs cobram mais equity de quem trai pactos"' : ''}>-${equityCost}% Equity${equityCost !== offer.equityCost ? ` (+${equityCost - offer.equityCost} reputação)` : ''}</span>
                   <span class="lm-pill cyan">+${offer.distBonus}x Dist</span>
                 </div>
                 <div style="font-size:0.74rem; color:var(--hx-text-dim); margin-bottom:6px;">

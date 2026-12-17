@@ -15,6 +15,15 @@ import {
 } from './data';
 import { DEAL_NPCS } from './puzzles';
 import { applyMonthlyRent, clearRentAlertIfSafe } from './systems/Rent';
+import {
+  createTrustLedger,
+  decideRivalMove,
+  effectiveEquityCost,
+  getNextOpponent,
+  recordRound,
+  rivalAggressionMult,
+  sanitizeTrustLedger,
+} from './systems/TrustLedger';
 import { getMacroMultipliers } from './systems/WorldSync';
 import {
   ActiveThreat,
@@ -110,6 +119,7 @@ export function createInitialState(): GameState {
     monthProgress: 0,
     rentDueAlert: false,
     rentStrikes: 0,
+    trust: createTrustLedger(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -211,6 +221,7 @@ export function loadState(): GameState {
         ? [...parsed.completedAuctions]
         : [],
       activeContracts: Array.isArray(parsed.activeContracts) ? [...parsed.activeContracts] : [],
+      trust: sanitizeTrustLedger(parsed.trust),
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
         ? clampNum(Math.floor(Number(parsed.rentStrikes)), 0, 2)
         : 0,
@@ -894,7 +905,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
         threatSpawned = audit;
         threatCooldown = 36;
       } else if (!state.singularityAchieved && state.valuation > 250_000 && exposure > 15 && state.cash > 2000) {
-        const hackProb = (0.008 + (exposure / 100) * 0.016) * clampedDt;
+        const hackProb = (0.008 + (exposure / 100) * 0.016) * clampedDt * rivalAggressionMult(state);
         if (Math.random() < hackProb) {
           const hack: ActiveThreat = {
             id: `hack_grey_${Date.now()}`,
@@ -932,7 +943,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
         threatCooldown = 28;
       } else if (!state.singularityAchieved && threatCooldown <= 0 && state.cash > 1500) {
         // (rivais absorvidos pela Singularidade não atacam mais; a PF continua existindo)
-        const blackHackProb = (0.015 + (exposure / 100) * 0.02) * clampedDt;
+        const blackHackProb = (0.015 + (exposure / 100) * 0.02) * clampedDt * rivalAggressionMult(state);
         if (Math.random() < blackHackProb) {
           const hack: ActiveThreat = {
             id: `hack_black_${Date.now()}`,
@@ -1664,6 +1675,8 @@ export type ClubAction =
 
 export interface ClubOutcome extends NoticeMeta {
   ok: boolean;
+  /** Oponente da Mesa Secreta (Dilema do Prisioneiro). */
+  opponentHandle?: string;
   title: string;
   detail: string;
   cashDelta: number;
@@ -1753,10 +1766,13 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
   }
 
   // Teoria dos Jogos: Dilema do Prisioneiro na Sala Privada da Club Zero
-  const coopProbability = state.guanxi >= 50 ? 0.75 : 0.3;
-  const rivalCooperates = Math.random() < coopProbability;
+  // Jogo repetido (Trust Ledger): o oponente é um frequentador da mesa, com estratégia e memória.
+  const opponent = getNextOpponent(state);
+  const rivalMove = decideRivalMove(state, opponent);
+  const rivalCooperates = rivalMove === 'C';
   const rivalChoice: 'cooperate' | 'betray' = rivalCooperates ? 'cooperate' : 'betray';
   const playerCooperates = action === 'prisoner_cooperate';
+  recordRound(state, opponent, playerCooperates ? 'C' : 'D', rivalMove);
 
   const stake = Math.max(600, Math.round(state.mrr * 0.45 + state.level * 180));
 
@@ -1830,6 +1846,8 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
   if (xpDelta > 0) addXp(state, xpDelta);
   computeEconomy(state);
 
+  detail = `Mesa com ${opponent.rival.handle}. ${detail}`;
+
   return {
     ok: true,
     title,
@@ -1843,6 +1861,7 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     energyDelta: 0,
     xpDelta,
     rivalChoice,
+    opponentHandle: opponent.rival.handle,
   };
 }
 
@@ -1872,13 +1891,15 @@ export function acceptVCOffer(
 
   const offer = round.offers[offerIndex];
   if (!offer) return { ok: false, reason: 'Oferta inválida.' };
-  if (state.equity - offer.equityCost < 10) {
+  // Trust Ledger: com "Margem Predatória" ativa, os VCs cobram mais equity pelo mesmo cheque.
+  const equityCost = effectiveEquityCost(state, offer.equityCost);
+  if (state.equity - equityCost < 10) {
     return { ok: false, reason: 'Diluição excessiva — mantenha ao menos 10% de equity.' };
   }
 
   state.cash += offer.cash;
   state.totalEarned += offer.cash;
-  state.equity = Math.max(10, Number((state.equity - offer.equityCost).toFixed(1)));
+  state.equity = Math.max(10, Number((state.equity - equityCost).toFixed(1)));
   state.distribution = Number((state.distribution + offer.distBonus).toFixed(2));
   state.clout += 20;
   state.completedAuctions.push(roundId);
@@ -1891,7 +1912,7 @@ export function acceptVCOffer(
     ok: true,
     vcName: offer.vcName,
     cash: offer.cash,
-    equityCost: offer.equityCost,
+    equityCost,
     distBonus: offer.distBonus,
   };
 }

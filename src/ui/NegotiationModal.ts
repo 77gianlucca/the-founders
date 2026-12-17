@@ -2,6 +2,7 @@ import { getSeasonFromMonth, ZONES } from '../game/data';
 import { formatMoney } from '../game/state';
 import { DealNPCDef, GameState, PuzzleOption, StatKey } from '../game/types';
 import { icon, iconizeHtml } from './icons';
+import { negotiationTrustBonus } from '../game/systems/TrustLedger';
 
 export interface NegotiationCallbacks {
   onSuccess: (
@@ -430,6 +431,14 @@ function ensureNegotiationStyles(): void {
         grid-template-columns: 1fr;
       }
     }
+      #negotiation-modal .neg-ledger {
+      margin-left: 6px;
+      padding: 1px 6px;
+      font: 700 0.7rem/1.4 var(--hx-font-mono);
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+    #negotiation-modal .neg-ledger.pos { color: var(--hx-money); }
+    #negotiation-modal .neg-ledger.neg { color: var(--hx-alert); }
   `;
   document.head.appendChild(style);
 }
@@ -523,10 +532,20 @@ export class NegotiationModal {
     }
   }
 
+  /** Pílula com o efeito do Trust Ledger na confiança inicial (some quando é 0). */
+  private renderLedgerHint(): string {
+    if (!this.state) return '';
+    const b = negotiationTrustBonus(this.state);
+    if (b === 0) return '';
+    return ` <span class="neg-ledger ${b > 0 ? 'pos' : 'neg'}" title="Trust Ledger: sua reputação de cumprir pactos (${Math.round(this.state.trust.score)}/100) mudou a confiança inicial">Reputação ${b > 0 ? '+' : ''}${b}</span>`;
+  }
+
   private resetRun(): void {
-    this.trust = 25;
+    // Trust Ledger: reputação pública de cumprir pactos ajusta a confiança inicial (±10).
+    const start = clamp(25 + (this.state ? negotiationTrustBonus(this.state) : 0), 5, 60);
+    this.trust = start;
     this.patience = 100;
-    this.displayedTrust = 25;
+    this.displayedTrust = start;
     this.displayedPatience = 100;
     this.roundIndex = 0;
     this.selectedOption = null;
@@ -640,7 +659,7 @@ export class NegotiationModal {
       <div class="neg-meters">
         <div class="neg-meter">
           <div class="neg-meter-head">
-            <span>${icon('handshake')} Confiança (Meta: 65%+)</span>
+            <span>${icon('handshake')} Confiança (Meta: 65%+)${this.renderLedgerHint()}</span>
             <span>${this.trust}%</span>
           </div>
           <div class="neg-bar-track">
