@@ -52,6 +52,15 @@ descartada; `rentFailed` calculado e ignorado.
 - **Overlay de dev:** canto inferior esquerdo em `npm run dev` (FPS, draw calls, triângulos, luzes).
   Use-o para registrar antes/depois de mudanças de densidade.
 - **Sistemas de jogo** extraídos de `World3D.ts`/`state.ts` vão para `src/game/systems/` (ainda não existe).
+- **Geração procedural do mundo:** `src/world/BuildKit.ts` (BoxBatch = caixas mescladas com UV em
+  unidades de mundo; `makeInstanced`; `mergePainted` = props multi-cor com cor por vértice; PRNG
+  `mulberry32` com seed fixa). `CityDistricts.ts` = cidade (lotes, anel externo, props);
+  `HubDressing.ts` = cenário dos hubs internacionais. Regra: nada novo com `new Mesh` por objeto
+  repetido — use instância ou BoxBatch.
+- **Layout da cidade:** anel interno ±28, anel externo ±48, cinturão de lotes |c| 34–43.6, fileira
+  externa |c| 53–63.6, skyline decorativo r 76–96. Reservas: Jato (norte, |x|<~15), Data Center
+  (leste, |z|<~14), conectores Sul/Oeste. Distritos: NO Financeiro, NE Neon, SO Residencial, SE Comercial.
+- **Hubs:** cenário sempre FORA da área jogável e sem colisores. Chão distante com topo em y=-0.06.
 
 ---
 
@@ -60,6 +69,18 @@ descartada; `rentFailed` calculado e ignorado.
 | Data | Commit | Resumo |
 | :--- | :--- | :--- |
 | 2026-12-17 | `3ce9399` | **visual:** atmosfera por hub (Atmosphere.ts), IBL do céu (PMREM), céu com tone mapping/sRGB, sombras que seguem o jogador (60×60, snap de texel), janelas emissivas automáticas nas fachadas de vidro, overlay de dev com draw calls. |
+| 2026-12-17 | `7a9c38b` | **mapa:** Founders City expandida (CityDistricts.ts): ~68 prédios em 4 distritos, anel externo ±48 + conectores Sul/Oeste, ~40 carros parados, árvores/postes/bancos/hidrantes/lixeiras/neon/toldos; postes, árvores, faixas e skyline do centro convertidos para instância/mescla. Bounds 40→56. |
+| 2026-12-17 | `0fa571f` | **ui:** botões "⚡ Nv.30"/"🌌 AGI" e banner de demo só em `import.meta.env.DEV`. |
+| 2026-12-17 | `8ebaac2` | **mapa:** HubDressing.ts — chão contínuo até o horizonte + identidade visual dos 7 hubs internacionais (fora da área jogável). BuildKit.ts com helpers compartilhados. |
+| 2026-12-17 | `920763c` | **estabilidade:** `safeMerge` (merge de geometria nunca retorna null) e limpeza de `windowMats` descartados. |
+
+### Contagem de draw calls (estimativa pelo código; confirmar no overlay de dev)
+
+| Cena | Antes | Depois | Observação |
+| :--- | ---: | ---: | :--- |
+| Founders City | ~900–1.200 | ~750–1.000 | Removidos ~345 (faixas ~96, postes 64, árvores 88, skyline ~97); adicionados ~42 (68 prédios, ~300 props) + 4 carros de tráfego (~35 cada). |
+| Hubs internacionais | ~300–500 | +10–20 | Cenário inteiro do hub é mesclado/instanciado. |
+| Sombra | — | — | Frustum menor (60×60) ⇒ menos objetos no shadow pass perto do jogador. |
 
 ---
 
@@ -67,8 +88,10 @@ descartada; `rentFailed` calculado e ignorado.
 
 - Visual não verificado em navegador pelo agente (sem screenshots). Valores de luz foram calibrados
   por raciocínio: conferir se algum hub ficou escuro/estourado e ajustar só em `Atmosphere.ts`.
-- `windowMats` acumula materiais descartados quando Casa/HQ fazem upgrade sem troca de hub
-  (inofensivo, só cresce poucos itens por upgrade; zera na troca de hub).
+- Prédios procedurais da cidade são caixas alinhadas aos eixos; colisores são AABB (ok para jogo).
+- Props do HubDressing podem se sobrepor entre si em alguns pontos (pinheiro dentro de chalé
+  distante etc.) — puramente cosmético, longe do jogador.
+- Courchevel/Moscou/Shenzhen: névoa reduzida para mostrar o fundo; conferir se o clima ficou bom.
 - Água (`updateAmbientWorldFX`) chama `computeVertexNormals()` todo frame — custo de CPU nos hubs
   litorâneos. Candidato a otimização (shader ou normais aproximadas).
 - Teclas E/F são ouvidas em dois lugares (World3D e main.ts); há debounce, mas vale unificar.
@@ -78,18 +101,16 @@ descartada; `rentFailed` calculado e ignorado.
 
 ## Fila de próximas tarefas (ordem de prioridade)
 
-1. **Densidade da Founders City com InstancedMesh** (módulo novo em `src/world/`): prédios genéricos
-   instanciados no anel externo, postes/árvores/bancos/hidrantes/carros parados instanciados,
-   converter `addStreetLamp`/`addCityTree` para instâncias (economia de draw calls). Ampliar bounds.
-2. **Cache de materiais** (`polyMat` com cache por parâmetros) para objetos estáticos — cuidado:
-   `clearGroup` descarta materiais; materiais cacheados precisam ser excluídos do dispose.
-3. **Identidade visual dos 7 hubs internacionais**: mais props por hub (instanciados), paleta clara.
-4. **Mini design system CSS** (tokens já existem em `:root`; consolidar espaçamento/tipografia/
+1. **Mini design system CSS** (tokens já existem em `:root`; consolidar espaçamento/tipografia/
    estados) + **HUD refeito** sem recriar DOM a cada 350 ms (atualizar só textos/larguras).
-5. Botões "⚡ Nv.30"/"🌌 AGI" só em `import.meta.env.DEV`.
-6. Modais em `src/ui/` no novo design system; responsividade 1366×768.
-7. Modelos: carros/personagens com proporções melhores; transições de câmera ao trocar de hub.
-8. Fase 2 (ver prompt): MMORPG (`fetchWorldState`, macro eventos), aluguel atrasado, etc.
+2. Modais em `src/ui/` no novo design system; responsividade 1366×768.
+3. **Pedestres ambientes** na cidade (NPCs andando nas calçadas; rigs simples com materiais compartilhados).
+4. **Cache de materiais** (`polyMat` com cache por parâmetros) para os landmarks — cuidado:
+   `clearGroup` descarta materiais; materiais cacheados precisam ser excluídos do dispose.
+5. Modelos: carros/personagens com proporções melhores; transições de câmera ao trocar de hub
+   (fade/zoom de chegada).
+6. Água: trocar `computeVertexNormals()` por frame por shader ou normais analíticas.
+7. Fase 2 (ver prompt): MMORPG (`fetchWorldState`, macro eventos), aluguel atrasado, etc.
 
 ---
 
@@ -101,3 +122,9 @@ descartada; `rentFailed` calculado e ignorado.
 - [ ] Courchevel: neve não estourou para branco puro.
 - [ ] Singularidade (botão 🌌 AGI): céu roxo, janelas da cidade acendem, reflexos mudam.
 - [ ] `npm run dev`: overlay de FPS/draw calls aparece no canto inferior esquerdo.
+- [ ] Cidade: andar/dirigir até o anel externo (±48) pelos conectores Sul (x=0) e Oeste (z=0);
+      prédios dos 4 distritos têm colisão; carros parados bloqueiam; janelas não esticam.
+- [ ] Minimapa mostra o anel externo e o cinturão de distritos.
+- [ ] Build de produção (`npm run build && npm run preview`): botões Nv.30/AGI NÃO aparecem.
+- [ ] Cada hub internacional: girar a câmera 360° — não deve haver "borda do mundo"/vazio.
+- [ ] Courchevel: Alpes no horizonte; teleférico com pilones apoiados no chão.
