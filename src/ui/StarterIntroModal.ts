@@ -1,5 +1,6 @@
 import { STARTERS } from '../game/data';
 import { StarterDef, StarterId } from '../game/types';
+import { iconizeHtml } from './icons';
 
 function escapeHtml(value: string): string {
   return value
@@ -518,7 +519,7 @@ export class StarterIntroModal {
 
     const cardsHtml = STARTERS.map((s) => this.renderStarterCard(s)).join('');
 
-    this.overlay.innerHTML = `
+    this.overlay.innerHTML = iconizeHtml(`
       <div class="si-shell" role="dialog" aria-modal="true" aria-label="THE FOUNDERS — Escolha sua Startup Inicial">
         <div class="si-header">
           <div class="si-kicker">⚡ AI STARTUP TYCOON + MMORPG 3D • FOUNDERS CITY</div>
@@ -568,7 +569,7 @@ export class StarterIntroModal {
           </div>
         </div>
       </div>
-    `;
+    `);
 
     const founderInput = this.overlay.querySelector<HTMLInputElement>('#si-founder-input');
     const startupInput = this.overlay.querySelector<HTMLInputElement>('#si-startup-input');

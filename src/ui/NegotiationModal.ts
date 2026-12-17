@@ -1,6 +1,7 @@
 import { getSeasonFromMonth, ZONES } from '../game/data';
 import { formatMoney } from '../game/state';
 import { DealNPCDef, GameState, PuzzleOption, StatKey } from '../game/types';
+import { iconizeHtml } from './icons';
 
 export interface NegotiationCallbacks {
   onSuccess: (
@@ -844,13 +845,13 @@ export class NegotiationModal {
       bodyHtml = this.renderFailedBody(this.npc);
     }
 
-    this.overlay.innerHTML = `
+    this.overlay.innerHTML = iconizeHtml(`
       <div class="neg-card" role="dialog" aria-modal="true" aria-label="Negociação com ${escapeHtml(this.npc.name)}">
         ${this.renderHeader(this.npc, this.state)}
         ${this.renderMeters()}
         ${bodyHtml}
       </div>
-    `;
+    `);
 
     // Animate Trust & Patience bars smoothly from previous values
     const targetTrust = this.trust;

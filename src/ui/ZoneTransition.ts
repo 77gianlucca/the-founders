@@ -9,6 +9,8 @@
  *   4. cortina some (FADE_OUT_MS) enquanto a câmera faz o glide de chegada (World3D).
  */
 
+import { iconEl, stripEmoji } from './icons';
+
 const FADE_IN_MS = 320;
 const HOLD_MS = 380;
 const FADE_OUT_MS = 520;
@@ -30,13 +32,13 @@ export function playZoneTransition(title: string, subtitle: string, swap: () => 
 
   const kicker = document.createElement('div');
   kicker.className = 'zt-kicker';
-  kicker.textContent = '✈️ Chegando em';
+  kicker.append(iconEl('jet'), document.createTextNode(' Chegando em'));
   const name = document.createElement('div');
   name.className = 'zt-title';
-  name.textContent = title;
+  name.textContent = stripEmoji(title);
   const sub = document.createElement('div');
   sub.className = 'zt-sub';
-  sub.textContent = subtitle;
+  sub.textContent = stripEmoji(subtitle);
   el.append(kicker, name, sub);
   document.body.appendChild(el);
 

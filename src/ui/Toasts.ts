@@ -12,7 +12,18 @@
  * - A pilha é uma região aria-live para leitores de tela.
  */
 
+import { iconEl, IconName, leadingIcon, stripEmoji } from './icons';
+
 export type ToastTone = 'info' | 'success' | 'warn' | 'error' | 'winter' | 'singularity';
+
+const TONE_ICON: Record<ToastTone, IconName> = {
+  info: 'info',
+  success: 'check',
+  warn: 'alert',
+  error: 'alert',
+  winter: 'snow',
+  singularity: 'singularity',
+};
 
 const MAX_VISIBLE = 4;
 const DEFAULT_MS = 5200;
@@ -69,10 +80,15 @@ export class ToastManager {
     const el = document.createElement('div');
     el.className = tone === 'info' ? 'toast' : `toast ${tone}`;
 
+    // Ícone SVG no lugar do emoji: o emoji do título (legado) escolhe o ícone; sem emoji, o tom.
+    const ic = document.createElement('span');
+    ic.className = 'toast-ic';
+    ic.appendChild(iconEl(leadingIcon(title) ?? TONE_ICON[tone]));
+
     const head = document.createElement('div');
     head.className = 'toast-head';
     const strong = document.createElement('strong');
-    strong.textContent = title;
+    strong.textContent = stripEmoji(title);
     const countEl = document.createElement('span');
     countEl.className = 'toast-count';
     countEl.hidden = true;
@@ -80,12 +96,15 @@ export class ToastManager {
 
     const body = document.createElement('div');
     body.className = 'toast-msg';
-    body.textContent = message;
+    body.textContent = stripEmoji(message);
 
     const bar = document.createElement('div');
     bar.className = 'toast-progress';
 
-    el.append(head, body, bar);
+    const main = document.createElement('div');
+    main.className = 'toast-main';
+    main.append(head, body);
+    el.append(ic, main, bar);
     el.title = 'Clique para fechar';
     this.root.appendChild(el);
 

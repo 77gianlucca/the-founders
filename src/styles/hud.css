@@ -879,6 +879,92 @@
   box-shadow: inset 2px 0 0 var(--hx-alert);
 }
 
+/* ---------- Notificações (src/ui/Toasts.ts) ---------- */
+.toast-stack .toast {
+  --t-accent: var(--hx-accent);
+  --t-accent-rgb: var(--hx-accent-rgb);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px 11px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, rgba(var(--t-accent-rgb), 0.14), transparent 55%),
+    var(--hx-bg-strong);
+  box-shadow:
+    inset 2px 0 0 var(--t-accent),
+    inset 0 0 0 1px var(--hx-line),
+    0 12px 30px rgba(0, 0, 0, 0.55);
+  clip-path: var(--hx-chamfer-sm);
+  color: var(--hx-text);
+  font: 500 12.5px/1.4 var(--hx-font-ui);
+  /* backwards (não both): depois da entrada, a transição de saída (.leaving) precisa valer. */
+  animation: hxGlitchIn var(--hx-dur) steps(6, end) backwards;
+}
+.toast-stack .toast.success {
+  --t-accent: var(--hx-money);
+  --t-accent-rgb: 184, 255, 90;
+}
+.toast-stack .toast.warn {
+  --t-accent: var(--hx-warn);
+  --t-accent-rgb: 255, 194, 61;
+}
+.toast-stack .toast.error {
+  --t-accent: var(--hx-alert);
+  --t-accent-rgb: var(--hx-alert-rgb);
+}
+.toast-stack .toast.winter {
+  --t-accent: #7dd3fc;
+  --t-accent-rgb: 125, 211, 252;
+}
+.toast-stack .toast.singularity {
+  --t-accent: #d18bff;
+  --t-accent-rgb: 209, 139, 255;
+}
+.toast-stack .toast:hover {
+  box-shadow:
+    inset 2px 0 0 var(--t-accent),
+    inset 0 0 0 1px var(--hx-line-strong),
+    0 12px 30px rgba(0, 0, 0, 0.55);
+}
+.toast-ic {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 15px;
+  color: var(--t-accent);
+  background: rgba(var(--t-accent-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--t-accent-rgb), 0.4);
+  clip-path: var(--hx-chamfer-xs);
+}
+.toast-main {
+  flex: 1;
+  min-width: 0;
+}
+.toast-stack .toast strong {
+  font: 700 12.5px/1.25 var(--hx-font-title);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hx-text);
+}
+.toast-stack .toast-msg {
+  color: var(--hx-text-dim);
+}
+.toast-stack .toast-count {
+  border-radius: 0;
+  font-family: var(--hx-font-mono);
+  color: var(--t-accent);
+  background: rgba(var(--t-accent-rgb), 0.14);
+}
+.toast-stack .toast .toast-progress {
+  color: var(--t-accent);
+  height: 1.5px;
+}
+
 /* ---------- Notebook (1366×768) e telas baixas ---------- */
 @media (max-width: 1440px), (max-height: 820px) {
   .hx-tl,

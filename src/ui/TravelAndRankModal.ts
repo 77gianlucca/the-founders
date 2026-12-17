@@ -2,6 +2,7 @@ import { getSeasonFromMonth, MONTH_NAMES, RIVAL_FOUNDERS, ZONES } from '../game/
 import { DEAL_NPCS } from '../game/puzzles';
 import { canTravelTo, formatMoney } from '../game/state';
 import { GameState, StatKey, ZoneDef, ZoneId } from '../game/types';
+import { iconizeHtml } from './icons';
 
 export type TravelRankTab = 'travel' | 'rank' | 'skills';
 
@@ -846,7 +847,7 @@ export class TravelAndRankModal {
       tabBody = this.renderSkillsTab(state);
     }
 
-    this.overlay.innerHTML = `
+    this.overlay.innerHTML = iconizeHtml(`
       <div class="tr-card" role="dialog" aria-modal="true" aria-label="Mapa Mundial, Ranking e Skills">
         <div class="tr-topbar">
           <div class="tr-tabs">
@@ -867,7 +868,7 @@ export class TravelAndRankModal {
           ${tabBody}
         </div>
       </div>
-    `;
+    `);
 
     // Bind events
     this.overlay.querySelectorAll<HTMLButtonElement>('[data-action="close"]').forEach((btn) => {

@@ -584,7 +584,7 @@ class TheFoundersApp {
   private spawnFloatingFX(text: string, x: number, y: number, variant: '' | 'xp' | 'code' | 'gold'): void {
     const el = document.createElement('div');
     el.className = `float-pop ${variant}`;
-    el.textContent = text;
+    el.textContent = stripEmoji(text);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     this.fxRoot.appendChild(el);

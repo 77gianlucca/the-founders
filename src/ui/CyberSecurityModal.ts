@@ -1,5 +1,6 @@
 import { ALIGNMENT_INFO, RIVAL_FOUNDERS, SECURITY_ITEMS, ZONES } from '../game/data';
 import { patchInPlace } from './domPatch';
+import { icon, iconizeHtml } from './icons';
 import {
   buySecurity,
   formatMoney,
@@ -1305,11 +1306,11 @@ export function renderThreatBanner(
       ? '🚔 OPERAÇÃO POLÍCIA FEDERAL — MANDADO ATIVO'
       : '🚨 ALERTA VERMELHO — INVASÃO EM ANDAMENTO';
 
-    container.innerHTML = `
+    container.innerHTML = iconizeHtml(`
       <div class="cs-threat-banner cyber-threat-banner${isGov ? ' gov' : ''}" role="alert" aria-live="assertive">
         <div class="cs-threat-top">
           <span class="cs-threat-badge">${escapeHtml(headerLabel)}</span>
-          <span class="cs-threat-timer" data-role="threat-timer">⏱ ${escapeHtml(timeDisplay)}</span>
+          <span class="cs-threat-timer">${icon('clock')} <span data-role="threat-timer">${escapeHtml(timeDisplay)}</span></span>
         </div>
         <div class="cs-threat-mid">
           <div class="cs-threat-attacker">
@@ -1335,7 +1336,7 @@ export function renderThreatBanner(
           </button>
         </div>
       </div>
-    `;
+    `);
 
     container.querySelectorAll<HTMLButtonElement>('[data-defend]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1350,7 +1351,7 @@ export function renderThreatBanner(
 
   // Smooth incremental DOM updates while timer ticks
   const timerEl = container.querySelector<HTMLElement>('[data-role="threat-timer"]');
-  if (timerEl) timerEl.textContent = `⏱ ${timeDisplay}`;
+  if (timerEl && timerEl.textContent !== timeDisplay) timerEl.textContent = timeDisplay;
 
   const riskEl = container.querySelector<HTMLElement>('[data-role="threat-risk"]');
   if (riskEl) riskEl.textContent = riskDisplay;
@@ -1393,7 +1394,7 @@ export function renderJailOverlay(
   if (!container.dataset.jailActive || !container.querySelector('.cs-jail-overlay')) {
     container.dataset.jailActive = '1';
 
-    container.innerHTML = `
+    container.innerHTML = iconizeHtml(`
       <div class="cs-jail-overlay" role="dialog" aria-modal="true" aria-label="Prisão Federal">
         <div class="cs-jail-card">
           <span class="cs-jail-stamp">🚨 MANDADO CUMPRIDO • OPERAÇÃO BLACK HAT</span>
@@ -1410,11 +1411,11 @@ export function renderJailOverlay(
             ${lawyerLvl > 0 ? `<span>• ⚖️ Desconto Offshore Nv.${lawyerLvl}</span>` : ''}
           </div>
           <button type="button" class="cs-jail-bail-btn" data-action="pay-bail">
-            💸 Pagar Fiança &amp; Advogados Offshore (${escapeHtml(formatMoney(bailCost))})
+            ${icon('moneyOut')} <span data-role="bail-label">Pagar Fiança &amp; Advogados Offshore (${escapeHtml(formatMoney(bailCost))})</span>
           </button>
         </div>
       </div>
-    `;
+    `);
 
     container.querySelector<HTMLButtonElement>('[data-action="pay-bail"]')?.addEventListener('click', () => {
       const cb = jailCallbackMap.get(container);
@@ -1432,10 +1433,12 @@ export function renderJailOverlay(
   if (bailEl) bailEl.textContent = formatMoney(bailCost);
 
   const bailBtn = container.querySelector<HTMLButtonElement>('[data-action="pay-bail"]');
-  if (bailBtn) {
-    bailBtn.textContent = canAffordBail
-      ? `💸 Pagar Fiança & Advogados Offshore (${formatMoney(bailCost)})`
-      : `💸 Caixa insuficiente para Fiança (${formatMoney(bailCost)})`;
+  const bailLabel = container.querySelector<HTMLElement>('[data-role="bail-label"]');
+  if (bailBtn && bailLabel) {
+    const label = canAffordBail
+      ? `Pagar Fiança & Advogados Offshore (${formatMoney(bailCost)})`
+      : `Caixa insuficiente para Fiança (${formatMoney(bailCost)})`;
+    if (bailLabel.textContent !== label) bailLabel.textContent = label;
     bailBtn.style.opacity = canAffordBail ? '1' : '0.68';
   }
 }
@@ -2061,8 +2064,9 @@ export class CyberSecurityModal {
       </div>
     `;
 
-    if (patch && patchInPlace(this.overlay, html)) return;
-    this.overlay.innerHTML = html;
+    const finalHtml = iconizeHtml(html);
+    if (patch && patchInPlace(this.overlay, finalHtml)) return;
+    this.overlay.innerHTML = finalHtml;
     this.bindEvents();
   }
 
