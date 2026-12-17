@@ -74,6 +74,38 @@ descartada; `rentFailed` calculado e ignorado.
   externa |c| 53–63.6, skyline decorativo r 76–96. Reservas: Jato (norte, |x|<~15), Data Center
   (leste, |z|<~14), conectores Sul/Oeste. Distritos: NO Financeiro, NE Neon, SO Residencial, SE Comercial.
 - **Hubs:** cenário sempre FORA da área jogável e sem colisores. Chão distante com topo em y=-0.06.
+- **Design system v2 (identidade "hacker urbano + IA"):** `src/styles/theme.css` (importado em
+  `main.ts` logo após `main.css`). Tokens `--hx-*`: base escura translúcida, 1 acento de info
+  (`--hx-accent`/`--hx-accent-rgb`) + alerta magenta-vermelho (`--hx-alert`), `--hx-money` (verde-
+  ácido), `--hx-warn`. Fontes: `--hx-font-mono` (JetBrains Mono → SF Mono/Menlo) para dados,
+  `--hx-font-title` (Space Grotesk em CAIXA ALTA com tracking) para títulos. Formas: `.hx-panel`
+  (chanfro via clip-path + colchetes nos cantos + diagonais), `--hx-chamfer`/`-sm`/`-xs`.
+  **Atenção:** `--hx-chamfer*` é resolvido no `:root`; sobrescrever `--hx-cut` num elemento NÃO
+  muda o polígono — crie outro token. Animações: `.hx-glitch-in` (220 ms, steps), `.hx-kbd`
+  (keycap), scanlines + vinheta em `#game-canvas-container::after`.
+- **Eras da interface:** `Hud.update` grava `<html data-era="raw|product|singularity">`
+  (`computeEra` em `Hud.ts`): raw = início (verde terminal, scanline/glitch fortes); product =
+  1ª rodada VC ou Nv.14+ (ciano limpo); singularity = Singularidade iniciada ou Nv.40+ (violeta,
+  borda neural pulsando). Só visual; o celular usa a mesma era no papel de parede.
+- **Ícones:** `src/ui/icons.ts` — `icon(name, {label?})` (string SVG), `iconEl()` (DOM), grade
+  24×24, traço 1.6, pontas quadradas, `currentColor`, pontos cheios com `class="f"`. ~130 ícones,
+  um por conceito (cash, mrr, valuation, clout, guanxi, energy, stress, xp, bodyguard, hatWhite/
+  Grey/Black, home, hq, car, club, datacenter, jet, phone, globe, trophy, cyber, agi, singularity…).
+  `iconizeHtml(html)` é a **rede de segurança**: troca emoji legado por ícone no texto e remove de
+  atributos. Todos os modais passam o HTML final por ela; toasts/etiquetas/flutuantes usam
+  `stripEmoji`. `★ ☆ → •` NÃO são emoji (tipografia). Texto novo: use `icon()` direto, sem emoji.
+- **HUD v2:** `src/ui/Hud.ts` + `src/styles/hud.css` (prefixo `hx-`). Mesma API/contrato da v1
+  (DOM montado uma vez, `setText`/`setIcon` só escrevem se mudou). As classes antigas `.gta-*`,
+  `.stat-pill` etc. em `main.css` ficaram órfãs (limpeza pendente). Etiquetas 3D (`main.ts#
+  formatLabelHTML`) também estão em `hud.css` (`.wl*`): compactas, perfil escaneado do NPC perto.
+- **Celular [TAB]:** `src/ui/PhoneShell.ts` (moldura, status, tela inicial, notificação) +
+  `src/styles/phone.css`; integrado em `LocationModals` no modo `'phone'` (`phoneApp`,
+  `navigatePhone`, `renderPhoneApp`). Apps reaproveitam os renderers dos locais (HQ/Império/Casa/
+  Garagem/Club) e os mesmos handlers `data-*`. Atalhos: `data-action="open-travel|open-rank|
+  open-cyber"` (`onOpenCyber` é callback opcional). Teclado: listener em **captura** no window —
+  Esc volta/fecha, setas navegam, teclas de movimento não chegam ao World3D. Toasts disparados
+  de dentro do celular viram notificação no aparelho (`LocationModals.toast`). Classe de animação
+  sobrevive ao refresh por 450 ms (`setPhoneAnim`) para o patch não cortá-la.
 
 ---
 
@@ -94,6 +126,10 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `8ffaf81` | **mundo:** transição de viagem (cortina com nome do destino) + glide de câmera de chegada (`ARRIVAL_*` em World3D). |
 | 2026-12-17 | `990fab1` | **mundo:** 24 pedestres ambientes (Pedestrians.ts) nas calçadas centrais — 5 InstancedMesh, passada animada, desviam de jogador/carro. Draw calls cidade: +5 (+3 sombra). |
 | 2026-12-17 | `8270303` | **perf:** água com normais analíticas (fim do `computeVertexNormals()` por frame). |
+| 2026-12-17 | `fe07dc5` | **ui:** design system v2 (theme.css, eras raw/product/singularity), conjunto de ícones SVG (icons.ts), HUD reescrita sem emoji (hud.css), etiquetas 3D estilo perfil escaneado. |
+| 2026-12-17 | `8791d48` | **ui:** celular de verdade no [TAB] (PhoneShell.ts/phone.css): moldura, ilha, hora/sinal/bateria(=energia), widget, 8 apps + dock, Voltar, Esc/setas, sobe/desce, notificações no aparelho. |
+| 2026-12-17 | `6c6fef6` | **ui:** zero emoji na tela — toasts com ícone e visual v2; todos os modais via `iconizeHtml`; alerta de invasão/prisão e transição de hub sem emoji. |
+| 2026-12-17 | `3c5e43c` | **fix:** ★/☆ excluídas do regex de emoji. |
 
 > **Notas da sessão mundo/jogo (2026-12-17):**
 > - Fila: itens 3 (pedestres) e 6 (água) concluídos. Item 4 (cache de `polyMat`) **despriorizado**:
@@ -150,7 +186,41 @@ descartada; `rentFailed` calculado e ignorado.
 
 ---
 
+### Fila da sessão "Identidade visual e HUD" (ordem de prioridade)
+
+1. Reestilizar os modais (lm-/cs-/neg-/tr-/si-) com os tokens `--hx-*` (painel chanfrado, títulos
+   mono/condensados, botões `.hx-btn`-like). Hoje só os emojis viraram ícones; o visual dos modais
+   ainda é o "glass azul" antigo — o maior descompasso com a HUD nova.
+2. Trocar os emojis no código-fonte dos modais por `icon()` explícito (hoje é o `iconizeHtml` que
+   converte em runtime; funciona, mas a escolha do ícone é genérica por emoji).
+3. Minimapa (Minimap.ts, canvas): cores/estilo do desenho no tema da era.
+4. Tela de carregamento (index.html) e cortina de viagem no visual v2 (terminal/boot de SO).
+5. Limpar CSS órfão da HUD v1 em `main.css` (`.gta-*`, `.stat-pill`, `.speedo-*`, `.label-*`).
+6. Fim de jogo: texto que "se escreve" (classe `.hx-caret` pronta) em títulos da Singularidade.
+
 ## Checklist de teste manual no navegador
+
+### UI v2 (sessão Identidade visual)
+- [ ] HUD: painéis chanfrados com colchetes nos cantos; caixa verde-ácido grande à direita;
+      MRR/s embaixo; 4 métricas com ícone (VAL/CLOUT/GUANXI/ESCOLTA); energia/estresse finos.
+- [ ] Nenhum emoji em lugar nenhum: HUD, celular, modais (Casa, HQ, Garagem, Club, Data Center,
+      Cyber, Negociação, Mapa/Rank, Starter), toasts, alerta de invasão, prisão, etiquetas 3D.
+- [ ] Eras: começo verde terminal; após 1ª rodada VC/Nv.14 vira ciano; com Singularidade (botão
+      AGI em dev) vira violeta e as bordas da tela "respiram".
+- [ ] 1366×768: botões de ação só com ícone + tecla (rótulo no tooltip); nada se sobrepõe; o
+      prompt central não encosta no dock nem no minimapa; dicas somem abaixo de 720px de altura.
+- [ ] Etiquetas 3D: compactas de longe; perto de NPC de negócio aparece o "PERFIL" com empresa,
+      dificuldade (★) e [E] NEGOCIAR; estrelas aparecem (não somem).
+- [ ] Celular [TAB]: sobe com leve rotação; hora real, sinal, Wi-Fi, bateria = energia (vermelha
+      < 25%). Widget com caixa/MRR/valuation. 8 apps + dock (Time, Mapa, Rank, Cyber).
+- [ ] Celular: abrir cada app, comprar algo (contratar, carro, casa) — a notificação cai do topo
+      da tela do aparelho (não no topo da página); "Início"/Esc volta; Esc na tela inicial fecha;
+      TAB fecha; clique fora fecha; desce com animação.
+- [ ] Celular: setas movem o foco pelos apps; Enter abre; WASD NÃO move o personagem com o
+      celular aberto; ao fechar, andar funciona de imediato.
+- [ ] Celular: Mapa/Rank/Cyber no dock abrem os painéis certos; badge vermelho no Rank com pontos.
+- [ ] Abrir/fechar o celular 10× seguidas: sem notificação "presa", sem fantasma do aparelho.
+- [ ] Toasts: ícone à esquerda colorido pelo tom; entram com glitch curto; saem com fade.
 
 - [ ] Cidade: céu sem "emenda" com a névoa no horizonte; vidro das torres reflete o céu.
 - [ ] Sombras nítidas perto do jogador; andar/dirigir não faz a borda da sombra tremer.
