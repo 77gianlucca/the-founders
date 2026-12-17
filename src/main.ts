@@ -23,6 +23,7 @@ import {
   triggerPrestigeCycle,
 } from './game/state';
 import { setExploring } from './game/systems/Pacing';
+import { noteOnboardingEvent } from './game/systems/Onboarding';
 import { tickQuests } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
 import { MacroEvent, postDealToFeed } from './game/api';
@@ -183,6 +184,7 @@ class TheFoundersApp {
     this.uiRoot.prepend(hudRoot);
     this.hud = new Hud(hudRoot, {
       onPhone: () => this.openLandmark('phone'),
+      onUnlock: (label) => this.pushToast('Desbloqueado', label, 'unlock', 'success'),
       onCyber: (highExposure) => this.openCyberModal(highExposure ? 'security' : 'alignment'),
       onMap: () => this.openTravelModal('travel'),
       onRank: (hasSkillPoints) => this.openTravelModal(hasSkillPoints ? 'skills' : 'rank'),
@@ -411,6 +413,7 @@ class TheFoundersApp {
 
   private openLandmark(id: LandmarkId | 'phone'): void {
     if (this.anyModalOpen() || this.state.jailSeconds > 0) return;
+    if (id === 'phone') noteOnboardingEvent('phone');
     if (id === 'airport') {
       this.openTravelModal('travel');
       return;

@@ -1196,3 +1196,72 @@
 @media (prefers-reduced-motion: reduce) {
   .hx-obj-new { animation: none; }
 }
+
+/* ---------- Coach do onboarding (systems/Onboarding.ts) ---------- */
+.hx-coach {
+  position: fixed;
+  left: 50%;
+  bottom: 118px;
+  transform: translateX(-50%);
+  z-index: var(--z-hud, 40);
+  width: min(460px, calc(100vw - 32px));
+  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  pointer-events: auto;
+  color: var(--hx-text);
+  border-left: 2px solid var(--hx-accent);
+}
+.hx-coach-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 10px/1 var(--hx-font-mono);
+  letter-spacing: 0.08em;
+}
+.hx-coach-tag {
+  color: var(--hx-bg, #05070a);
+  background: var(--hx-accent);
+  padding: 2px 5px;
+}
+.hx-coach-step {
+  flex: 1;
+  color: var(--hx-text-dim);
+}
+.hx-coach-skip {
+  all: unset;
+  cursor: pointer;
+  font: 600 10px/1 var(--hx-font-mono);
+  color: var(--hx-text-dim);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.hx-coach-skip:hover,
+.hx-coach-skip:focus-visible {
+  color: var(--hx-text);
+}
+.hx-coach-text {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.hx-coach-text .hx-kbd {
+  margin: 0 2px;
+  vertical-align: 1px;
+}
+/* Botão que acabou de aparecer na HUD */
+.hx-btn.hx-unlocked {
+  animation: hxUnlockPulse 1.2s ease-out 4;
+  box-shadow: 0 0 0 1px var(--hx-accent), 0 0 14px rgba(var(--hx-accent-rgb), 0.55);
+}
+@keyframes hxUnlockPulse {
+  0% { box-shadow: 0 0 0 1px var(--hx-accent), 0 0 0 rgba(var(--hx-accent-rgb), 0.9); }
+  100% { box-shadow: 0 0 0 1px var(--hx-accent), 0 0 22px rgba(var(--hx-accent-rgb), 0); }
+}
+@media (max-height: 560px) {
+  .hx-coach { bottom: 84px; padding: 7px 10px 8px; }
+  .hx-coach-text { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-btn.hx-unlocked { animation: none; }
+}

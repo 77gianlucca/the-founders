@@ -172,7 +172,11 @@ export function activeMain(s: GameState): QuestDef | null {
 
 export function activeSide(s: GameState): SideQuestDef[] {
   const done = new Set(s.quests?.done ?? []);
-  return SIDE_QUESTS.filter((q) => !done.has(q.id) && q.available(s)).slice(0, MAX_ACTIVE_SIDE);
+  const open = (list: SideQuestDef[]) => list.filter((q) => !done.has(q.id) && q.available(s));
+  // Até 2 NPCs (motivo para viajar) e o resto metas de economia.
+  const npc = open(NPC_SIDE).slice(0, 2);
+  const econ = open(ECON_SIDE).slice(0, MAX_ACTIVE_SIDE - npc.length);
+  return [...npc, ...econ];
 }
 
 export function isComplete(q: QuestDef, s: GameState): boolean {

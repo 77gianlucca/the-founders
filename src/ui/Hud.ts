@@ -6,6 +6,7 @@ import { WorldTelemetry } from '../world/World3D';
 import { icon, IconName, stripEmoji } from './icons';
 import { flowTier } from '../game/systems/Flow';
 import { activeMain, activeSide, describeReward } from '../game/systems/Quests';
+import { currentCoach, noteOnboardingEvent, skipCoach, uiUnlocks, UNLOCK_LABELS, type UiUnlocks } from '../game/systems/Onboarding';
 
 
 /**
@@ -36,6 +37,8 @@ export interface HudCallbacks {
   onToggleCar: () => void;
   onClaude: () => void;
   onInteract: () => void;
+  /** Algo da HUD apareceu pela primeira vez nesta sessão (onboarding progressivo). */
+  onUnlock?: (label: string) => void;
 }
 
 export interface HudEconomy {
@@ -162,6 +165,20 @@ export class Hud {
   private objReward = el('div', 'hx-obj-reward');
   private objSide = el('div', 'hx-obj-side');
   private objKey = '';
+
+  // Onboarding: coach + HUD progressiva (systems/Onboarding.ts)
+  private coach = el('div', 'hx-coach hx-panel');
+  private coachStep = el('span', 'hx-coach-step');
+  private coachText = el('div', 'hx-coach-text');
+  private coachSkip = el('button', 'hx-coach-skip', 'Pular tutorial');
+  private coachKey = '';
+  private mapBtn: HTMLButtonElement | null = null;
+  private rankBtn: HTMLButtonElement | null = null;
+  private extraMetricEls: HTMLElement[] = [];
+  private unlocks: UiUnlocks | null = null;
+  private moveOrigin: { x: number; z: number } | null = null;
+  private moveOriginAt = 0;
+  private lastState: GameState | null = null;
   private singularityBox = el('div', 'hx-sing');
   private singularityValue = el('span', 'hx-sing-val');
   private singularityFill = el('div', 'hx-sing-fill');
@@ -223,7 +240,7 @@ export class Hud {
   ) {
     this.cyberBtn = hudButton('cyber', 'Cyber', 'C', 'Cyber & Escolta: alinhamento (Hat), guarda-costas e invasões [C]');
     this.cyberIcon = this.cyberBtn.querySelector('.hx-ic') as HTMLSpanElement;
-    this.root.append(this.buildTopLeft(), this.buildTopRight(), this.buildDock(), this.buildPrompt());
+    this.root.append(this.buildTopLeft(), this.buildTopRight(), this.buildDock(), this.buildPrompt(), this.buildCoach());
   }
 
   private buildTopLeft(): HTMLElement {
@@ -325,8 +342,10 @@ export class Hud {
     grid.append(
       metric('valuation', 'VAL', this.valuation, 'Valuation: quanto sua startup vale no mercado', 'm-val'),
       metric('clout', 'CLOUT', this.clout, 'Clout: fama e influência no ecossistema', 'm-clout'),
-      metric('guanxi', 'GUANXI', this.guanxi, 'Guanxi: rede de relacionamentos e favores', 'm-guanxi'),
-      metric('bodyguard', 'ESCOLTA', this.escort, 'Guarda-costas 3D contratados', 'm-escort')
+      ...(this.extraMetricEls = [
+        metric('guanxi', 'GUANXI', this.guanxi, 'Guanxi: rede de relacionamentos e favores', 'm-guanxi'),
+        metric('bodyguard', 'ESCOLTA', this.escort, 'Guarda-costas 3D contratados', 'm-escort'),
+      ])
     );
 
     const vital = (name: IconName, label: string, fill: HTMLElement, value: HTMLElement, tip: string) => {
@@ -343,8 +362,8 @@ export class Hud {
     };
     const vitals = el('div', 'hx-vitals');
     vitals.append(
-      vital('energy', 'Energia', this.energyFill, this.energyText, 'Energia: gasta ao codar. Descanse na sua Casa.'),
-      vital('stress', 'Estresse', this.stressFill, this.stressText, 'Estresse: alto demais leva ao burnout. Alivie na Balada Club Zero.')
+      vital('energy', 'Energia', this.energyFill, this.energyText, 'Energia: gasta ao codar. Descanse na Casa ou tome um café (celular → Casa).'),
+      vital('stress', 'Estresse', this.stressFill, this.stressText, 'Estresse: alto demais leva ao burnout. Pare de codar um pouco, ande, dirija ou viaje para aliviar.')
     );
 
     panel.append(cashRow, mrrRow, grid, vitals);
@@ -355,10 +374,12 @@ export class Hud {
     this.cyberBtn.addEventListener('click', () => this.cb.onCyber(this.lastExposureHigh));
     const map = hudButton('globe', 'Mapa', 'M', 'Mapa mundial e viagens [M]');
     map.addEventListener('click', () => this.cb.onMap());
+    this.mapBtn = map;
     const rank = hudButton('trophy', 'Rank', 'R', 'Ranking global e skills [R]');
     this.rankBadge.hidden = true;
     rank.append(this.rankBadge);
     rank.addEventListener('click', () => this.cb.onRank(this.lastSkillPoints > 0));
+    this.rankBtn = rank;
     actions.append(phone, this.cyberBtn, map, rank);
 
     // Atalhos de teste: só existem no build de desenvolvimento.
@@ -403,6 +424,81 @@ export class Hud {
 
     wrap.append(this.speedoCard, this.carBtn, this.claudeBtn);
     return wrap;
+  }
+
+  private buildCoach(): HTMLElement {
+    const head = el('div', 'hx-coach-head');
+    head.append(el('span', 'hx-coach-tag', 'TUTORIAL'), this.coachStep, this.coachSkip);
+    this.coachSkip.type = 'button';
+    this.coachSkip.addEventListener('click', () => {
+      if (this.lastState) skipCoach(this.lastState);
+      this.coach.hidden = true;
+    });
+    this.coach.append(head, this.coachText);
+    this.coach.hidden = true;
+    this.coach.setAttribute('role', 'status');
+    this.coach.setAttribute('aria-live', 'polite');
+    return this.coach;
+  }
+
+  /** Texto do coach com [TECLA] vira keycap (DOM, sem innerHTML de texto). */
+  private setCoachText(text: string): void {
+    this.coachText.replaceChildren();
+    const parts = text.split(/(\[[^\]]+\])/);
+    for (const part of parts) {
+      if (!part) continue;
+      const m = /^\[([^\]]+)\]$/.exec(part);
+      this.coachText.append(m ? kbd(m[1]) : document.createTextNode(part));
+    }
+  }
+
+  private updateCoach(state: GameState, t: WorldTelemetry): void {
+    this.lastState = state;
+    const c = currentCoach(state, performance.now() / 1000);
+    // Movimento só conta depois que a dica de andar já está na tela há 1 s (o spawn teleporta).
+    if (c?.id === 'walk') {
+      const now = performance.now();
+      if (!this.moveOrigin || now - this.moveOriginAt < 1000) {
+        if (!this.moveOrigin) this.moveOriginAt = now;
+        this.moveOrigin = { x: t.playerX, z: t.playerZ };
+      } else if (Math.hypot(t.playerX - this.moveOrigin.x, t.playerZ - this.moveOrigin.z) > 2.5) {
+        noteOnboardingEvent('moved');
+      }
+    }
+    if (!c) {
+      this.coach.hidden = true;
+      this.coachKey = '';
+      return;
+    }
+    this.coach.hidden = false;
+    if (c.id !== this.coachKey) {
+      this.coachKey = c.id;
+      this.setCoachText(c.text);
+      setText(this.coachStep, c.total ? `${c.index}/${c.total}` : 'DICA');
+      this.coachSkip.hidden = c.total === 0;
+      this.coach.classList.remove('hx-obj-new');
+      void this.coach.offsetWidth;
+      this.coach.classList.add('hx-obj-new');
+    }
+  }
+
+  private applyUnlocks(state: GameState): void {
+    const u = uiUnlocks(state);
+    if (this.mapBtn) this.mapBtn.hidden = !u.map;
+    if (this.rankBtn) this.rankBtn.hidden = !u.rank;
+    this.cyberBtn.hidden = !u.cyber;
+    for (const m of this.extraMetricEls) m.hidden = !u.extraMetrics;
+    if (this.unlocks) {
+      for (const k of Object.keys(u) as Array<keyof UiUnlocks>) {
+        if (u[k] && !this.unlocks[k]) {
+          this.cb.onUnlock?.(UNLOCK_LABELS[k]);
+          const target = k === 'map' ? this.mapBtn : k === 'rank' ? this.rankBtn : k === 'cyber' ? this.cyberBtn : null;
+          target?.classList.add('hx-unlocked');
+          window.setTimeout(() => target?.classList.remove('hx-unlocked'), 6000);
+        }
+      }
+    }
+    this.unlocks = u;
   }
 
   private buildPrompt(): HTMLElement {
@@ -480,6 +576,7 @@ export class Hud {
     }
 
     this.updateObjective(state, eco);
+    this.applyUnlocks(state);
 
     // --- Identidade ---
     setText(this.levelNum, String(state.level));
@@ -560,6 +657,7 @@ export class Hud {
 
   /** Parte barata e sensível à posição (velocímetro, botão do carro, prompt). Chamada todo frame. */
   updateDynamic(state: GameState, t: WorldTelemetry): void {
+    this.updateCoach(state, t);
     const carDef = CARS.find((c) => c.id === state.equippedCar);
 
     // Velocímetro / dock
