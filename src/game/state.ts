@@ -14,6 +14,15 @@ import {
   ZONES,
 } from './data';
 import { DEAL_NPCS } from './puzzles';
+import {
+  createLegacyState,
+  legacyHireCostMult,
+  legacyMaxEnergyBonus,
+  legacyMrrMult,
+  legacyPointsForExit,
+  legacyStartingCash,
+  sanitizeLegacyState,
+} from './systems/Legacy';
 import { managementOverheadFraction } from './systems/Payroll';
 import { applyMonthlyRent, clearRentAlertIfSafe } from './systems/Rent';
 import {
@@ -123,6 +132,7 @@ export function createInitialState(): GameState {
     rentStrikes: 0,
     trust: createTrustLedger(),
     growth: createGrowthState(),
+    legacy: createLegacyState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -226,6 +236,7 @@ export function loadState(): GameState {
       activeContracts: Array.isArray(parsed.activeContracts) ? [...parsed.activeContracts] : [],
       trust: sanitizeTrustLedger(parsed.trust),
       growth: sanitizeGrowthState(parsed.growth),
+      legacy: sanitizeLegacyState(parsed.legacy, Number(parsed.prestigeCount) || 0),
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
         ? clampNum(Math.floor(Number(parsed.rentStrikes)), 0, 2)
         : 0,
@@ -263,8 +274,10 @@ export function startGameWithStarter(
   const fresh = createInitialState();
   const preservedPrestige = state.prestigeCount;
   const preservedSound = state.soundEnabled;
+  const preservedLegacy = state.legacy;
 
   Object.assign(state, fresh);
+  state.legacy = preservedLegacy ?? fresh.legacy;
 
   state.started = true;
   state.founderName = founderName.trim() || 'Founder';
@@ -308,7 +321,7 @@ export function getRoleCost(state: GameState, roleId: string): number {
   const role = TEAM_ROLES.find((r) => r.id === roleId);
   if (!role) return 0;
   const count = state.team[roleId] || 0;
-  return Math.floor(role.baseCost * Math.pow(role.costMult, count));
+  return Math.floor(role.baseCost * Math.pow(role.costMult, count) * legacyHireCostMult(state));
 }
 
 export function getProductCost(state: GameState, productId: string): number {
@@ -416,7 +429,7 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   const office = OFFICE_TIERS[state.officeTier] || OFFICE_TIERS[0];
   const prestigeMult = getPrestigeMult(state);
 
-  const effectiveMaxEnergy = 100 + home.maxEnergyBonus;
+  const effectiveMaxEnergy = 100 + home.maxEnergyBonus + legacyMaxEnergyBonus(state);
   state.maxEnergy = effectiveMaxEnergy;
   if (state.energy > effectiveMaxEnergy) {
     state.energy = effectiveMaxEnergy;
@@ -481,6 +494,7 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   const macroMrrMult = getMacroMultipliers().mrrMult;
   const globalMult =
     macroMrrMult *
+    legacyMrrMult(state) *
     office.mrrMult *
     state.permanentMrrMult *
     distributionMult *
@@ -2004,6 +2018,12 @@ export function triggerPrestigeCycle(state: GameState): GameState {
   }
 
   const nextPrestige = state.prestigeCount + 1;
+  // Serial Founder: LP do exit + legado e reputação (Trust Ledger) atravessam o ciclo.
+  const earnedLp = legacyPointsForExit(state);
+  const preservedLegacy = state.legacy;
+  const preservedTrust = state.trust;
+  preservedLegacy.points += earnedLp;
+  preservedLegacy.earnedTotal += earnedLp;
   const preservedFounder = state.founderName;
   const preservedStartup = state.startupName;
   const preservedStarter = state.starterId;
@@ -2019,6 +2039,9 @@ export function triggerPrestigeCycle(state: GameState): GameState {
   state.soundEnabled = preservedSound;
   state.tutorialDismissed = true;
   state.prestigeCount = nextPrestige;
+  state.legacy = preservedLegacy;
+  state.trust = preservedTrust;
+  state.cash += legacyStartingCash(state);
   state.guanxi = Math.min(85, 45 + nextPrestige * 10);
   state.clout = nextPrestige * 30;
   threatCooldown = 25;

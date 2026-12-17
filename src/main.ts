@@ -24,6 +24,7 @@ import {
 } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
 import { MacroEvent, postDealToFeed } from './game/api';
+import { buyPerk, LEGACY_PERKS } from './game/systems/Legacy';
 import { EVICTION_STRIKES } from './game/systems/Rent';
 import { WorldSync } from './game/systems/WorldSync';
 import {
@@ -475,6 +476,18 @@ class TheFoundersApp {
         this.world.syncZone(this.state, false);
         this.pushToast('Temporada de Inverno!', 'Courchevel e Moscou estão em alta temporada (+80% deals)!', 'snow', 'winter');
         this.renderHUD();
+      },
+      onBuyPerk: (id) => {
+        const res = buyPerk(this.state, id);
+        if (res.ok) {
+          computeEconomy(this.state);
+          saveState(this.state);
+          const def = LEGACY_PERKS.find((p) => p.id === id);
+          this.pushToast(`Legado: ${def?.name ?? 'Perk'} Nv.${res.level}`, def?.effect ?? '', 'crown', 'success');
+          this.renderHUD();
+        } else {
+          this.pushToast('Legado', res.reason ?? 'Não foi possível comprar.', 'crown', 'warn');
+        }
       },
       onInvestSkill: (stat: StatKey) => {
         if (investSkillPoint(this.state, stat)) {

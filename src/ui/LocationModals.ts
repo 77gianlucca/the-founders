@@ -3,6 +3,7 @@ import { icon, IconName, iconizeHtml } from './icons';
 import type { ToastOpts } from './Toasts';
 import { managementOverheadFraction, pipelineStatus } from '../game/systems/Payroll';
 import { valuationMultiple } from '../game/systems/Valuation';
+import { legacyPointsForExit } from '../game/systems/Legacy';
 import {
   effectiveEquityCost,
   getNextOpponent,
@@ -1857,6 +1858,10 @@ export class LocationModals {
           <div class="lm-victory-stat">
             <div class="lm-victory-stat-label">Próximo Prestige</div>
             <div class="lm-victory-stat-val" style="color:#f472b6;">${nextPrestigeMult}x Global</div>
+          </div>
+          <div class="lm-victory-stat" title="Legacy Points = ((Valuation × Equity) / 10^7)^0.65 × (1 + 0.2 · ciclo). Gaste em perks permanentes na aba Skills.">
+            <div class="lm-victory-stat-label">Legacy Points no Exit</div>
+            <div class="lm-victory-stat-val" style="color:var(--hx-accent);">+${legacyPointsForExit(state).toLocaleString('pt-BR')} LP</div>
           </div>
         </div>
 

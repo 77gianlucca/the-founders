@@ -4,6 +4,7 @@ import { canTravelTo, formatMoney } from '../game/state';
 import { GameState, StatKey, ZoneDef, ZoneId } from '../game/types';
 import { icon, iconizeHtml, stripEmoji } from './icons';
 import type { NetworkSnapshot } from '../game/systems/WorldSync';
+import { LEGACY_PERKS, LegacyPerkId, perkCost, perkLevel } from '../game/systems/Legacy';
 
 export type TravelRankTab = 'travel' | 'rank' | 'skills';
 
@@ -14,6 +15,8 @@ export interface TravelAndRankCallbacks {
   onSandboxBoost: () => void;
   onSingularityDemo?: () => void;
   onClose: () => void;
+  /** Compra de perk permanente com Legacy Points (Serial Founder). */
+  onBuyPerk?: (id: LegacyPerkId) => void;
   /** Snapshot da rede (ranking global de jogadores reais + feed). Ausente/offline = só rivais locais. */
   getNetwork?: () => NetworkSnapshot;
 }
@@ -845,6 +848,41 @@ export class TravelAndRankModal {
     `;
   }
 
+  /** Legado do Serial Founder: Legacy Points e perks permanentes (systems/Legacy.ts). */
+  private renderLegacy(state: GameState): string {
+    const lp = state.legacy.points;
+    if (state.legacy.earnedTotal <= 0 && state.prestigeCount <= 0) {
+      return `<div class="tr-net-feed offline">${icon('crown')} <strong>Legado do Serial Founder</strong> — alcance a Singularidade e faça seu Exit (Prestige) para ganhar <strong>Legacy Points</strong> e comprar perks permanentes.</div>`;
+    }
+    const cards = LEGACY_PERKS.map((p) => {
+      const lvl = perkLevel(state, p.id);
+      const maxed = lvl >= p.maxLevel;
+      const cost = perkCost(p, lvl);
+      const can = !maxed && lp >= cost;
+      return `
+        <div class="tr-skill-card">
+          <div>
+            <div class="tr-skill-top">
+              <span class="tr-skill-name">${icon(p.icon)} ${escapeHtml(p.name)}</span>
+              <span class="tr-skill-lvl">${lvl}/${p.maxLevel}</span>
+            </div>
+            <p class="tr-zone-desc" style="margin-top:8px;">${escapeHtml(p.effect)}</p>
+          </div>
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="button" class="tr-btn success" data-buy-perk="${p.id}" ${can ? '' : 'disabled'}>
+              ${maxed ? 'Máximo' : `${cost.toLocaleString('pt-BR')} LP`}
+            </button>
+          </div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="tr-contracts-section">
+        <h3>${icon('crown')} Legado do Serial Founder — <span style="color:var(--hx-accent);">${lp.toLocaleString('pt-BR')} LP</span> disponíveis</h3>
+        <p class="tr-zone-desc">Perks permanentes: valem em todos os ciclos de Prestige. Total já ganho: ${state.legacy.earnedTotal.toLocaleString('pt-BR')} LP.</p>
+        <div class="tr-skills-grid">${cards}</div>
+      </div>`;
+  }
+
   /** Feed da rede (deals fechados por outros founders). Offline: aviso discreto. */
   private renderNetworkFeed(network: NetworkSnapshot | null): string {
     if (!network || !network.online) {
@@ -946,6 +984,8 @@ export class TravelAndRankModal {
 
       <div class="tr-skills-grid">${skillsHtml}</div>
 
+      ${this.renderLegacy(state)}
+
       <div class="tr-contracts-section">
         <h3>${icon('contract')} Contratos Globais Assinados (${state.activeContracts.length})</h3>
         ${contractsHtml}
@@ -1039,6 +1079,16 @@ export class TravelAndRankModal {
         this.render();
       });
     }
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-buy-perk]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.buyPerk as LegacyPerkId | undefined;
+        if (id && this.callbacks?.onBuyPerk) {
+          this.callbacks.onBuyPerk(id);
+          this.render();
+        }
+      });
+    });
 
     this.overlay.querySelectorAll<HTMLButtonElement>('[data-invest-stat]').forEach((btn) => {
       btn.addEventListener('click', () => {
