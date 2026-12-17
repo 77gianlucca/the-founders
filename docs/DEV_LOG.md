@@ -175,6 +175,9 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `c20f89f` | **negociação:** `systems/DealClose.ts` — rodada de Fechamento: Proposta segura (0.85x, +3 reputação), Preço de tabela (1.0x, contraproposta 0.92x) e Âncora alta (1.45x, contraproposta 0.8x, -3 reputação na recusa); chance de aceite visível (confiança, paciência, dificuldade). Sair no fechamento assina a segura. Atalhos 1/2/3 e Enter. Último emoji (⏳) trocado por ícone. |
 | 2026-12-17 | `5c2e2fa` | **fix:** E/F só em main.ts e sem auto-repeat (antes World3D e main.ts ouviam; segurar F alternava o carro ~5x/s). |
 | 2026-12-17 | `520082d` | **build:** `vite.config.ts` com Three.js em chunk próprio (520 kB) + jogo (568 kB); `chunkSizeWarningLimit` 650. Próximo passo se crescer: lazy-load dos modais. |
+| 2026-12-17 | `4736f5d` | **conteúdo:** 2º NPC de Florianópolis — Helena Zanatta (Fundo Maré Azul, clima/oceano): MRV auditável, dados da cooperativa com veto e participação, capital por marcos. |
+| 2026-12-17 | `580a7c2` | **mmo:** lançamento de Foundation Model publicado no Feed da Rede. |
+| 2026-12-17 | `1f0f1ed` | **fix (revisão):** a reputação da âncora só conta no 1º fechamento com cada NPC (repetir deal com "Proposta segura" levava o Trust a 100 e sobrevivia ao Prestige). |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -220,7 +223,8 @@ descartada; `rentFailed` calculado e ignorado.
 
 ## Fila de próximas tarefas (ordem de prioridade)
 
-> Fase 1 concluída. Fase 2 em andamento (feitos: MMO/WorldSync, aluguel, Singularidade absorve
+> **Fase 2 concluída (2026-12-17).** Itens abaixo são melhorias seguintes, não pendências do plano.
+> Fase 1 concluída. Fase 2 (feitos: MMO/WorldSync, aluguel, Singularidade absorve
 > rivais, Trust Ledger/Tit-for-Tat, burn + funil SDR/Closer).
 
 1. ~~Valuation~~ e ~~Legacy Points~~ (feitos).
