@@ -16,6 +16,9 @@ export interface MinimapNPC {
   color: string;
 }
 
+/** Corte dos cantos do radar (px), igual ao --hx-cut dos painéis. */
+const CHAMFER = 10;
+
 const LANDMARK_DEFAULT_COLORS: Record<LandmarkId, string> = {
   home: '#22d3ee',
   hq: '#6366f1',
@@ -134,7 +137,7 @@ export class Minimap {
     const pad = 12;
     const mapHalf = Math.min(cx, cy) - pad;
     const now = performance.now() * 0.001;
-    const palette = ZONE_PALETTES[zone] ?? ZONE_PALETTES.city;
+    const palette = zone === 'city' ? this.cityPalette() : (ZONE_PALETTES[zone] ?? ZONE_PALETTES.city);
 
     // Ensure ring road (±28) and outer city landmarks (airport z=-34, datacenter x=32) fit cleanly
     const baseRadius = telemetry.worldRadius > 0 ? telemetry.worldRadius : zone === 'city' ? 42 : 22;
@@ -148,8 +151,8 @@ export class Minimap {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // 1. Clip to crisp GTA rounded-square radar viewport
-    this.roundedRectPath(ctx, 0.5, 0.5, w - 1, h - 1, cornerRadius);
+    // 1. Recorte chanfrado (mesma linguagem dos painéis do HUD v2)
+    this.chamferPath(ctx, 0.5, 0.5, w - 1, h - 1, CHAMFER);
     ctx.clip();
 
     // 2. Dark radar backdrop gradient
@@ -584,10 +587,21 @@ export class Minimap {
   ): void {
     ctx.save();
 
-    // Crisp inner bezel outline
-    this.roundedRectPath(ctx, 1, 1, w - 2, h - 2, cornerRadius - 0.5);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+    // Moldura chanfrada + colchetes nos cantos retos (cor do acento da zona/era)
+    void cornerRadius;
+    this.chamferPath(ctx, 1, 1, w - 2, h - 2, CHAMFER - 0.5);
+    ctx.strokeStyle = 'rgba(160, 255, 230, 0.16)';
     ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(w - 14, 1.5);
+    ctx.lineTo(w - 1.5, 1.5);
+    ctx.lineTo(w - 1.5, 14);
+    ctx.moveTo(1.5, h - 14);
+    ctx.lineTo(1.5, h - 1.5);
+    ctx.lineTo(14, h - 1.5);
     ctx.stroke();
 
     // Top-center North pill badge
@@ -605,6 +619,39 @@ export class Minimap {
     ctx.fillText('N', cx, 9);
 
     ctx.restore();
+  }
+
+  private chamferPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, c: number): void {
+    ctx.beginPath();
+    ctx.moveTo(x + c, y);
+    ctx.lineTo(x + w, y);
+    ctx.lineTo(x + w, y + h - c);
+    ctx.lineTo(x + w - c, y + h);
+    ctx.lineTo(x, y + h);
+    ctx.lineTo(x, y + c);
+    ctx.closePath();
+  }
+
+  /**
+   * Paleta da cidade segue a era da interface (html[data-era], ver Hud.computeEra):
+   * verde terminal → ciano → violeta. Cacheada por era (getComputedStyle por frame seria caro).
+   */
+  private cityEra: string | undefined = undefined;
+  private cityPal = ZONE_PALETTES.city;
+  private cityPalette(): (typeof ZONE_PALETTES)['city'] {
+    const era = document.documentElement.dataset.era;
+    if (era === this.cityEra) return this.cityPal;
+    this.cityEra = era;
+    const rgb = era === 'raw' ? '61, 252, 138' : era === 'singularity' ? '209, 139, 255' : '56, 232, 240';
+    const hex = era === 'raw' ? '#3dfc8a' : era === 'singularity' ? '#d18bff' : '#38e8f0';
+    this.cityPal = {
+      bgInner: era === 'singularity' ? '#150b22' : era === 'raw' ? '#07140d' : '#0a1620',
+      bgOuter: era === 'singularity' ? '#07030c' : era === 'raw' ? '#020604' : '#04080d',
+      ringStroke: `rgba(${rgb}, 0.14)`,
+      scanColor: `rgba(${rgb}, 0.07)`,
+      accent: hex,
+    };
+    return this.cityPal;
   }
 
   private roundedRectPath(
