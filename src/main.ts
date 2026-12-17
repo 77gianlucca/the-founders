@@ -803,6 +803,10 @@ class TheFoundersApp {
           'cpu',
           'singularity'
         );
+        void postDealToFeed(
+          `${this.state.startupName} lançou o modelo próprio ${name} (bench ${def?.bench ?? '?'}/100).`,
+          this.state.currentZone
+        );
         saveState(this.state);
       }
       if (events.threatSpawned) {
