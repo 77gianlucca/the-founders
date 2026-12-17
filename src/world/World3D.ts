@@ -38,6 +38,17 @@ import {
   WaterPalette,
 } from './ProceduralTextures';
 import { ENV_INTENSITY, HUB_ATMOSPHERE, windowGlowForNight } from './Atmosphere';
+import {
+  buildCityDistricts,
+  buildInstancedCityTrees,
+  buildInstancedRoadMarks,
+  buildInstancedStreetLamps,
+  buildMergedSkyline,
+  CITY_OUTER_RING,
+  CITY_PLAYER_BOUNDS,
+  CITY_WORLD_RADIUS,
+  ColliderBox,
+} from './CityDistricts';
 
 interface CharacterRig {
   group: THREE.Group;
@@ -107,13 +118,6 @@ interface LandmarkBeacon {
   innerRing: THREE.Mesh;
   beam: THREE.Mesh;
   hitTarget: THREE.Object3D;
-}
-
-interface ColliderBox {
-  minX: number;
-  maxX: number;
-  minZ: number;
-  maxZ: number;
 }
 
 interface AnimatedWaterSurface {
@@ -297,6 +301,8 @@ export class World3D {
   private rivals: RivalEntity[] = [];
   private beacons: LandmarkBeacon[] = [];
   private colliders: ColliderBox[] = [];
+  /** Colisores dos prédios/carros procedurais dos distritos (somados em updateStaticColliders). */
+  private districtColliders: ColliderBox[] = [];
   private trafficCars: TrafficCar[] = [];
   private dealershipTurntables: THREE.Object3D[] = [];
   private clubSpotlights: THREE.Object3D[] = [];
@@ -690,6 +696,9 @@ export class World3D {
       const child = g.children[0];
       g.remove(child);
       child.traverse((obj) => {
+        // InstancedMesh guarda instanceMatrix/instanceColor como atributos próprios na GPU:
+        // só são liberados via dispose() do mesh (senão vazam a cada troca de hub).
+        if (obj instanceof THREE.InstancedMesh) obj.dispose();
         if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
           obj.geometry.dispose();
           if (Array.isArray(obj.material)) {
@@ -1841,6 +1850,7 @@ export class World3D {
       this.rivals = [];
       this.beacons = [];
       this.colliders = [];
+      this.districtColliders = [];
       this.trafficCars = [];
       this.dealershipTurntables = [];
       this.clubSpotlights = [];
@@ -2333,15 +2343,16 @@ export class World3D {
   // ==================== 1. FOUNDERS CITY (UPGRADED GTA HUB) ====================
 
   private buildFoundersCity(state: GameState): void {
-    this.playerBounds = 40;
-    this.worldRadius = 42;
+    // Cidade expandida: anel externo em ±48 e distritos até ±64 (ver CityDistricts.ts)
+    this.playerBounds = CITY_PLAYER_BOUNDS;
+    this.worldRadius = CITY_WORLD_RADIUS;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.city.horizonColor);
 
-    // 1. Textured Lush Green Urban Terrain (140x140)
+    // 1. Terreno gramado 260x260 (mesma densidade de textura do antigo 142x142 com repeat 14)
     const grassGround = new THREE.Mesh(
-      new THREE.BoxGeometry(142, 0.8, 142),
-      this.texMat(getGrassTexture(14, 14, 'city'), { roughness: 0.92 })
+      new THREE.BoxGeometry(260, 0.8, 260),
+      this.texMat(getGrassTexture(26, 26, 'city'), { roughness: 0.92 })
     );
     grassGround.position.y = -0.4;
     grassGround.receiveShadow = true;
@@ -2393,51 +2404,27 @@ export class World3D {
     ringEast.receiveShadow = true;
     this.zoneGroup.add(roadNS, roadEW, ringNorth, ringSouth, ringWest, ringEast);
 
-    // 4. Crisp Lane Markings & Crosswalks
-    const laneMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
-    const yellowMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-
+    // 4. Faixas de pista e de pedestre (mesmas posições de antes, agora instanciadas: 2 draw calls
+    //    em vez de ~100 meshes individuais)
+    const yellowMarks: { x: number; z: number; w: number; l: number; y?: number }[] = [];
+    const whiteMarks: { x: number; z: number; w: number; l: number; y?: number }[] = [];
     for (let pos = -24; pos <= 24; pos += 4) {
       if (Math.abs(pos) < 5) continue;
-      const dashNS = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 2.1), yellowMat);
-      dashNS.rotation.x = -Math.PI / 2;
-      dashNS.position.set(0, 0.092, pos);
-      const dashEW = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.24), yellowMat);
-      dashEW.rotation.x = -Math.PI / 2;
-      dashEW.position.set(pos, 0.092, 0);
-      this.zoneGroup.add(dashNS, dashEW);
+      yellowMarks.push({ x: 0, z: pos, w: 0.24, l: 2.1 });
+      yellowMarks.push({ x: pos, z: 0, w: 2.1, l: 0.24 });
     }
-
     for (let p = -24; p <= 24; p += 4) {
-      for (const rz of [-28, 28]) {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.22), laneMat);
-        dash.rotation.x = -Math.PI / 2;
-        dash.position.set(p, 0.092, rz);
-        this.zoneGroup.add(dash);
-      }
-      for (const rx of [-28, 28]) {
-        const dash = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 2.0), laneMat);
-        dash.rotation.x = -Math.PI / 2;
-        dash.position.set(rx, 0.092, p);
-        this.zoneGroup.add(dash);
-      }
+      for (const rz of [-28, 28]) whiteMarks.push({ x: p, z: rz, w: 2.0, l: 0.22 });
+      for (const rx of [-28, 28]) whiteMarks.push({ x: rx, z: p, w: 0.22, l: 2.0 });
     }
-
-    // Crosswalks around central intersection
     for (let s = -2.6; s <= 2.6; s += 1.3) {
-      for (const cz of [-5.2, 5.2]) {
-        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 1.9), laneMat);
-        stripe.rotation.x = -Math.PI / 2;
-        stripe.position.set(s, 0.094, cz);
-        this.zoneGroup.add(stripe);
-      }
-      for (const cx of [-5.2, 5.2]) {
-        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.58), laneMat);
-        stripe.rotation.x = -Math.PI / 2;
-        stripe.position.set(cx, 0.094, s);
-        this.zoneGroup.add(stripe);
-      }
+      for (const cz of [-5.2, 5.2]) whiteMarks.push({ x: s, z: cz, w: 0.58, l: 1.9, y: 0.094 });
+      for (const cx of [-5.2, 5.2]) whiteMarks.push({ x: cx, z: s, w: 1.9, l: 0.58, y: 0.094 });
     }
+    const yellowMesh = buildInstancedRoadMarks(yellowMarks, 0xfacc15);
+    const whiteMesh = buildInstancedRoadMarks(whiteMarks, 0xf8fafc);
+    if (yellowMesh) this.zoneGroup.add(yellowMesh);
+    if (whiteMesh) this.zoneGroup.add(whiteMesh);
 
     // 5. Glowing Street Lamps along boulevards
     const lampCoords: [number, number, number][] = [
@@ -2450,22 +2437,22 @@ export class World3D {
       [-23, 23, Math.PI / 4], [23, 23, -Math.PI / 4],
       [-23, -23, (3 * Math.PI) / 4], [23, -23, -(3 * Math.PI) / 4],
     ];
-    for (const [lx, lz, rotY] of lampCoords) {
-      this.addStreetLamp(lx, lz, rotY);
-    }
+    for (const o of buildInstancedStreetLamps(lampCoords)) this.zoneGroup.add(o);
 
-    // 6. Stylized Multi-Tier City Trees
+    // 6. Árvores do centro (instanciadas). As antigas árvores "de borda" em ±35 saíram: agora ali
+    //    ficam os lotes do cinturão, com árvores de calçada geradas pelo CityDistricts.
     const treeCoords: [number, number][] = [
       [-7.2, 7.2], [7.2, 7.2], [-7.2, -7.2], [7.2, -7.2],
       [-7.5, 22.5], [7.5, 22.5], [-23.2, 8.2], [23.2, 8.2],
       [-23.2, -8.2], [23.2, -8.2],
-      [-35, -24], [-35, -12], [-35, 12], [-35, 24],
-      [-24, 35], [-10, 35], [10, 35], [24, 35],
-      [35, -22], [35, 22], [-20, -35], [20, -35],
     ];
-    for (const [tx, tz] of treeCoords) {
-      this.addCityTree(tx, tz);
-    }
+    for (const o of buildInstancedCityTrees(treeCoords)) this.zoneGroup.add(o);
+
+    // 6b. Distritos (Financeiro/Neon/Residencial/Comercial), anel externo, estacionamento e props
+    const districts = buildCityDistricts({ texMat: (map, opts) => this.texMat(map, opts) });
+    this.zoneGroup.add(districts.group);
+    this.districtColliders = districts.colliders;
+    this.updateStaticColliders();
 
     // 7. Static Landmarks
     this.buildDealershipLandmark();
@@ -2510,78 +2497,9 @@ export class World3D {
     this.zoneGroup.add(g);
   }
 
-  private addCityTree(x: number, z: number): void {
-    const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    const scale = 0.88 + Math.abs(Math.sin(x * 1.7 + z * 2.3)) * 0.42;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.65 * scale, 6), this.polyMat(0x78350f));
-    trunk.position.y = 0.82 * scale;
-    trunk.castShadow = true;
-
-    const shade = Math.abs(Math.floor(x + z)) % 2 === 0 ? 0x16a34a : 0x15803d;
-    const f1 = new THREE.Mesh(new THREE.DodecahedronGeometry(1.18 * scale, 0), this.polyMat(shade));
-    f1.position.y = 2.25 * scale;
-    f1.castShadow = true;
-
-    const f2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.78 * scale, 0), this.polyMat(0x4ade80));
-    f2.position.set(0.36 * scale, 2.95 * scale, -0.22 * scale);
-    f2.castShadow = true;
-
-    const f3 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65 * scale, 0), this.polyMat(0x22c55e));
-    f3.position.set(-0.42 * scale, 2.65 * scale, 0.3 * scale);
-
-    g.add(trunk, f1, f2, f3);
-    this.zoneGroup.add(g);
-  }
-
   private buildCitySkylineBackdrop(): void {
-    const glassStyles: Array<'corporate' | 'obsidian' | 'luxury'> = ['corporate', 'obsidian', 'luxury'];
-    const accents = [0x38bdf8, 0xf59e0b, 0xe879f9, 0x34d399];
-
-    for (let i = 0; i < 34; i++) {
-      const angle = (i / 34) * Math.PI * 2;
-      const dist = 53 + (i % 4) * 5.2;
-      const bx = Math.cos(angle) * dist;
-      const bz = Math.sin(angle) * dist;
-      if (Math.abs(bx) < 11 && bz < -42) continue;
-
-      const w = 5.0 + (i % 3) * 2.4;
-      const h = 12 + (i % 6) * 5.8;
-      const d = 5.0 + ((i + 1) % 3) * 2.2;
-      const gStyle = glassStyles[i % glassStyles.length];
-      const tex = getGlassFacadeTexture(gStyle, 1, Math.max(1, Math.round(h / 10)));
-      const sideMat = this.texMat(tex, { roughness: 0.24, metalness: 0.45 });
-      const roofMat = this.polyMat(0x1e293b);
-
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [
-        sideMat,
-        sideMat,
-        roofMat,
-        roofMat,
-        sideMat,
-        sideMat,
-      ]);
-      tower.position.set(bx, h / 2 - 0.5, bz);
-      this.zoneGroup.add(tower);
-
-      if (i % 2 === 0) {
-        const accent = accents[i % accents.length];
-        const crown = new THREE.Mesh(
-          new THREE.BoxGeometry(w + 0.24, 0.38, d + 0.24),
-          this.polyMat(accent, accent, 0.9)
-        );
-        crown.position.set(bx, h - 1.1, bz);
-        this.zoneGroup.add(crown);
-      }
-      if (i % 3 === 0) {
-        const spire = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.06, 0.16, 4.5, 5),
-          this.polyMat(0x94a3b8, 0x38bdf8, 0.45)
-        );
-        spire.position.set(bx, h + 1.6, bz);
-        this.zoneGroup.add(spire);
-      }
-    }
+    // Skyline mesclado além dos limites jogáveis (raio 76–96): ~6 draw calls em vez de ~100.
+    this.zoneGroup.add(buildMergedSkyline({ texMat: (map, opts) => this.texMat(map, opts) }));
   }
 
   private buildLandmarkBeacons(): void {
@@ -3450,6 +3368,7 @@ export class World3D {
       { minX: 18.2, maxX: 24.8, minZ: -24.8, maxZ: -19.8 },
       { minX: -5.2, maxX: 6.4, minZ: -41.2, maxZ: -37.2 },
       { minX: 33.8, maxX: 42.2, minZ: -7.0, maxZ: 7.0 },
+      ...this.districtColliders,
     ];
   }
 
@@ -3510,6 +3429,28 @@ export class World3D {
         direction: isOuter ? 1 : -1,
         progress: i / 6,
         speed: 0.036 + (i % 3) * 0.008,
+      });
+    }
+
+    // Anel externo (±48): 4 carros extras, mão dupla. Velocidade angular menor para manter
+    // a velocidade linear parecida com a do anel interno (perímetro ~1.7x maior).
+    const outerPalette = [0x0ea5e9, 0xf8fafc, 0xdc2626, 0x111827];
+    const outerStyles: CarDef['style'][] = ['sedan', 'sports', 'sedan', 'cyber'];
+    for (let i = 0; i < 4; i++) {
+      const isOuterLane = i % 2 === 0;
+      const rig = this.buildCarMesh(
+        { ...CARS[1], id: `traffic_outer_${i}`, style: outerStyles[i], bodyColor: outerPalette[i], accentColor: 0x1e293b },
+        false
+      );
+      rig.group.scale.setScalar(0.92);
+      this.zoneGroup.add(rig.group);
+      this.trafficCars.push({
+        group: rig.group,
+        wheels: rig.wheels,
+        laneRadius: isOuterLane ? CITY_OUTER_RING + 1.6 : CITY_OUTER_RING - 1.6,
+        direction: isOuterLane ? 1 : -1,
+        progress: i / 4 + 0.1,
+        speed: 0.022 + (i % 2) * 0.005,
       });
     }
   }
@@ -5003,8 +4944,8 @@ export class World3D {
     this.carPos.z += this.carVelZ * dt;
 
     const hitBuilding = this.resolveCollisions(this.carPos, 1.85);
-    const clampedX = THREE.MathUtils.clamp(this.carPos.x, -40, 40);
-    const clampedZ = THREE.MathUtils.clamp(this.carPos.z, -40, 40);
+    const clampedX = THREE.MathUtils.clamp(this.carPos.x, -this.playerBounds, this.playerBounds);
+    const clampedZ = THREE.MathUtils.clamp(this.carPos.z, -this.playerBounds, this.playerBounds);
     const hitEdge = clampedX !== this.carPos.x || clampedZ !== this.carPos.z;
     this.carPos.x = clampedX;
     this.carPos.z = clampedZ;

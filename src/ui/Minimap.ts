@@ -289,6 +289,24 @@ export class Minimap {
     ctx.lineCap = 'butt';
     ctx.lineJoin = 'round';
 
+    // Cidade expandida: distritos (cinturão entre anéis) + anel externo (±48) e conectores Sul/Oeste
+    const outerHalf = 48 * scale;
+    ctx.strokeStyle = 'rgba(51, 65, 85, 0.32)';
+    ctx.lineWidth = Math.max(3, 9 * scale);
+    ctx.strokeRect(cx - 38.9 * scale, cy - 38.9 * scale, 77.8 * scale, 77.8 * scale);
+    ctx.strokeStyle = 'rgba(2, 6, 23, 0.7)';
+    ctx.lineWidth = roadWidth * 0.8 + 2;
+    ctx.strokeRect(cx - outerHalf, cy - outerHalf, outerHalf * 2, outerHalf * 2);
+    ctx.strokeStyle = '#2c3a4f';
+    ctx.lineWidth = roadWidth * 0.8;
+    ctx.strokeRect(cx - outerHalf, cy - outerHalf, outerHalf * 2, outerHalf * 2);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + 34 * scale);
+    ctx.lineTo(cx, cy + outerHalf);
+    ctx.moveTo(cx - 34 * scale, cy);
+    ctx.lineTo(cx - outerHalf, cy);
+    ctx.stroke();
+
     // Curb/edge shadow under roads
     ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
     ctx.lineWidth = roadWidth + 2.4;
