@@ -1,6 +1,6 @@
 import { STARTERS } from '../game/data';
 import { StarterDef, StarterId } from '../game/types';
-import { iconizeHtml } from './icons';
+import { icon, iconizeHtml } from './icons';
 
 function escapeHtml(value: string): string {
   return value
@@ -459,10 +459,10 @@ export class StarterIntroModal {
     const gt = GAME_THEORY_STYLES[starter.id];
 
     const prosHtml = starter.pros
-      .map((p) => `<div class="si-pro"><span>✓</span><span>${escapeHtml(p)}</span></div>`)
+      .map((p) => `<div class="si-pro"><span>${icon('check')}</span><span>${escapeHtml(p)}</span></div>`)
       .join('');
     const consHtml = starter.cons
-      .map((c) => `<div class="si-con"><span>✕</span><span>${escapeHtml(c)}</span></div>`)
+      .map((c) => `<div class="si-con"><span>${icon('close')}</span><span>${escapeHtml(c)}</span></div>`)
       .join('');
 
     return `
@@ -475,11 +475,11 @@ export class StarterIntroModal {
       >
         <div>
           <div class="si-card-top">
-            <span class="si-element-pill">${escapeHtml(starter.icon)} ${escapeHtml(starter.element)}</span>
+            <span class="si-element-pill">${icon(starter.icon)} ${escapeHtml(starter.element)}</span>
             <span class="si-selected-badge">Escolhido</span>
           </div>
           <div class="si-card-head">
-            <div class="si-card-icon">${escapeHtml(starter.icon)}</div>
+            <div class="si-card-icon">${icon(starter.icon)}</div>
             <h3 class="si-card-name">${escapeHtml(starter.name)}</h3>
           </div>
           <div class="si-card-tagline">${escapeHtml(starter.tagline)}</div>
@@ -487,7 +487,7 @@ export class StarterIntroModal {
         </div>
 
         <div class="si-gt-box">
-          <div class="si-gt-title">♟️ ${escapeHtml(gt.badge)}</div>
+          <div class="si-gt-title">${icon('chess')} ${escapeHtml(gt.badge)}</div>
           <div>${escapeHtml(gt.detail)}</div>
         </div>
 
@@ -522,7 +522,7 @@ export class StarterIntroModal {
     this.overlay.innerHTML = iconizeHtml(`
       <div class="si-shell" role="dialog" aria-modal="true" aria-label="THE FOUNDERS — Escolha sua Startup Inicial">
         <div class="si-header">
-          <div class="si-kicker">⚡ AI STARTUP TYCOON + MMORPG 3D • FOUNDERS CITY</div>
+          <div class="si-kicker">${icon('energy')} AI STARTUP TYCOON + MMORPG 3D • FOUNDERS CITY</div>
           <h1 class="si-title">THE FOUNDERS — DA KITNET À SINGULARIDADE</h1>
           <div class="si-story-box">
             <strong>$150 na conta</strong>, aluguel da kitnet vencendo, um notebook esquentando e o <strong>Claude Code</strong> aberto.
@@ -532,7 +532,7 @@ export class StarterIntroModal {
 
         <div class="si-identity-row">
           <div class="si-field">
-            <label for="si-founder-input">👤 Nome do Founder</label>
+            <label for="si-founder-input">${icon('user')} Nome do Founder</label>
             <input
               id="si-founder-input"
               class="si-input"
@@ -543,7 +543,7 @@ export class StarterIntroModal {
             />
           </div>
           <div class="si-field">
-            <label for="si-startup-input">🚀 Nome da Startup de IA</label>
+            <label for="si-startup-input">${icon('rocket')} Nome da Startup de IA</label>
             <input
               id="si-startup-input"
               class="si-input"
@@ -562,7 +562,7 @@ export class StarterIntroModal {
 
         <div class="si-cta-wrap">
           <button type="button" class="si-cta-btn" data-action="start-journey">
-            🚀 COMEÇAR NA KITNET ($150)
+            ${icon('rocket')} COMEÇAR NA KITNET ($150)
           </button>
           <div class="si-footnote">
             Dica: Use <strong>WASD</strong> para andar pela cidade, <strong>[E]</strong> para entrar nos prédios, <strong>[F]</strong> para dirigir seu carro e <strong>[TAB]</strong> para abrir seu Smartphone.

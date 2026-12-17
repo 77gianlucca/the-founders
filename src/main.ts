@@ -366,7 +366,7 @@ class TheFoundersApp {
           'success'
         );
       },
-      onToast: (title, msg) => this.pushToast(title, msg),
+      onToast: (title, msg, opts) => this.pushToast(title, msg, opts?.icon, opts?.tone),
       onClose: () => this.renderHUD(),
     });
   }
@@ -379,7 +379,7 @@ class TheFoundersApp {
         saveState(this.state);
         this.renderHUD();
       },
-      onToast: (title, msg) => this.pushToast(title, msg),
+      onToast: (title, msg, opts) => this.pushToast(title, msg, opts?.icon, opts?.tone),
       onClose: () => this.renderHUD(),
     });
   }
@@ -518,7 +518,7 @@ class TheFoundersApp {
     // Overlays de ameaça e prisão (já fazem diff interno por threatId/jailActive)
     renderThreatBanner(this.threatOverlayEl, this.state, (action) => {
       const res = defendActiveThreat(this.state, action);
-      this.pushToast(res.title, res.detail);
+      this.pushToast(res.title, res.detail, res.icon as IconName | undefined, res.tone);
       saveState(this.state);
       this.renderHUD();
     });
@@ -689,7 +689,8 @@ class TheFoundersApp {
         );
       }
       if (events.threatExpiredResult) {
-        this.pushToast(events.threatExpiredResult.title, events.threatExpiredResult.detail);
+        const r = events.threatExpiredResult;
+        this.pushToast(r.title, r.detail, r.icon as IconName | undefined, r.tone);
       }
       if (events.releasedFromJail) {
         this.pushToast('Pena Cumprida!', 'Você saiu da prisão federal. Reforce seus Advogados Offshore e Guarda-Costas!', 'unlock', 'success');

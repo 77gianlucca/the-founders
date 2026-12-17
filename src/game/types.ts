@@ -10,6 +10,18 @@ export type ZoneId =
 
 export type HatAlignment = 'white' | 'grey' | 'black';
 
+/** Tom visual de uma notificação (cor do toast). */
+export type NoticeTone = 'info' | 'success' | 'warn' | 'error' | 'winter' | 'singularity';
+
+/**
+ * Metadados visuais de uma notificação gerada pela lógica do jogo. Os títulos são texto puro
+ * (sem emoji); `icon` é o nome de um ícone de `src/ui/icons.ts`.
+ */
+export interface NoticeMeta {
+  icon?: string;
+  tone?: NoticeTone;
+}
+
 export interface SecurityDef {
   id: string;
   name: string;

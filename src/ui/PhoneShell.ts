@@ -202,7 +202,12 @@ export function renderDossier(state: GameState, starterName: string, starterElem
 let notifEl: HTMLDivElement | null = null;
 let notifTimer = 0;
 
-export function showPhoneNotification(device: HTMLElement | null, title: string, msg: string): void {
+export function showPhoneNotification(
+  device: HTMLElement | null,
+  title: string,
+  msg: string,
+  ic: IconName = 'bell'
+): void {
   if (!device) return;
   const screen = device.querySelector<HTMLElement>('.ph-screen');
   if (!screen) return;
@@ -219,7 +224,7 @@ export function showPhoneNotification(device: HTMLElement | null, title: string,
   notifEl.style.top = `${r.top + 44}px`;
   notifEl.style.width = `${r.width - 16}px`;
   notifEl.innerHTML = `
-    <span class="ph-notif-ic">${icon('bell')}</span>
+    <span class="ph-notif-ic">${icon(ic)}</span>
     <span class="ph-notif-txt"><b>${esc(stripEmoji(title))}</b><span>${esc(stripEmoji(msg))}</span></span>`;
   notifEl.classList.remove('show');
   void notifEl.offsetWidth; // reinicia a animação de queda

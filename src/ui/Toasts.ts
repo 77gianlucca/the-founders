@@ -16,6 +16,12 @@ import { iconEl, IconName, leadingIcon, stripEmoji } from './icons';
 
 export type ToastTone = 'info' | 'success' | 'warn' | 'error' | 'winter' | 'singularity';
 
+/** Ícone/tom explícitos de uma notificação (títulos ficam em texto puro, sem emoji). */
+export interface ToastOpts {
+  icon?: IconName;
+  tone?: ToastTone;
+}
+
 const TONE_ICON: Record<ToastTone, IconName> = {
   info: 'info',
   success: 'check',

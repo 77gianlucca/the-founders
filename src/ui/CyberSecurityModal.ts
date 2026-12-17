@@ -1,6 +1,7 @@
 import { ALIGNMENT_INFO, RIVAL_FOUNDERS, SECURITY_ITEMS, ZONES } from '../game/data';
 import { patchInPlace } from './domPatch';
-import { icon, iconizeHtml } from './icons';
+import { icon, IconName, iconizeHtml } from './icons';
+import type { ToastOpts } from './Toasts';
 import {
   buySecurity,
   formatMoney,
@@ -19,7 +20,7 @@ export type InvasionVectorId = 'phishing' | 'zeroday' | 'club_mole' | 'ddos';
 
 export interface CyberCallbacks {
   onStateMutated: () => void;
-  onToast: (title: string, msg: string) => void;
+  onToast: (title: string, msg: string, opts?: ToastOpts) => void;
   onClose: () => void;
 }
 
@@ -45,13 +46,14 @@ interface RaidReportView {
   targetName: string;
   targetHandle: string;
   vectorLabel: string;
+  vectorIcon: string;
   cashStolen: number;
   heatAdded: number;
   message: string;
 }
 
 interface DoctrineExtraMeta {
-  badgeIcon: string;
+  badgeIcon: IconName;
   shortTitle: string;
   subtitle: string;
   mrrPill: string;
@@ -65,7 +67,7 @@ interface DoctrineExtraMeta {
 
 const DOCTRINE_EXTRA: Record<HatAlignment, DoctrineExtraMeta> = {
   white: {
-    badgeIcon: '🕊️',
+    badgeIcon: 'dove',
     shortTitle: 'White Hat',
     subtitle: 'Compliance Total & Auditoria Limpa',
     mrrPill: '1.0x MRR',
@@ -76,7 +78,7 @@ const DOCTRINE_EXTRA: Record<HatAlignment, DoctrineExtraMeta> = {
     glowRgba: 'rgba(56, 189, 248, 0.22)',
   },
   grey: {
-    badgeIcon: '⚖️',
+    badgeIcon: 'scale',
     shortTitle: 'Grey Hat',
     subtitle: 'Zona Cinzenta & Inteligência Tática',
     mrrPill: '1.7x MRR',
@@ -87,7 +89,7 @@ const DOCTRINE_EXTRA: Record<HatAlignment, DoctrineExtraMeta> = {
     glowRgba: 'rgba(245, 158, 11, 0.24)',
   },
   black: {
-    badgeIcon: '💀',
+    badgeIcon: 'skull',
     shortTitle: 'Black Hat',
     subtitle: 'Sindicato Sombrio & Lucro Extremo',
     mrrPill: '2.85x MRR',
@@ -97,14 +99,14 @@ const DOCTRINE_EXTRA: Record<HatAlignment, DoctrineExtraMeta> = {
     accentHex: '#ef4444',
     glowRgba: 'rgba(239, 68, 68, 0.28)',
     warningBanner:
-      '⚠️ ALERTA FEDERAL: Acumular Estrelas de Procurado (Heat) dispara mandados da Polícia Federal e prisão imediata!',
+      'ALERTA FEDERAL: Acumular Estrelas de Procurado (Heat) dispara mandados da Polícia Federal e prisão imediata!',
   },
 };
 
 const ATTACK_VECTORS: AttackVectorMeta[] = [
   {
     id: 'phishing',
-    icon: '🎣',
+    icon: 'phishing',
     name: 'Phishing de SDR',
     tagline: 'Engenharia social cirúrgica no time comercial rival',
     riskLabel: 'Risco Baixo',
@@ -119,7 +121,7 @@ const ATTACK_VECTORS: AttackVectorMeta[] = [
   },
   {
     id: 'zeroday',
-    icon: '💥',
+    icon: 'explosion',
     name: 'Zero-Day no Cluster',
     tagline: 'Exploit brutal na infraestrutura de GPUs e cofres',
     riskLabel: 'Risco Extremo',
@@ -134,7 +136,7 @@ const ATTACK_VECTORS: AttackVectorMeta[] = [
   },
   {
     id: 'club_mole',
-    icon: '🍸',
+    icon: 'glass',
     name: 'Espião na Balada',
     tagline: 'Infiltração VIP em camarotes e reuniões privadas',
     riskLabel: 'Risco Moderado',
@@ -149,7 +151,7 @@ const ATTACK_VECTORS: AttackVectorMeta[] = [
   },
   {
     id: 'ddos',
-    icon: '⚡',
+    icon: 'energy',
     name: 'Ataque DDoS',
     tagline: 'Paralisia total da API + extorsão em tempo real',
     riskLabel: 'Risco Alto',
@@ -1303,18 +1305,18 @@ export function renderThreatBanner(
 
     const severityStars = '★'.repeat(Math.max(1, Math.min(5, Math.round(threat.severity))));
     const headerLabel = isGov
-      ? '🚔 OPERAÇÃO POLÍCIA FEDERAL — MANDADO ATIVO'
-      : '🚨 ALERTA VERMELHO — INVASÃO EM ANDAMENTO';
+      ? `${icon('police')} OPERAÇÃO POLÍCIA FEDERAL — MANDADO ATIVO`
+      : `${icon('siren')} ALERTA VERMELHO — INVASÃO EM ANDAMENTO`;
 
     container.innerHTML = iconizeHtml(`
       <div class="cs-threat-banner cyber-threat-banner${isGov ? ' gov' : ''}" role="alert" aria-live="assertive">
         <div class="cs-threat-top">
-          <span class="cs-threat-badge">${escapeHtml(headerLabel)}</span>
+          <span class="cs-threat-badge">${headerLabel}</span>
           <span class="cs-threat-timer">${icon('clock')} <span data-role="threat-timer">${escapeHtml(timeDisplay)}</span></span>
         </div>
         <div class="cs-threat-mid">
           <div class="cs-threat-attacker">
-            🎯 <span data-role="threat-attacker">${escapeHtml(threat.attackerName)}</span>
+            ${icon('target')} <span data-role="threat-attacker">${escapeHtml(threat.attackerName)}</span>
             <span style="color:#facc15; font-size:11px; margin-left:4px;">${escapeHtml(severityStars)}</span>
           </div>
           <div class="cs-threat-risk">
@@ -1326,13 +1328,13 @@ export function renderThreatBanner(
         </div>
         <div class="cs-threat-actions">
           <button type="button" class="cs-threat-btn hack" data-defend="counterhack">
-            💻 Contra-Hackear
+            ${icon('terminal')} Contra-Hackear
           </button>
           <button type="button" class="cs-threat-btn guard" data-defend="bodyguards">
-            🕶️ Acionar Escolta 3D <span data-role="threat-bg-count">(${bodyguardCount}/4)</span>
+            ${icon('bodyguard')} Acionar Escolta 3D <span data-role="threat-bg-count">(${bodyguardCount}/4)</span>
           </button>
           <button type="button" class="cs-threat-btn offshore" data-defend="bribe_offshore">
-            ⚖️ Offshore / Limpar Logs <span data-role="threat-law-cost">(${escapeHtml(settlementDisplay)})</span>
+            ${icon('scale')} Offshore / Limpar Logs <span data-role="threat-law-cost">(${escapeHtml(settlementDisplay)})</span>
           </button>
         </div>
       </div>
@@ -1397,8 +1399,8 @@ export function renderJailOverlay(
     container.innerHTML = iconizeHtml(`
       <div class="cs-jail-overlay" role="dialog" aria-modal="true" aria-label="Prisão Federal">
         <div class="cs-jail-card">
-          <span class="cs-jail-stamp">🚨 MANDADO CUMPRIDO • OPERAÇÃO BLACK HAT</span>
-          <h2 class="cs-jail-title">🚔 PRESO PELA POLÍCIA FEDERAL — Operação Black Hat</h2>
+          <span class="cs-jail-stamp">${icon('siren')} MANDADO CUMPRIDO • OPERAÇÃO BLACK HAT</span>
+          <h2 class="cs-jail-title">${icon('police')} PRESO PELA POLÍCIA FEDERAL — Operação Black Hat</h2>
           <p class="cs-jail-desc">
             A Receita e a Polícia Federal congelaram suas operações após suas Estrelas de Procurado dispararem.
             Aguarde a pena terminar ou acione imediatamente sua banca de advogados offshore para pagar fiança!
@@ -1408,7 +1410,7 @@ export function renderJailOverlay(
             <span>Caixa Atual: <strong style="color:#6ee7b7;" data-role="jail-cash">${escapeHtml(formatMoney(state.cash))}</strong></span>
             <span>•</span>
             <span>Fiança: <strong style="color:#fcd34d;" data-role="jail-bail">${escapeHtml(formatMoney(bailCost))}</strong></span>
-            ${lawyerLvl > 0 ? `<span>• ⚖️ Desconto Offshore Nv.${lawyerLvl}</span>` : ''}
+            ${lawyerLvl > 0 ? `<span>• ${icon('scale')} Desconto Offshore Nv.${lawyerLvl}</span>` : ''}
           </div>
           <button type="button" class="cs-jail-bail-btn" data-action="pay-bail">
             ${icon('moneyOut')} <span data-role="bail-label">Pagar Fiança &amp; Advogados Offshore (${escapeHtml(formatMoney(bailCost))})</span>
@@ -1544,11 +1546,11 @@ export class CyberSecurityModal {
         if (hat === 'black') btnClass = 'danger';
 
         const btnLabel = isActive
-          ? `✓ Doutrina Ativa (${extra.shortTitle})`
+          ? `${icon('check')} Doutrina Ativa (${extra.shortTitle})`
           : !canSwitch
-            ? '🔒 Desbloqueia no Nível 10'
+            ? `${icon('lock')} Desbloqueia no Nível 10`
             : hat === 'black'
-              ? '💀 Assumir Black Hat'
+              ? `${icon('skull')} Assumir Black Hat`
               : `Adotar ${extra.shortTitle}`;
 
         return `
@@ -1558,7 +1560,7 @@ export class CyberSecurityModal {
           >
             <div>
               <div class="cs-doctrine-top">
-                <span class="cs-doctrine-icon">${extra.badgeIcon}</span>
+                <span class="cs-doctrine-icon">${icon(extra.badgeIcon)}</span>
                 <span
                   class="cs-mrr-tag"
                   style="background:${extra.glowRgba}; color:${extra.accentHex}; border:1px solid ${extra.accentHex};"
@@ -1572,15 +1574,15 @@ export class CyberSecurityModal {
               <p class="cs-doctrine-desc">${escapeHtml(info.description)}</p>
 
               <ul class="cs-spec-list">
-                <li>📈 <strong>Receita:</strong> ${escapeHtml(extra.mrrPill)}</li>
-                <li>🚔 <strong>Prisão:</strong> ${escapeHtml(extra.prisonPill)}</li>
-                <li>⚔️ <strong>Defesa:</strong> ${escapeHtml(extra.attacksPill)}</li>
-                <li>🎯 <strong>Ofensiva:</strong> ${escapeHtml(extra.offensePill)}</li>
+                <li>${icon('mrr')} <strong>Receita:</strong> ${escapeHtml(extra.mrrPill)}</li>
+                <li>${icon('police')} <strong>Prisão:</strong> ${escapeHtml(extra.prisonPill)}</li>
+                <li>${icon('swords')} <strong>Defesa:</strong> ${escapeHtml(extra.attacksPill)}</li>
+                <li>${icon('target')} <strong>Ofensiva:</strong> ${escapeHtml(extra.offensePill)}</li>
               </ul>
 
               ${
                 extra.warningBanner
-                  ? `<div class="cs-doctrine-warn" style="margin-top:10px;">${escapeHtml(extra.warningBanner)}</div>`
+                  ? `<div class="cs-doctrine-warn" style="margin-top:10px;">${icon('alert')} ${escapeHtml(extra.warningBanner)}</div>`
                   : ''
               }
             </div>
@@ -1591,7 +1593,7 @@ export class CyberSecurityModal {
               data-select-alignment="${hat}"
               ${isActive || !canSwitch ? 'disabled' : ''}
             >
-              ${escapeHtml(btnLabel)}
+              ${btnLabel}
             </button>
           </article>
         `;
@@ -1613,8 +1615,8 @@ export class CyberSecurityModal {
           </div>
         </div>
         <div class="cs-wanted-stats">
-          <span class="cs-pill mono" style="color:#6ee7b7;">🛡️ Bloqueados: ${state.raidsBlocked}</span>
-          <span class="cs-pill mono" style="color:#fca5a5;">💀 Invasões: ${state.successfulRaids}</span>
+          <span class="cs-pill mono" style="color:#6ee7b7;">${icon('shield')} Bloqueados: ${state.raidsBlocked}</span>
+          <span class="cs-pill mono" style="color:#fca5a5;">${icon('skull')} Invasões: ${state.successfulRaids}</span>
         </div>
       </div>
 
@@ -1622,7 +1624,7 @@ export class CyberSecurityModal {
         !canSwitch
           ? `
             <div class="cs-lock-banner">
-              <span>🔒 <strong>Troca de Doutrina bloqueada:</strong> Alcance o <strong>Nível 10</strong> para escolher entre White Hat, Grey Hat ou Black Hat.</span>
+              <span>${icon('lock')} <strong>Troca de Doutrina bloqueada:</strong> Alcance o <strong>Nível 10</strong> para escolher entre White Hat, Grey Hat ou Black Hat.</span>
               <span class="cs-pill mono" style="color:#fde68a;">Nível Atual: ${state.level}/10</span>
             </div>
           `
@@ -1667,7 +1669,7 @@ export class CyberSecurityModal {
         pipsHtml = `
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
             <span class="cs-pill mono" style="color:#67e8f9; border-color:rgba(34,211,238,0.48);">
-              🕶️ ${lvl}/${item.maxLevel} no mundo 3D!
+              ${icon('bodyguard')} ${lvl}/${item.maxLevel} no mundo 3D!
             </span>
             <span class="cs-pips" aria-label="Escolta ativa">${dots}</span>
           </div>
@@ -1676,8 +1678,8 @@ export class CyberSecurityModal {
 
       const btnDisabled = isMax || isLocked || !canAfford;
       let btnText = `Contratar / Evoluir • ${formatMoney(cost)}`;
-      if (isMax) btnText = '✅ NÍVEL MÁXIMO ATINGIDO';
-      else if (isLocked) btnText = `🔒 Requer Nível ${item.unlockLevel}`;
+      if (isMax) btnText = `${icon('check')} NÍVEL MÁXIMO ATINGIDO`;
+      else if (isLocked) btnText = `${icon('lock')} Requer Nível ${item.unlockLevel}`;
       else if (!canAfford) btnText = `Caixa insuficiente (${formatMoney(cost)})`;
 
       return `
@@ -1685,7 +1687,7 @@ export class CyberSecurityModal {
           <div>
             <div class="cs-sec-head">
               <div>
-                <h3 class="cs-sec-title">${escapeHtml(item.icon)} ${escapeHtml(item.name)}</h3>
+                <h3 class="cs-sec-title">${icon(item.icon)} ${escapeHtml(item.name)}</h3>
                 <p class="cs-sec-desc">${escapeHtml(item.description)}</p>
               </div>
               <span class="cs-pill mono" style="color:var(--hx-accent);">Nv. ${lvl}/${item.maxLevel}</span>
@@ -1694,8 +1696,8 @@ export class CyberSecurityModal {
             ${pipsHtml ? `<div style="margin-top:10px;">${pipsHtml}</div>` : ''}
 
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
-              <span class="cs-pill mono" style="color:#6ee7b7;">🛡️ +${item.defensePower} Poder/nv</span>
-              <span class="cs-pill mono" style="color:#fcd34d;">❄️ -${item.heatReduction} Heat/nv</span>
+              <span class="cs-pill mono" style="color:#6ee7b7;">${icon('shield')} +${item.defensePower} Poder/nv</span>
+              <span class="cs-pill mono" style="color:#fcd34d;">${icon('snow')} -${item.heatReduction} Heat/nv</span>
               <span class="cs-pill mono" style="color:#cbd5e1;">Nv. Min ${item.unlockLevel}</span>
             </div>
 
@@ -1710,7 +1712,7 @@ export class CyberSecurityModal {
             data-buy-security="${escapeHtml(item.id)}"
             ${btnDisabled ? 'disabled' : ''}
           >
-            ${escapeHtml(btnText)}
+            ${btnText}
           </button>
         </article>
       `;
@@ -1728,7 +1730,7 @@ export class CyberSecurityModal {
             </div>
           </div>
           <span class="cs-pill mono" style="color:#67e8f9; border-color:rgba(34,211,238,0.45);">
-            🕶️ Escolta 3D: ${bodyguards}/${maxBodyguards} ativos
+            ${icon('bodyguard')} Escolta 3D: ${bodyguards}/${maxBodyguards} ativos
           </span>
         </div>
 
@@ -1778,13 +1780,13 @@ export class CyberSecurityModal {
           isCritical
             ? `
               <div class="cs-danger-callout">
-                🚨 ALERTA VERMELHO: Sua startup cresceu demais (${escapeHtml(formatMoney(state.valuation))}) sem Guarda-Costas 3D e CISO Firewall IA suficientes!
+                ${icon('siren')} ALERTA VERMELHO: Sua startup cresceu demais (${escapeHtml(formatMoney(state.valuation))}) sem Guarda-Costas 3D e CISO Firewall IA suficientes!
                 Contrate escolta e segurança agora antes que Black Hats drenem seu caixa!
               </div>
             `
             : `
               <div class="cs-safe-callout">
-                🛡️ Sua postura defensiva está segurando o tamanho do seu valuation. Evolua Guarda-Costas 3D e Advogados Offshore conforme escalar para hubs globais.
+                ${icon('shield')} Sua postura defensiva está segurando o tamanho do seu valuation. Evolua Guarda-Costas 3D e Advogados Offshore conforme escalar para hubs globais.
               </div>
             `
         }
@@ -1798,7 +1800,7 @@ export class CyberSecurityModal {
     if (state.alignment === 'white') {
       return `
         <div class="cs-white-lock">
-          <div style="font-size:2.7rem; line-height:1;">🕊️🔒</div>
+          <div style="font-size:2.7rem; line-height:1;">${icon('dove')}${icon('lock')}</div>
           <h3>Operações Ofensivas Bloqueadas (White Hat)</h3>
           <p>
             Startups <strong>White Hat</strong> operam em 100% de Compliance e não executam invasões, phishing ou ataques DDoS contra rivais.
@@ -1806,7 +1808,7 @@ export class CyberSecurityModal {
             <strong style="color:#fbbf24;">Grey Hat</strong> ou <strong style="color:#f87171;">Black Hat</strong>.
           </p>
           <button type="button" class="cs-btn amber" data-jump-tab="alignment" style="margin-top:6px;">
-            🎭 Ir para Alinhamento (Grey / Black Hat) →
+            ${icon('mask')} Ir para Alinhamento (Grey / Black Hat) →
           </button>
         </div>
       `;
@@ -1878,7 +1880,7 @@ export class CyberSecurityModal {
               ${escapeHtml(formatMoney(rival.valuation))}
             </span>
           </div>
-          <div style="font-size:0.7rem; color:#7dd3fc;">📍 ${escapeHtml(getZoneLabel(rival.zone))}</div>
+          <div style="font-size:0.7rem; color:#7dd3fc;">${icon('pin')} ${escapeHtml(getZoneLabel(rival.zone))}</div>
         </button>
       `;
     }).join('');
@@ -1894,7 +1896,7 @@ export class CyberSecurityModal {
         >
           <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
             <span style="font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:0.9rem;">
-              ${vec.icon} ${escapeHtml(vec.name)}
+              ${icon(vec.icon)} ${escapeHtml(vec.name)}
             </span>
             <span class="cs-pill" style="color:${vec.riskColor}; border-color:${vec.riskColor}66; padding:2px 8px; font-size:0.7rem;">
               ${escapeHtml(vec.riskLabel)}
@@ -1902,9 +1904,9 @@ export class CyberSecurityModal {
           </div>
           <div style="font-size:0.75rem; color:#cbd5e1; line-height:1.35;">${escapeHtml(vec.description)}</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px; font-family:'JetBrains Mono',monospace; font-size:0.71rem;">
-            <span style="color:#6ee7b7;">💰 Loot: ${vec.lootMult.toFixed(2)}x</span>
-            <span style="color:var(--hx-accent);">⚡ Stat: ${escapeHtml(vec.statLabel)}</span>
-            <span style="color:#fca5a5;">🔥 ~+${vecHeat} Heat</span>
+            <span style="color:#6ee7b7;">${icon('coins')} Loot: ${vec.lootMult.toFixed(2)}x</span>
+            <span style="color:var(--hx-accent);">${icon('energy')} Stat: ${escapeHtml(vec.statLabel)}</span>
+            <span style="color:#fca5a5;">${icon('fire')} ~+${vecHeat} Heat</span>
           </div>
         </button>
       `;
@@ -1917,7 +1919,7 @@ export class CyberSecurityModal {
             <strong style="font-family:'Space Grotesk',sans-serif; font-size:0.98rem; color:${this.lastRaidReport.success ? '#6ee7b7' : '#fda4af'};">
               ${escapeHtml(this.lastRaidReport.title)}
             </strong>
-            <span class="cs-pill mono">${escapeHtml(this.lastRaidReport.vectorLabel)}</span>
+            <span class="cs-pill mono">${icon(this.lastRaidReport.vectorIcon)} ${escapeHtml(this.lastRaidReport.vectorLabel)}</span>
           </div>
           <div style="font-size:0.82rem; color:#e2e8f0; line-height:1.45;">
             ${escapeHtml(this.lastRaidReport.message)}
@@ -1925,11 +1927,11 @@ export class CyberSecurityModal {
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             ${
               this.lastRaidReport.cashStolen > 0
-                ? `<span class="cs-pill mono" style="color:#6ee7b7;">💰 Roubado: +${escapeHtml(formatMoney(this.lastRaidReport.cashStolen))}</span>`
-                : `<span class="cs-pill mono" style="color:#fda4af;">💰 Lucro: $0</span>`
+                ? `<span class="cs-pill mono" style="color:#6ee7b7;">${icon('coins')} Roubado: +${escapeHtml(formatMoney(this.lastRaidReport.cashStolen))}</span>`
+                : `<span class="cs-pill mono" style="color:#fda4af;">${icon('coins')} Lucro: $0</span>`
             }
             <span class="cs-pill mono" style="color:#fcd34d;">★ Heat: +${Math.round(this.lastRaidReport.heatAdded)}</span>
-            <span class="cs-pill mono" style="color:#cbd5e1;">🎯 ${escapeHtml(this.lastRaidReport.targetName)} (${escapeHtml(this.lastRaidReport.targetHandle)})</span>
+            <span class="cs-pill mono" style="color:#cbd5e1;">${icon('target')} ${escapeHtml(this.lastRaidReport.targetName)} (${escapeHtml(this.lastRaidReport.targetHandle)})</span>
           </div>
         </div>
       `
@@ -1952,7 +1954,7 @@ export class CyberSecurityModal {
       <div>
         <div class="cs-section-label">
           <span>2. Escolha o Vetor de Ataque</span>
-          <span class="cs-pill mono" style="color:#fcd34d;">${selectedVector.icon} ${escapeHtml(selectedVector.name)}</span>
+          <span class="cs-pill mono" style="color:#fcd34d;">${icon(selectedVector.icon)} ${escapeHtml(selectedVector.name)}</span>
         </div>
         <div class="cs-vectors-grid">${vectorsHtml}</div>
       </div>
@@ -1960,13 +1962,13 @@ export class CyberSecurityModal {
       <div class="cs-launch-panel">
         <div style="display:flex; flex-direction:column; gap:5px;">
           <div style="font-family:'Space Grotesk',sans-serif; font-weight:800; font-size:0.96rem;">
-            🎯 ${escapeHtml(selectedRival.startup)} (${escapeHtml(selectedRival.handle)}) via ${selectedVector.icon} ${escapeHtml(selectedVector.name)}
+            ${icon('target')} ${escapeHtml(selectedRival.startup)} (${escapeHtml(selectedRival.handle)}) via ${icon(selectedVector.icon)} ${escapeHtml(selectedVector.name)}
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <span class="cs-pill mono" style="color:#6ee7b7;">💰 Retorno Est.: ~${escapeHtml(formatMoney(estLoot))}</span>
-            <span class="cs-pill mono" style="color:var(--hx-accent);">🎲 Chance: ${estSuccess}%</span>
-            <span class="cs-pill mono" style="color:#fca5a5;">🔥 +${estHeat} Heat</span>
-            <span class="cs-pill mono" style="color:${lowEnergy ? '#fda4af' : '#fde68a'};">⚡ Custo: 12 Energia (${Math.floor(state.energy)})</span>
+            <span class="cs-pill mono" style="color:#6ee7b7;">${icon('coins')} Retorno Est.: ~${escapeHtml(formatMoney(estLoot))}</span>
+            <span class="cs-pill mono" style="color:var(--hx-accent);">${icon('dice')} Chance: ${estSuccess}%</span>
+            <span class="cs-pill mono" style="color:#fca5a5;">${icon('fire')} +${estHeat} Heat</span>
+            <span class="cs-pill mono" style="color:${lowEnergy ? '#fda4af' : '#fde68a'};">${icon('energy')} Custo: 12 Energia (${Math.floor(state.energy)})</span>
           </div>
         </div>
 
@@ -1976,7 +1978,7 @@ export class CyberSecurityModal {
           data-action="launch-invasion"
           ${isJailed || lowEnergy ? 'disabled' : ''}
         >
-          ${isJailed ? '🚔 Preso pela PF' : lowEnergy ? '⚡ Energia Insuficiente' : '💀 EXECUTAR INVASÃO'}
+          ${isJailed ? `${icon('police')} Preso pela PF` : lowEnergy ? `${icon('energy')} Energia Insuficiente` : `${icon('skull')} EXECUTAR INVASÃO`}
         </button>
       </div>
     `;
@@ -2004,7 +2006,7 @@ export class CyberSecurityModal {
       <div class="cs-card align-${state.alignment}" role="dialog" aria-modal="true" aria-label="Central Cyber, Segurança e Invasões">
         <div class="cs-header">
           <div class="cs-title-group">
-            <div class="cs-title-icon">${alignExtra.badgeIcon}</div>
+            <div class="cs-title-icon">${icon(alignExtra.badgeIcon)}</div>
             <div>
               <h2 class="cs-title">Central Cyber, Segurança &amp; Submundo</h2>
               <div class="cs-subtitle">
@@ -2016,8 +2018,8 @@ export class CyberSecurityModal {
           </div>
 
           <div class="cs-header-right">
-            <span class="cs-cash-pill">💰 ${escapeHtml(formatMoney(state.cash))}</span>
-            <button type="button" class="cs-close-btn" data-action="close" aria-label="Fechar">✕</button>
+            <span class="cs-cash-pill">${icon('coins')} ${escapeHtml(formatMoney(state.cash))}</span>
+            <button type="button" class="cs-close-btn" data-action="close" aria-label="Fechar">${icon('close')}</button>
           </div>
         </div>
 
@@ -2027,7 +2029,7 @@ export class CyberSecurityModal {
             class="cs-tab-btn${this.activeTab === 'alignment' ? ' active' : ''}"
             data-tab="alignment"
           >
-            🎭 Alinhamento
+            ${icon('mask')} Alinhamento
             <span class="cs-badge">${escapeHtml(alignExtra.shortTitle)}</span>
           </button>
 
@@ -2036,7 +2038,7 @@ export class CyberSecurityModal {
             class="cs-tab-btn${this.activeTab === 'security' ? ' active' : ''}"
             data-tab="security"
           >
-            🕶️ Segurança &amp; Escolta 3D
+            ${icon('bodyguard')} Segurança &amp; Escolta 3D
             ${
               exposureRiskPct >= 60
                 ? `<span class="cs-badge danger">! ${exposureRiskPct}%</span>`
@@ -2049,10 +2051,10 @@ export class CyberSecurityModal {
             class="cs-tab-btn${this.activeTab === 'raids' ? ' active danger-tab' : ''}"
             data-tab="raids"
           >
-            💀 Central de Invasões
+            ${icon('skull')} Central de Invasões
             ${
               state.alignment === 'white'
-                ? '<span class="cs-badge">🔒 White</span>'
+                ? `<span class="cs-badge">${icon('lock')} White</span>`
                 : `<span class="cs-badge danger">${state.successfulRaids} raids</span>`
             }
           </button>
@@ -2109,15 +2111,17 @@ export class CyberSecurityModal {
           const info = ALIGNMENT_INFO[hat];
           const extra = DOCTRINE_EXTRA[hat];
           this.callbacks?.onToast(
-            `${extra.badgeIcon} Doutrina Alterada: ${extra.shortTitle}`,
-            `${info.mrrMult.toFixed(hat === 'black' ? 2 : 1)}x MRR ativo — ${extra.subtitle}`
+            `Doutrina Alterada: ${extra.shortTitle}`,
+            `${info.mrrMult.toFixed(hat === 'black' ? 2 : 1)}x MRR ativo — ${extra.subtitle}`,
+            { icon: extra.badgeIcon }
           );
           this.callbacks?.onStateMutated();
           this.render();
         } else {
           this.callbacks?.onToast(
-            '🔒 Alinhamento Bloqueado',
-            res.reason || 'Alcance o Nível 10 para alterar sua doutrina.'
+            'Alinhamento Bloqueado',
+            res.reason || 'Alcance o Nível 10 para alterar sua doutrina.',
+            { icon: 'lock' }
           );
         }
       });
@@ -2136,11 +2140,11 @@ export class CyberSecurityModal {
             secId === 'bodyguard'
               ? `Agora ${newLvl}/${item?.maxLevel ?? 4} Guarda-Costas 3D escoltam você em tempo real!`
               : `${item?.name ?? secId} evoluído para Nível ${newLvl}!`;
-          this.callbacks?.onToast('🛡️ Segurança Reforçada!', extraMsg);
+          this.callbacks?.onToast('Segurança Reforçada!', extraMsg, { icon: 'shield', tone: 'success' });
           this.callbacks?.onStateMutated();
           this.render();
         } else {
-          this.callbacks?.onToast('🛡️ Segurança', 'Nível ou caixa insuficiente para evoluir este item.');
+          this.callbacks?.onToast('Segurança', 'Nível ou caixa insuficiente para evoluir este item.', { icon: 'shield', tone: 'warn' });
         }
       });
     });
@@ -2178,7 +2182,8 @@ export class CyberSecurityModal {
         title: res.title,
         targetName: rival.startup,
         targetHandle: rival.handle,
-        vectorLabel: `${vector.icon} ${vector.name}`,
+        vectorLabel: vector.name,
+        vectorIcon: vector.icon,
         cashStolen: res.cashStolen,
         heatAdded: res.heatAdded,
         message: res.detail,
@@ -2188,7 +2193,8 @@ export class CyberSecurityModal {
         res.title,
         res.success
           ? `+${formatMoney(res.cashStolen)} roubados • +${Math.round(res.heatAdded)} Heat`
-          : res.detail
+          : res.detail,
+        { icon: res.icon as IconName | undefined, tone: res.tone }
       );
       if (res.ok) {
         this.callbacks?.onStateMutated();

@@ -2,7 +2,7 @@ import { getSeasonFromMonth, MONTH_NAMES, RIVAL_FOUNDERS, ZONES } from '../game/
 import { DEAL_NPCS } from '../game/puzzles';
 import { canTravelTo, formatMoney } from '../game/state';
 import { GameState, StatKey, ZoneDef, ZoneId } from '../game/types';
-import { iconizeHtml } from './icons';
+import { icon, iconizeHtml } from './icons';
 
 export type TravelRankTab = 'travel' | 'rank' | 'skills';
 
@@ -25,25 +25,25 @@ interface SkillMeta {
 const SKILLS_META: SkillMeta[] = [
   {
     key: 'pitch',
-    icon: '🎤',
+    icon: 'mic',
     label: 'Pitch & Vendas',
     effect: '+10% receita de fechamento/pt e bônus de confiança em pitches para VCs.',
   },
   {
     key: 'negociacao',
-    icon: '🤝',
+    icon: 'handshake',
     label: 'Negociação',
     effect: 'Desbloqueia bônus críticos (+12% Confiança) em mesas difíceis como Shenzhen.',
   },
   {
     key: 'tech',
-    icon: '🤖',
+    icon: 'robot',
     label: 'Engenharia AI',
     effect: '+15% MRR dos produtos, mais XP/caixa no Claude Code e bônus técnicos.',
   },
   {
     key: 'distribuicao',
-    icon: '🌍',
+    icon: 'globe',
     label: 'Distribuição Global',
     effect: '+12% multiplicador global de distribuição em todas as fontes de receita.',
   },
@@ -547,13 +547,13 @@ export class TravelAndRankModal {
     const seasonBarHtml = `
       <div class="tr-season-bar">
         <div>
-          📅 <strong>${escapeHtml(monthLabel)} ${state.year}</strong> • Estação Atual:
-          <strong style="color:${isWinter ? '#7dd3fc' : '#fbbf24'}">${isWinter ? '❄️' : '☀️'} ${escapeHtml(season)}</strong>
+          ${icon('calendar')} <strong>${escapeHtml(monthLabel)} ${state.year}</strong> • Estação Atual:
+          <strong style="color:${isWinter ? '#7dd3fc' : '#fbbf24'}">${isWinter ? `${icon('snow')}` : `${icon('sun')}`} ${escapeHtml(season)}</strong>
         </div>
         ${
           !isWinter
-            ? `<button type="button" class="tr-btn winter" data-action="skip-winter">❄️ Avançar Calendário p/ Inverno</button>`
-            : `<span class="tr-pill winter-active">❄️ Temporada de Inverno Ativa em Courchevel (+80%)</span>`
+            ? `<button type="button" class="tr-btn winter" data-action="skip-winter">${icon('snow')} Avançar Calendário p/ Inverno</button>`
+            : `<span class="tr-pill winter-active">${icon('snow')} Temporada de Inverno Ativa em Courchevel (+80%)</span>`
         }
       </div>
     `;
@@ -570,8 +570,8 @@ export class TravelAndRankModal {
           <div>
             ${
               state.level < 30
-                ? `🌍 <strong>Viagens Internacionais desbloqueiam conforme seu nível</strong> (Você está no Nível ${state.level}${currentIsCity ? ' em Founders City' : ''}).${devTools ? ' [DEV] Teste Courchevel ou o End-Game agora:' : ''}`
-                : `🌌 <strong>[DEV] Modo Demo & End-Game</strong>: Acelere direto para o Projeto Singularidade para testar a convergência AGI e o Prestige!`
+                ? `${icon('globe')} <strong>Viagens Internacionais desbloqueiam conforme seu nível</strong> (Você está no Nível ${state.level}${currentIsCity ? ' em Founders City' : ''}).${devTools ? ' [DEV] Teste Courchevel ou o End-Game agora:' : ''}`
+                : `${icon('singularity')} <strong>[DEV] Modo Demo & End-Game</strong>: Acelere direto para o Projeto Singularidade para testar a convergência AGI e o Prestige!`
             }
           </div>
           ${
@@ -579,12 +579,12 @@ export class TravelAndRankModal {
               ? `<div class="tr-demo-actions">
                   ${
                     state.level < 30
-                      ? `<button type="button" class="tr-btn demo" data-action="sandbox-boost">⚡ Pular p/ Nv.30 (Courchevel)</button>`
+                      ? `<button type="button" class="tr-btn demo" data-action="sandbox-boost">${icon('energy')} Pular p/ Nv.30 (Courchevel)</button>`
                       : ''
                   }
                   ${
                     hasSingularityDemo
-                      ? `<button type="button" class="tr-btn singularity" data-action="singularity-demo">🌌 Testar End-Game (Singularidade)</button>`
+                      ? `<button type="button" class="tr-btn singularity" data-action="singularity-demo">${icon('singularity')} Testar End-Game (Singularidade)</button>`
                       : ''
                   }
                 </div>`
@@ -604,25 +604,25 @@ export class TravelAndRankModal {
       const completedCount = zoneDeals.filter((n) => state.completedDeals.includes(n.id)).length;
       const dealsBadge =
         zoneDeals.length > 0
-          ? `<span class="tr-pill">📜 Deals: ${completedCount}/${zoneDeals.length}</span>`
+          ? `<span class="tr-pill">${icon('contract')} Deals: ${completedCount}/${zoneDeals.length}</span>`
           : isCityHub
-            ? `<span class="tr-pill" style="color:var(--hx-accent);">🏙️ Hub Aberto • Carros, Balada & Data Center</span>`
+            ? `<span class="tr-pill" style="color:var(--hx-accent);">${icon('city')} Hub Aberto • Carros, Balada & Data Center</span>`
             : '';
 
       let seasonBadge = '';
       if (zone.id === 'courchevel') {
         seasonBadge = isWinter
-          ? `<span class="tr-pill winter-active">❄️ Inverno Ativo: +80% Retorno</span>`
-          : `<span class="tr-pill winter-off">❄️ Bônus no Inverno (Atual: ${escapeHtml(season)})</span>`;
+          ? `<span class="tr-pill winter-active">${icon('snow')} Inverno Ativo: +80% Retorno</span>`
+          : `<span class="tr-pill winter-off">${icon('snow')} Bônus no Inverno (Atual: ${escapeHtml(season)})</span>`;
       }
 
       let actionHtml = '';
       if (isCurrent) {
-        actionHtml = `<span class="tr-pill" style="color:var(--hx-accent); border-color:rgba(var(--hx-accent-rgb),0.5)">📍 ${isCityHub ? 'Você está em Founders City' : 'Localização Atual'}</span>`;
+        actionHtml = `<span class="tr-pill" style="color:var(--hx-accent); border-color:rgba(var(--hx-accent-rgb),0.5)">${icon('pin')} ${isCityHub ? 'Você está em Founders City' : 'Localização Atual'}</span>`;
       } else if (!travelCheck.ok) {
-        actionHtml = `<button type="button" class="tr-btn primary" disabled>🔒 ${escapeHtml(travelCheck.reason ?? `Nível ${zone.unlockLevel}`)}</button>`;
+        actionHtml = `<button type="button" class="tr-btn primary" disabled>${icon('lock')} ${escapeHtml(travelCheck.reason ?? `Nível ${zone.unlockLevel}`)}</button>`;
       } else {
-        actionHtml = `<button type="button" class="tr-btn primary" data-travel-zone="${zone.id}">${isCityHub ? '🏙️ Voltar p/ Founders City' : '✈️ Viajar Agora'}</button>`;
+        actionHtml = `<button type="button" class="tr-btn primary" data-travel-zone="${zone.id}">${isCityHub ? `${icon('city')} Voltar p/ Founders City` : `${icon('jet')} Viajar Agora`}</button>`;
       }
 
       return `
@@ -636,7 +636,7 @@ export class TravelAndRankModal {
               <span class="tr-pill" style="color:${diffColor}; border-color:${diffColor}55">${escapeHtml(zone.difficulty)}</span>
             </div>
             <div class="tr-zone-meta" style="margin: 10px 0;">
-              <span class="tr-pill">🎯 Nível ${zone.unlockLevel}+</span>
+              <span class="tr-pill">${icon('target')} Nível ${zone.unlockLevel}+</span>
               ${dealsBadge}
               ${seasonBadge}
             </div>
@@ -645,7 +645,7 @@ export class TravelAndRankModal {
           <div class="tr-zone-footer">
             ${
               zone.id === 'courchevel' && !isWinter
-                ? `<button type="button" class="tr-btn winter" data-action="skip-winter">❄️ Ir p/ Inverno</button>`
+                ? `<button type="button" class="tr-btn winter" data-action="skip-winter">${icon('snow')} Ir p/ Inverno</button>`
                 : '<span></span>'
             }
             ${actionHtml}
@@ -707,7 +707,7 @@ export class TravelAndRankModal {
     const rowsHtml = entries
       .map((entry, index) => {
         const rank = index + 1;
-        const medal = entry.crowned ? '👑' : rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '';
+        const medal = entry.crowned ? `${icon('crown')}` : rank === 1 ? `${icon('medal')}` : rank === 2 ? `${icon('medal')}` : rank === 3 ? `${icon('medal')}` : '';
         const rowClass = `rank-row${entry.isMe ? ' me' : ''}${entry.crowned ? ' singularity-winner' : ''}`;
         return `
           <div class="${rowClass}">
@@ -717,7 +717,7 @@ export class TravelAndRankModal {
               ${entry.isMe ? '<span class="tr-pill" style="margin-left:6px; color:#7dd3fc;">VOCÊ</span>' : ''}
               ${
                 entry.crowned
-                  ? '<span class="tr-pill singularity-crown" style="margin-left:6px;">👑🌌 SINGULARIDADE</span>'
+                  ? `<span class="tr-pill singularity-crown" style="margin-left:6px;">${icon('crown')}${icon('singularity')} SINGULARIDADE</span>`
                   : state.singularityAchieved && !entry.isMe
                     ? '<span class="tr-pill" style="margin-left:6px; color:#94a3b8; font-size:0.74rem;">Absorvida</span>'
                     : ''
@@ -726,7 +726,7 @@ export class TravelAndRankModal {
                 ${escapeHtml(entry.handle)} • <span style="color:#c4b5fd; font-weight:700;">MMR ${entry.mmr}</span>
               </div>
             </div>
-            <div class="rank-hide-sm" style="color:#cbd5e1;">📍 ${escapeHtml(getZoneName(entry.zone))}</div>
+            <div class="rank-hide-sm" style="color:#cbd5e1;">${icon('pin')} ${escapeHtml(getZoneName(entry.zone))}</div>
             <div class="rank-hide-sm" style="color:#93c5fd; font-weight:700;">Nv. ${entry.level}</div>
             <div class="rank-val">${escapeHtml(formatMoney(entry.valuation))}</div>
           </div>
@@ -737,24 +737,24 @@ export class TravelAndRankModal {
     return `
       <div class="tr-season-bar">
         <div>
-          🏆 <strong>Leaderboard Global de Startups AI</strong>
+          ${icon('trophy')} <strong>Leaderboard Global de Startups AI</strong>
           ${
             state.singularityAchieved
-              ? ' — <span style="color:#fde047; font-weight:800;">👑 Singularidade Alcançada (#1 Absoluto)</span>'
+              ? ` — <span style="color:#fde047; font-weight:800;">${icon('crown')} Singularidade Alcançada (#1 Absoluto)</span>`
               : ' — Classificação por Valuation & MMR'
           }
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
           ${
             state.singularityAchieved
-              ? `<span class="tr-pill singularity-crown">👑 Coroa da Singularidade</span>`
+              ? `<span class="tr-pill singularity-crown">${icon('crown')} Coroa da Singularidade</span>`
               : ''
           }
-          <span class="tr-pill mmr-pill">⚡ MMR: ${Math.round(state.mmrScore)}</span>
+          <span class="tr-pill mmr-pill">${icon('energy')} MMR: ${Math.round(state.mmrScore)}</span>
           <span class="tr-pill" style="color:#4ade80;">Valuation: ${escapeHtml(formatMoney(state.valuation))}</span>
           ${
             state.prestigeCount > 0
-              ? `<span class="tr-pill" style="color:#fbbf24;">⭐ Prestige x${state.prestigeCount}</span>`
+              ? `<span class="tr-pill" style="color:#fbbf24;">${icon('star')} Prestige x${state.prestigeCount}</span>`
               : ''
           }
         </div>
@@ -773,7 +773,7 @@ export class TravelAndRankModal {
         <div class="tr-skill-card">
           <div>
             <div class="tr-skill-top">
-              <span class="tr-skill-name">${skill.icon} ${escapeHtml(skill.label)}</span>
+              <span class="tr-skill-name">${icon(skill.icon)} ${escapeHtml(skill.label)}</span>
               <span class="tr-skill-lvl">Nv. ${value}</span>
             </div>
             <p class="tr-zone-desc" style="margin-top:8px;">${escapeHtml(skill.effect)}</p>
@@ -799,7 +799,7 @@ export class TravelAndRankModal {
               .map(
                 (contract) => `
                   <div class="tr-contract-item">
-                    <span>📜 ${escapeHtml(contract)}</span>
+                    <span>${icon('contract')} ${escapeHtml(contract)}</span>
                     <span class="tr-pill" style="color:#4ade80; border-color:rgba(74,222,128,0.4)">ATIVO</span>
                   </div>
                 `
@@ -813,13 +813,13 @@ export class TravelAndRankModal {
     return `
       <div class="tr-skills-header">
         <div>
-          ⚡ <strong>Pontos de Skill Disponíveis:</strong>
+          ${icon('energy')} <strong>Pontos de Skill Disponíveis:</strong>
           <span style="font-size:1.15rem; font-weight:900; color:${hasPoints ? '#fbbf24' : '#94a3b8'}; margin-left:6px;">
             ${state.skillPoints}
           </span>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <span class="tr-pill mmr-pill">⚡ MMR: ${Math.round(state.mmrScore)}</span>
+          <span class="tr-pill mmr-pill">${icon('energy')} MMR: ${Math.round(state.mmrScore)}</span>
           <span class="tr-pill" style="color:#4ade80;">MRR Permanente: +${permBonusPct}%</span>
           <span class="tr-pill" style="color:var(--hx-accent);">Distribuição Base: ${state.distribution.toFixed(2)}x</span>
         </div>
@@ -828,7 +828,7 @@ export class TravelAndRankModal {
       <div class="tr-skills-grid">${skillsHtml}</div>
 
       <div class="tr-contracts-section">
-        <h3>📜 Contratos Globais Assinados (${state.activeContracts.length})</h3>
+        <h3>${icon('contract')} Contratos Globais Assinados (${state.activeContracts.length})</h3>
         ${contractsHtml}
       </div>
     `;
@@ -852,17 +852,17 @@ export class TravelAndRankModal {
         <div class="tr-topbar">
           <div class="tr-tabs">
             <button type="button" class="tr-tab-btn${this.activeTab === 'travel' ? ' active' : ''}" data-tab="travel">
-              🌍 Mapa Mundial
+              ${icon('globe')} Mapa Mundial
             </button>
             <button type="button" class="tr-tab-btn${this.activeTab === 'rank' ? ' active' : ''}" data-tab="rank">
-              🏆 Ranking Global
+              ${icon('trophy')} Ranking Global
             </button>
             <button type="button" class="tr-tab-btn${this.activeTab === 'skills' ? ' active' : ''}" data-tab="skills">
-              ⚡ Skills & Contratos
+              ${icon('energy')} Skills & Contratos
               ${state.skillPoints > 0 ? `<span class="tr-tab-badge">${state.skillPoints}</span>` : ''}
             </button>
           </div>
-          <button type="button" class="tr-close-btn" data-action="close" aria-label="Fechar">✕</button>
+          <button type="button" class="tr-close-btn" data-action="close" aria-label="Fechar">${icon('close')}</button>
         </div>
         <div class="tr-body">
           ${tabBody}

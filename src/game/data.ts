@@ -30,7 +30,7 @@ export const SECURITY_ITEMS: SecurityDef[] = [
   {
     id: 'bodyguard',
     name: 'Guarda-Costas 3D (Escolta Tática)',
-    icon: '🕶️',
+    icon: 'bodyguard',
     description:
       'Escolta privada em tempo real que acompanha você pelas ruas e hubs bilionários, bloqueando invasões físicas e extrações.',
     baseCost: 4500,
@@ -43,7 +43,7 @@ export const SECURITY_ITEMS: SecurityDef[] = [
   {
     id: 'armored_kit',
     name: 'Blindagem Nível III-A + Bunker HQ',
-    icon: '🛡️',
+    icon: 'shield',
     description:
       'Blindagem balística nos seus veículos, cofres biométricos e bunker seguro no HQ contra sabotagem corporativa.',
     baseCost: 14000,
@@ -56,7 +56,7 @@ export const SECURITY_ITEMS: SecurityDef[] = [
   {
     id: 'ciso_firewall',
     name: 'CISO + Firewall Zero-Trust IA',
-    icon: '🔐',
+    icon: 'lock',
     description:
       'Diretor de cibersegurança e defesa neural ativa 24/7 que neutraliza zero-days, phishing e ataques de rivais.',
     baseCost: 26000,
@@ -69,7 +69,7 @@ export const SECURITY_ITEMS: SecurityDef[] = [
   {
     id: 'offshore_lawyers',
     name: 'Advogados Offshore & Lobby Global',
-    icon: '⚖️',
+    icon: 'scale',
     description:
       'Banca internacional especialista em habeas corpus, blindagem jurídica e contenção de calor policial (Wanted Heat).',
     baseCost: 55000,
@@ -85,7 +85,7 @@ export const ALIGNMENT_INFO: Record<HatAlignment, AlignmentInfo> = {
   white: {
     id: 'white',
     name: 'White Hat (Compliance & Ética)',
-    icon: '🛡️',
+    icon: 'shield',
     color: '#38bdf8',
     mrrMult: 1.0,
     attackFreqLabel: 'Muito Baixa (Sondas raras)',
@@ -96,7 +96,7 @@ export const ALIGNMENT_INFO: Record<HatAlignment, AlignmentInfo> = {
   grey: {
     id: 'grey',
     name: 'Grey Hat (Zona Cinzenta)',
-    icon: '🕶️',
+    icon: 'bodyguard',
     color: '#f59e0b',
     mrrMult: 1.7,
     attackFreqLabel: 'Moderada (Rivais oportunistas)',
@@ -107,7 +107,7 @@ export const ALIGNMENT_INFO: Record<HatAlignment, AlignmentInfo> = {
   black: {
     id: 'black',
     name: 'Black Hat (Sindicato Sombrio)',
-    icon: '💀',
+    icon: 'skull',
     color: '#ef4444',
     mrrMult: 2.85,
     attackFreqLabel: 'Extrema (Guerra entre Black Hats)',
@@ -123,7 +123,7 @@ export const STARTERS: StarterDef[] = [
     name: 'Agente Outbound IA',
     element: 'Fogo • Cashflow Rápido',
     badgeColor: '#f97316',
-    icon: '🔥',
+    icon: 'fire',
     tagline: 'Caixa explosivo desde o Dia 1 com enxame de agentes de vendas.',
     description:
       'Sua startup dispara prospecção hiper-personalizada em escala. Sai da kitnet e compra o primeiro carro muito rápido, mas exige construir moat depois.',
@@ -146,7 +146,7 @@ export const STARTERS: StarterDef[] = [
     name: 'Copilot Vertical B2B',
     element: 'Água • Retenção & Moat',
     badgeColor: '#38bdf8',
-    icon: '💧',
+    icon: 'drop',
     tagline: 'MRR recorrente estável, alto custo de troca e prestígio em VCs.',
     description:
       'IA integrada ao workflow crítico de clientes corporativos. Crescimento sólido, credibilidade instantânea em Courchevel e termos melhores em leilões VC.',
@@ -169,7 +169,7 @@ export const STARTERS: StarterDef[] = [
     name: 'Infra & DevTools Open-Source',
     element: 'Elétrico • Escala & Singularidade',
     badgeColor: '#facc15',
-    icon: '⚡',
+    icon: 'energy',
     tagline: 'Início hardcore na kitnet, domínio absoluto no Vale, China e AGI.',
     description:
       'Motor open-source de inferência e agentes para desenvolvedores. Começa apertado no aluguel, mas escala absurdamente em Compute, XP e Data Centers.',
@@ -339,7 +339,7 @@ export const VERTICALS: VerticalDef[] = [
   {
     id: 'fintech_ai',
     name: 'Fintech de Crédito IA',
-    icon: '💳',
+    icon: 'card',
     category: 'fintech',
     cost: 22000,
     unlockLevel: 12,
@@ -352,7 +352,7 @@ export const VERTICALS: VerticalDef[] = [
   {
     id: 'shenzhen_hw',
     name: 'Linha de Chips & Hardware',
-    icon: '🔌',
+    icon: 'plug',
     category: 'hardware',
     cost: 95000,
     unlockLevel: 22,
@@ -365,7 +365,7 @@ export const VERTICALS: VerticalDef[] = [
   {
     id: 'mega_datacenter',
     name: 'Mega Data Center Próprio',
-    icon: '🖥️',
+    icon: 'datacenter',
     category: 'datacenter',
     cost: 260000,
     unlockLevel: 30,
@@ -378,7 +378,7 @@ export const VERTICALS: VerticalDef[] = [
   {
     id: 'foundation_ai',
     name: 'Criar IA do Zero (Foundation Model)',
-    icon: '🧬',
+    icon: 'dna',
     category: 'foundation',
     cost: 750000,
     unlockLevel: 36,
@@ -392,7 +392,7 @@ export const VERTICALS: VerticalDef[] = [
   {
     id: 'singularity_core',
     name: 'PROJETO SINGULARIDADE (AGI)',
-    icon: '🌌',
+    icon: 'singularity',
     category: 'singularity',
     cost: 2_200_000,
     unlockLevel: 40,
@@ -505,7 +505,7 @@ export const CITY_LANDMARKS: WorldLandmark[] = [
   {
     id: 'home',
     label: 'Sua Casa / Kitnet',
-    icon: '🏠',
+    icon: 'home',
     color: '#38bdf8',
     x: -18,
     z: 18,
@@ -514,7 +514,7 @@ export const CITY_LANDMARKS: WorldLandmark[] = [
   {
     id: 'hq',
     label: 'Sua Empresa (HQ)',
-    icon: '🏢',
+    icon: 'hq',
     color: '#818cf8',
     x: -18,
     z: -18,
@@ -523,7 +523,7 @@ export const CITY_LANDMARKS: WorldLandmark[] = [
   {
     id: 'dealership',
     label: 'Concessionária',
-    icon: '🚗',
+    icon: 'car',
     color: '#f59e0b',
     x: 18,
     z: 18,
@@ -532,7 +532,7 @@ export const CITY_LANDMARKS: WorldLandmark[] = [
   {
     id: 'club',
     label: 'Balada Club Zero',
-    icon: '🪩',
+    icon: 'club',
     color: '#ec4899',
     x: 18,
     z: -18,
@@ -541,7 +541,7 @@ export const CITY_LANDMARKS: WorldLandmark[] = [
   {
     id: 'airport',
     label: 'Jato Executivo (Mundo)',
-    icon: '✈️',
+    icon: 'jet',
     color: '#22d3ee',
     x: 0,
     z: -34,
@@ -550,7 +550,7 @@ export const CITY_LANDMARKS: WorldLandmark[] = [
   {
     id: 'datacenter',
     label: 'Data Center & Singularidade',
-    icon: '🌌',
+    icon: 'singularity',
     color: '#a855f7',
     x: 32,
     z: 0,
@@ -563,7 +563,7 @@ export const TEAM_ROLES: TeamRoleDef[] = [
     id: 'sdr_junior',
     name: 'SDR Júnior (Cold Outbound)',
     category: 'sdr',
-    icon: '📞',
+    icon: 'phone',
     description: 'Prospecta leads no LinkedIn e cold mail para encher seu funil.',
     baseCost: 85,
     costMult: 1.24,
@@ -579,7 +579,7 @@ export const TEAM_ROLES: TeamRoleDef[] = [
     id: 'closer_pleno',
     name: 'Vendedor Closer B2B',
     category: 'closer',
-    icon: '🤝',
+    icon: 'handshake',
     description: 'Faz calls de fechamento e converte leads em receita recorrente.',
     baseCost: 220,
     costMult: 1.26,
@@ -595,7 +595,7 @@ export const TEAM_ROLES: TeamRoleDef[] = [
     id: 'dev_claude',
     name: 'Engenheiro AI + Claude Code',
     category: 'tech',
-    icon: '🤖',
+    icon: 'robot',
     description: 'Shippa agentes e features com Claude Code, gerando XP e MRR.',
     baseCost: 480,
     costMult: 1.28,
@@ -611,7 +611,7 @@ export const TEAM_ROLES: TeamRoleDef[] = [
     id: 'sdr_ai',
     name: 'SDR Elite + Enxame de Agentes',
     category: 'sdr',
-    icon: '⚡',
+    icon: 'energy',
     description: 'Outbound automatizado com IA hiper-personalizada em escala.',
     baseCost: 1600,
     costMult: 1.28,
@@ -627,7 +627,7 @@ export const TEAM_ROLES: TeamRoleDef[] = [
     id: 'closer_enterprise',
     name: 'Head Closer Enterprise',
     category: 'closer',
-    icon: '💼',
+    icon: 'briefcase',
     description: 'Fecha contratos anuais de 6 dígitos com C-levels e bancos.',
     baseCost: 4200,
     costMult: 1.3,
@@ -643,7 +643,7 @@ export const TEAM_ROLES: TeamRoleDef[] = [
     id: 'growth_hacker',
     name: 'VP de Distribuição Global',
     category: 'growth',
-    icon: '🌍',
+    icon: 'globe',
     description: 'Multiplica sua distribuição em canais internacionais e parcerias.',
     baseCost: 11500,
     costMult: 1.32,
@@ -661,7 +661,7 @@ export const AI_PRODUCTS: AIProductDef[] = [
   {
     id: 'claude_mvp',
     name: 'MVP no Claude Code',
-    icon: '💻',
+    icon: 'terminal',
     description: 'Seu primeiro micro-SaaS codado sozinho de madrugada. Aumenta ganho por deploy.',
     baseCost: 60,
     costMult: 1.32,
@@ -673,7 +673,7 @@ export const AI_PRODUCTS: AIProductDef[] = [
   {
     id: 'ai_sdr_bot',
     name: 'Agente SDR Autônomo',
-    icon: '🎯',
+    icon: 'target',
     description: 'IA que qualifica leads no WhatsApp e agenda reuniões 24/7.',
     baseCost: 350,
     costMult: 1.34,
@@ -685,7 +685,7 @@ export const AI_PRODUCTS: AIProductDef[] = [
   {
     id: 'copilot_saas',
     name: 'Copilot Vertical B2B',
-    icon: '🧠',
+    icon: 'brain',
     description: 'Plataforma de IA verticalizada com alta retenção e expansão de conta.',
     baseCost: 1900,
     costMult: 1.35,
@@ -697,7 +697,7 @@ export const AI_PRODUCTS: AIProductDef[] = [
   {
     id: 'voice_ai',
     name: 'Voice AI Closer em Tempo Real',
-    icon: '🎙️',
+    icon: 'mic',
     description: 'Voz neural ultra-baixa latência que atende e fecha vendas em 12 idiomas.',
     baseCost: 8500,
     costMult: 1.36,
@@ -709,7 +709,7 @@ export const AI_PRODUCTS: AIProductDef[] = [
   {
     id: 'custom_llm',
     name: 'Modelo Proprietário + Cluster GPU',
-    icon: '🔥',
+    icon: 'fire',
     description: 'Infra própria de inferência com margem bruta de 88% e moat defensável.',
     baseCost: 32000,
     costMult: 1.38,
@@ -721,7 +721,7 @@ export const AI_PRODUCTS: AIProductDef[] = [
   {
     id: 'global_os',
     name: 'Enterprise AI OS Global',
-    icon: '🚀',
+    icon: 'rocket',
     description: 'Sistema operacional de agentes usado por Fortune 500 no mundo todo.',
     baseCost: 120000,
     costMult: 1.4,

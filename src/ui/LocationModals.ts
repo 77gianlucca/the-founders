@@ -1,5 +1,6 @@
 import { patchInPlace } from './domPatch';
-import { iconizeHtml } from './icons';
+import { icon, IconName, iconizeHtml } from './icons';
+import type { ToastOpts } from './Toasts';
 import {
   AI_PRODUCTS,
   CARS,
@@ -56,7 +57,7 @@ export interface LocationCallbacks {
   onCarEquipped: () => void;
   onSingularityVictory: () => void;
   onPrestige: () => void;
-  onToast: (title: string, msg: string) => void;
+  onToast: (title: string, msg: string, opts?: ToastOpts) => void;
   onClose: () => void;
 }
 
@@ -714,12 +715,12 @@ export class LocationModals {
   };
 
   /** Notificações de ações feitas pelo celular caem do topo da tela do aparelho. */
-  private toast(title: string, msg: string): void {
+  private toast(title: string, msg: string, opts?: ToastOpts): void {
     if (this.mode === 'phone' && this.overlay) {
-      showPhoneNotification(this.overlay.querySelector<HTMLElement>('.ph-device'), title, msg);
+      showPhoneNotification(this.overlay.querySelector<HTMLElement>('.ph-device'), title, msg, opts?.icon);
       return;
     }
-    this.callbacks?.onToast(title, msg);
+    this.callbacks?.onToast(title, msg, opts);
   }
 
   private navigatePhone(app: PhoneApp): void {
@@ -892,7 +893,7 @@ export class LocationModals {
       case 'home': {
         const home = HOMES[state.homeTier] ?? HOMES[0];
         return {
-          icon: '🏠',
+          icon: 'home',
           title: 'Sua Casa / Residência',
           subtitle: `${home.name} • Aluguel: ${formatMoney(home.monthlyRent)}/mês`,
           themeClass: '',
@@ -900,49 +901,49 @@ export class LocationModals {
       }
       case 'dealership':
         return {
-          icon: '🚗',
+          icon: 'car',
           title: 'Concessionária Founders Motors',
           subtitle: 'Compre, equipe e dirija por Founders City pressionando [F] perto do carro!',
           themeClass: '',
         };
       case 'club':
         return {
-          icon: '🪩',
+          icon: 'club',
           title: 'Balada Club Zero — Networking & Teoria dos Jogos',
           subtitle: 'Recupere estresse, faça Clout VIP e jogue o Dilema do Prisioneiro com rivais!',
           themeClass: 'theme-club',
         };
       case 'hq':
         return {
-          icon: '🏢',
+          icon: 'hq',
           title: `HQ — ${state.startupName}`,
           subtitle: `Time, IA Stack, Prédio 3D & Leilões de VC • Equity do Founder: ${state.equity.toFixed(1)}%`,
           themeClass: '',
         };
       case 'datacenter':
         return {
-          icon: '🌌',
+          icon: 'singularity',
           title: 'Império, Fintech & Projeto Singularidade',
           subtitle: 'Verticais bilionárias, Compute em PetaFLOPS e convergência AGI',
           themeClass: 'theme-singularity',
         };
       case 'airport':
         return {
-          icon: '✈️',
+          icon: 'jet',
           title: 'Hangar Executivo — Viagens Globais',
           subtitle: 'Courchevel (Alpes), Vale do Silício e Shenzhen Tech Hub',
           themeClass: '',
         };
       case 'phone':
         return {
-          icon: '📱',
+          icon: 'phone',
           title: `Smartphone de ${state.founderName}`,
           subtitle: `${state.startupName} • Nv.${state.level} • MMR ${Math.round(state.mmrScore)} • [TAB]`,
           themeClass: '',
         };
       case 'victory':
         return {
-          icon: '👑',
+          icon: 'crown',
           title: 'PROJETO SINGULARIDADE — CONVERGÊNCIA COMPLETA',
           subtitle: `${state.startupName} atingiu o topo absoluto da civilização humana`,
           themeClass: 'theme-victory',
@@ -960,7 +961,7 @@ export class LocationModals {
     const rentBanner = state.rentDueAlert
       ? `
         <div class="lm-banner warn">
-          <div>⚠️ <strong>Aluguel apertado!</strong> Sua residência custa <strong>${escapeHtml(formatMoney(currentHome.monthlyRent))}/mês</strong>. Faça sprints no Claude Code ou escale sua receita!</div>
+          <div>${icon('alert')} <strong>Aluguel apertado!</strong> Sua residência custa <strong>${escapeHtml(formatMoney(currentHome.monthlyRent))}/mês</strong>. Faça sprints no Claude Code ou escale sua receita!</div>
         </div>
       `
       : '';
@@ -974,15 +975,15 @@ export class LocationModals {
 
       let buttonHtml = '';
       if (isCurrent) {
-        buttonHtml = `<span class="lm-pill pos">🏠 Residência Atual</span>`;
+        buttonHtml = `<span class="lm-pill pos">${icon('home')} Residência Atual</span>`;
       } else if (isPassed) {
-        buttonHtml = `<span class="lm-pill cyan">✓ Superada</span>`;
+        buttonHtml = `<span class="lm-pill cyan">${icon('check')} Superada</span>`;
       } else if (!isNext) {
         buttonHtml = `<button type="button" class="lm-btn ghost full" disabled><span>Mude para o nível anterior primeiro</span><span>${escapeHtml(formatMoney(h.cost))}</span></button>`;
       } else {
         buttonHtml = `
           <button type="button" class="lm-btn primary full" data-action="upgrade-home" ${canBuy ? '' : 'disabled'}>
-            <span>${locked ? `🔒 Requer Nível ${h.unlockLevel}` : '🔑 Mudar de Casa Agora'}</span>
+            <span>${locked ? `${icon('lock')} Requer Nível ${h.unlockLevel}` : `${icon('key')} Mudar de Casa Agora`}</span>
             <span>${escapeHtml(formatMoney(h.cost))}</span>
           </button>
         `;
@@ -993,15 +994,15 @@ export class LocationModals {
           <div>
             <div class="lm-item-head">
               <div>
-                <h4 class="lm-item-title">${h.tier === 0 ? '🏚️' : h.tier === 1 ? '🛋️' : h.tier === 2 ? '🏙️' : h.tier === 3 ? '🌆' : '🏰'} ${escapeHtml(h.name)}</h4>
+                <h4 class="lm-item-title">${h.tier === 0 ? `${icon('home')}` : h.tier === 1 ? `${icon('sofa')}` : h.tier === 2 ? `${icon('city')}` : h.tier === 3 ? `${icon('tower')}` : `${icon('castle')}`} ${escapeHtml(h.name)}</h4>
                 <div class="lm-item-sub">Tier ${h.tier + 1} • Aluguel: ${escapeHtml(formatMoney(h.monthlyRent))}/mês</div>
               </div>
               <span class="lm-pill">Nv.${h.unlockLevel}+</span>
             </div>
             <p class="lm-item-desc" style="margin-top:8px;">${escapeHtml(h.description)}</p>
             <div class="lm-tags" style="margin-top:10px;">
-              <span class="lm-pill cyan">⚡ +${h.maxEnergyBonus} Energia Máx</span>
-              <span class="lm-pill amber">✨ +${h.cloutBonus} Clout</span>
+              <span class="lm-pill cyan">${icon('energy')} +${h.maxEnergyBonus} Energia Máx</span>
+              <span class="lm-pill amber">${icon('sparkle')} +${h.cloutBonus} Clout</span>
             </div>
           </div>
           <div>${buttonHtml}</div>
@@ -1013,7 +1014,7 @@ export class LocationModals {
       ${rentBanner}
       <div class="lm-banner">
         <div>
-          <div style="font-size:1rem; font-weight:800; color:#ffffff;">🏠 ${escapeHtml(currentHome.name)}</div>
+          <div style="font-size:1rem; font-weight:800; color:#ffffff;">${icon('home')} ${escapeHtml(currentHome.name)}</div>
           <div style="font-size:0.8rem; color:#94a3b8; margin-top:3px;">
             Aluguel mensal: <strong style="color:#fde68a;">${escapeHtml(formatMoney(currentHome.monthlyRent))}</strong> •
             Energia Máx: <strong style="color:var(--hx-accent);">${state.maxEnergy}</strong> •
@@ -1021,14 +1022,14 @@ export class LocationModals {
           </div>
         </div>
         <button type="button" class="lm-btn success" data-action="rest-home">
-          🛌 Dormir &amp; Recuperar Energia
+          ${icon('bed')} Dormir &amp; Recuperar Energia
         </button>
       </div>
 
       <div class="lm-meters-grid">
         <div class="lm-meter-card">
           <div class="lm-meter-head">
-            <span>⚡ Energia do Founder</span>
+            <span>${icon('energy')} Energia do Founder</span>
             <span class="lm-meter-val">${Math.round(state.energy)} / ${state.maxEnergy}</span>
           </div>
           <div class="lm-bar-track">
@@ -1037,7 +1038,7 @@ export class LocationModals {
         </div>
         <div class="lm-meter-card">
           <div class="lm-meter-head">
-            <span>🧠 Estresse / Burnout</span>
+            <span>${icon('brain')} Estresse / Burnout</span>
             <span class="lm-meter-val">${stressPct}%</span>
           </div>
           <div class="lm-bar-track">
@@ -1047,7 +1048,7 @@ export class LocationModals {
       </div>
 
       <div class="lm-section-heading">
-        <span>🔑 Evolução Imobiliária (Da Kitnet à Mansão Inteligente)</span>
+        <span>${icon('key')} Evolução Imobiliária (Da Kitnet à Mansão Inteligente)</span>
       </div>
       <div class="lm-grid-2">${homesHtml}</div>
     `;
@@ -1068,13 +1069,13 @@ export class LocationModals {
 
       let btnHtml = '';
       if (equipped) {
-        btnHtml = `<button type="button" class="lm-btn ghost full" disabled><span>✅ Equipado na Rua (Pressione [F])</span><span>ATIVO</span></button>`;
+        btnHtml = `<button type="button" class="lm-btn ghost full" disabled><span>${icon('check')} Equipado na Rua (Pressione [F])</span><span>ATIVO</span></button>`;
       } else if (owned) {
-        btnHtml = `<button type="button" class="lm-btn primary full" data-car-id="${escapeHtml(car.id)}"><span>🔑 Dirigir Agora (Equipar)</span><span>NA GARAGEM</span></button>`;
+        btnHtml = `<button type="button" class="lm-btn primary full" data-car-id="${escapeHtml(car.id)}"><span>${icon('key')} Dirigir Agora (Equipar)</span><span>NA GARAGEM</span></button>`;
       } else {
         btnHtml = `
           <button type="button" class="lm-btn amber full" data-car-id="${escapeHtml(car.id)}" ${canBuy ? '' : 'disabled'}>
-            <span>${locked ? `🔒 Requer Nível ${car.unlockLevel}` : '🚗 Comprar &amp; Equipar'}</span>
+            <span>${locked ? `${icon('lock')} Requer Nível ${car.unlockLevel}` : `${icon('car')} Comprar &amp; Equipar`}</span>
             <span>${escapeHtml(formatMoney(car.cost))}</span>
           </button>
         `;
@@ -1089,13 +1090,13 @@ export class LocationModals {
                 <h4 class="lm-item-title">${escapeHtml(car.name)}</h4>
                 <div class="lm-item-sub">Tier ${car.tier} • ${escapeHtml(getCarStyleLabel(car.style))}</div>
               </div>
-              <span class="lm-pill">${owned ? '✓ SEU' : `Nv.${car.unlockLevel}+`}</span>
+              <span class="lm-pill">${owned ? `${icon('check')} SEU` : `Nv.${car.unlockLevel}+`}</span>
             </div>
             <p class="lm-item-desc" style="margin-top:8px;">${escapeHtml(car.description)}</p>
             <div class="lm-tags" style="margin-top:10px;">
-              <span class="lm-pill cyan">🏎️ ${displayKmh} km/h</span>
-              <span class="lm-pill pos">⚡ Acel ${car.accel}</span>
-              <span class="lm-pill amber">✨ +${car.cloutBonus} Clout</span>
+              <span class="lm-pill cyan">${icon('car')} ${displayKmh} km/h</span>
+              <span class="lm-pill pos">${icon('energy')} Acel ${car.accel}</span>
+              <span class="lm-pill amber">${icon('sparkle')} +${car.cloutBonus} Clout</span>
             </div>
           </div>
           <div>${btnHtml}</div>
@@ -1107,14 +1108,14 @@ export class LocationModals {
       <div class="lm-banner">
         <div>
           <div style="font-size:0.95rem; font-weight:800; color:#ffffff;">
-            🚘 Garagem Atual: <span style="color:var(--hx-accent);">${equippedDef ? escapeHtml(equippedDef.name) : 'A pé (Nenhum carro equipado)'}</span>
+            ${icon('car')} Garagem Atual: <span style="color:var(--hx-accent);">${equippedDef ? escapeHtml(equippedDef.name) : 'A pé (Nenhum carro equipado)'}</span>
           </div>
           <div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">
-            💡 <strong>Dica:</strong> Aproxime-se do seu carro estacionado em Founders City e pressione <strong>[F]</strong> para entrar e dirigir pela cidade!
+            ${icon('idea')} <strong>Dica:</strong> Aproxime-se do seu carro estacionado em Founders City e pressione <strong>[F]</strong> para entrar e dirigir pela cidade!
           </div>
         </div>
         <div class="lm-tags">
-          <span class="lm-pill amber">✨ Clout: ${state.clout}</span>
+          <span class="lm-pill amber">${icon('sparkle')} Clout: ${state.clout}</span>
           <span class="lm-pill pos">Mult. Clout: ${eco.cloutMult.toFixed(2)}x</span>
         </div>
       </div>
@@ -1136,7 +1137,7 @@ export class LocationModals {
       const isNeg = !o.ok || o.cashDelta < 0 || o.guanxiDelta < 0;
       const rivalBadge = o.rivalChoice
         ? `<span class="lm-pill ${o.rivalChoice === 'cooperate' ? 'pos' : 'rose'}">${
-            o.rivalChoice === 'cooperate' ? '🤝 Rival Cooperou' : '🗡️ Rival Traiu'
+            o.rivalChoice === 'cooperate' ? `${icon('handshake')} Rival Cooperou` : `${icon('dagger')} Rival Traiu`
           }</span>`
         : '';
 
@@ -1171,7 +1172,7 @@ export class LocationModals {
       outcomeHtml = `
         <div class="lm-club-result${isNeg ? ' negative' : ''}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong style="font-size:0.98rem; color:#ffffff;">${escapeHtml(o.title)}</strong>
+            <strong style="font-size:0.98rem; color:#ffffff;">${o.icon ? icon(o.icon) : ''} ${escapeHtml(o.title)}</strong>
             ${rivalBadge}
           </div>
           <p style="margin:6px 0 9px; font-size:0.84rem; color:#e2e8f0; line-height:1.45;">${escapeHtml(o.detail)}</p>
@@ -1184,7 +1185,7 @@ export class LocationModals {
       <div class="lm-meters-grid">
         <div class="lm-meter-card">
           <div class="lm-meter-head">
-            <span>🔥 Estresse</span>
+            <span>${icon('fire')} Estresse</span>
             <span class="lm-meter-val">${stressPct}%</span>
           </div>
           <div class="lm-bar-track">
@@ -1193,7 +1194,7 @@ export class LocationModals {
         </div>
         <div class="lm-meter-card">
           <div class="lm-meter-head">
-            <span>🤝 Guanxi (Reputação)</span>
+            <span>${icon('handshake')} Guanxi (Reputação)</span>
             <span class="lm-meter-val">${guanxiPct}/100</span>
           </div>
           <div class="lm-bar-track">
@@ -1202,7 +1203,7 @@ export class LocationModals {
         </div>
         <div class="lm-meter-card">
           <div class="lm-meter-head">
-            <span>⚡ Energia • ✨ Clout</span>
+            <span>${icon('energy')} Energia • ${icon('sparkle')} Clout</span>
             <span class="lm-meter-val">${Math.round(state.energy)}/${state.maxEnergy} • ${state.clout}</span>
           </div>
           <div class="lm-bar-track">
@@ -1217,7 +1218,7 @@ export class LocationModals {
         <div class="lm-item-card">
           <div>
             <div class="lm-item-head">
-              <h4 class="lm-item-title">🪩 1. Curtir a Pista</h4>
+              <h4 class="lm-item-title">${icon('club')} 1. Curtir a Pista</h4>
               <span class="lm-pill cyan">${state.cash >= 120 ? '$120' : 'Grátis (Kitnet)'}</span>
             </div>
             <p class="lm-item-desc" style="margin-top:8px;">
@@ -1230,7 +1231,7 @@ export class LocationModals {
             </div>
           </div>
           <button type="button" class="lm-btn neon full" data-club-action="dance">
-            <span>🎧 Curtir a Pista</span>
+            <span>${icon('headphones')} Curtir a Pista</span>
             <span>${state.cash >= 120 ? '$120' : 'Lista Amiga'}</span>
           </button>
         </div>
@@ -1238,7 +1239,7 @@ export class LocationModals {
         <div class="lm-item-card">
           <div>
             <div class="lm-item-head">
-              <h4 class="lm-item-title">🥂 2. Camarote VIP + Garrafa</h4>
+              <h4 class="lm-item-title">${icon('glass')} 2. Camarote VIP + Garrafa</h4>
               <span class="lm-pill amber">$1.5K</span>
             </div>
             <p class="lm-item-desc" style="margin-top:8px;">
@@ -1252,7 +1253,7 @@ export class LocationModals {
             </div>
           </div>
           <button type="button" class="lm-btn amber full" data-club-action="vip_table" ${state.cash >= 1500 ? '' : 'disabled'}>
-            <span>🍾 Fechar Camarote VIP</span>
+            <span>${icon('bottle')} Fechar Camarote VIP</span>
             <span>$1.5K</span>
           </button>
         </div>
@@ -1261,7 +1262,7 @@ export class LocationModals {
       <div class="lm-banner neon" style="flex-direction:column; align-items:stretch;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
-            <h4 class="lm-item-title" style="font-size:1.05rem;">♟️ 3. Mesa Secreta — Dilema do Prisioneiro (Teoria dos Jogos)</h4>
+            <h4 class="lm-item-title" style="font-size:1.05rem;">${icon('chess')} 3. Mesa Secreta — Dilema do Prisioneiro (Teoria dos Jogos)</h4>
             <div style="font-size:0.81rem; color:#e2e8f0; margin-top:3px;">
               Um founder rival na Club Zero propõe um pacto de mercado / co-selling valendo <strong>~${escapeHtml(formatMoney(stake))}</strong>!
             </div>
@@ -1275,18 +1276,18 @@ export class LocationModals {
           <thead>
             <tr>
               <th>Sua Jogada \\ Jogada do Rival</th>
-              <th>🤝 Rival Coopera</th>
-              <th>🗡️ Rival Trai (Dumping)</th>
+              <th>${icon('handshake')} Rival Coopera</th>
+              <th>${icon('dagger')} Rival Trai (Dumping)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>🤝 Você Coopera</strong></td>
+              <td><strong>${icon('handshake')} Você Coopera</strong></td>
               <td><strong style="color:#6ee7b7;">Win-Win:</strong> +${escapeHtml(formatMoney(Math.round(stake * 1.45)))} • +15 Clout • +10 Guanxi • -15 Estresse</td>
               <td><strong style="color:#fde68a;">Honrado:</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.5)))} • +5 Clout • +8 Guanxi</td>
             </tr>
             <tr>
-              <td><strong>🗡️ Você Trai / Dumping</strong></td>
+              <td><strong>${icon('dagger')} Você Trai / Dumping</strong></td>
               <td><strong style="color:#fbbf24;">Golpe:</strong> +${escapeHtml(formatMoney(Math.round(stake * 2.5)))} • -25 Guanxi • -4 Clout</td>
               <td><strong style="color:#fda4af;">Guerra (Nash):</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.85)))} • -10 Guanxi • +22 Estresse</td>
             </tr>
@@ -1295,10 +1296,10 @@ export class LocationModals {
 
         <div class="lm-grid-2">
           <button type="button" class="lm-btn success" data-club-action="prisoner_cooperate">
-            🤝 Cooperar (Dividir Margem &amp; Ganhar Guanxi)
+            ${icon('handshake')} Cooperar (Dividir Margem &amp; Ganhar Guanxi)
           </button>
           <button type="button" class="lm-btn danger" data-club-action="prisoner_betray">
-            🗡️ Trair / Fazer Dumping (Roubar Caixa Agora)
+            ${icon('dagger')} Trair / Fazer Dumping (Roubar Caixa Agora)
           </button>
         </div>
       </div>
@@ -1317,8 +1318,8 @@ export class LocationModals {
           <div>
             <div class="lm-item-head">
               <div>
-                <h4 class="lm-item-title">${escapeHtml(r.icon)} ${escapeHtml(r.name)}</h4>
-                <div class="lm-item-sub">${locked ? `🔒 Requer Nível ${r.unlockLevel}` : `No time: ${count}`}</div>
+                <h4 class="lm-item-title">${icon(r.icon)} ${escapeHtml(r.name)}</h4>
+                <div class="lm-item-sub">${locked ? `${icon('lock')} Requer Nível ${r.unlockLevel}` : `No time: ${count}`}</div>
               </div>
               <span class="lm-pill cyan">x${count}</span>
             </div>
@@ -1364,8 +1365,8 @@ export class LocationModals {
           <div>
             <div class="lm-item-head">
               <div>
-                <h4 class="lm-item-title">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</h4>
-                <div class="lm-item-sub">${locked ? `🔒 Requer Nível ${p.unlockLevel}` : `Versão v${lvl}.0`}</div>
+                <h4 class="lm-item-title">${icon(p.icon)} ${escapeHtml(p.name)}</h4>
+                <div class="lm-item-sub">${locked ? `${icon('lock')} Requer Nível ${p.unlockLevel}` : `Versão v${lvl}.0`}</div>
               </div>
               <span class="lm-pill violet">v${lvl}</span>
             </div>
@@ -1401,14 +1402,14 @@ export class LocationModals {
       const isNext = state.officeTier + 1 === o.tier;
       const locked = state.level < o.unlockLevel;
       const canBuy = isNext && !locked && state.cash >= o.cost;
-      const icon = o.tier === 0 ? '💻' : o.tier === 1 ? '🏢' : o.tier === 2 ? '🏙️' : '👑';
+      const tierIcon = o.tier === 0 ? `${icon('terminal')}` : o.tier === 1 ? `${icon('hq')}` : o.tier === 2 ? `${icon('city')}` : `${icon('crown')}`;
 
       return `
         <div class="lm-item-card${owned ? ' active-owned' : locked ? ' locked' : ''}">
           <div>
             <div class="lm-item-head">
               <div>
-                <h4 class="lm-item-title">${icon} ${escapeHtml(o.name)}</h4>
+                <h4 class="lm-item-title">${tierIcon} ${escapeHtml(o.name)}</h4>
                 <div class="lm-item-sub">${escapeHtml(o.subtitle)}</div>
               </div>
               <span class="lm-pill ${owned ? 'pos' : 'cyan'}">${owned ? 'ATIVO' : `Nv.${o.unlockLevel}+`}</span>
@@ -1421,7 +1422,7 @@ export class LocationModals {
           </div>
           ${
             owned
-              ? `<span class="lm-pill pos">✓ Sede Conquistada</span>`
+              ? `<span class="lm-pill pos">${icon('check')} Sede Conquistada</span>`
               : `<button type="button" class="lm-btn primary full" data-action="upgrade-office" ${canBuy ? '' : 'disabled'}>
                   <span>${!isNext ? 'Evolua o anterior primeiro' : locked ? `Requer Nível ${o.unlockLevel}` : 'Expandir Prédio HQ'}</span>
                   <span>${escapeHtml(formatMoney(o.cost))}</span>
@@ -1433,7 +1434,7 @@ export class LocationModals {
 
     return `
       <div class="lm-banner">
-        <div>🏢 <strong>Sede Corporativa em Founders City</strong> — Cada upgrade multiplica toda a receita da empresa!</div>
+        <div>${icon('hq')} <strong>Sede Corporativa em Founders City</strong> — Cada upgrade multiplica toda a receita da empresa!</div>
         <span class="lm-pill cyan">Tier Atual: ${state.officeTier + 1}/${OFFICE_TIERS.length}</span>
       </div>
       <div class="lm-grid-2">${officesHtml}</div>
@@ -1446,10 +1447,10 @@ export class LocationModals {
       const unlocked = state.valuation >= round.minValuation;
 
       const statusBadge = completed
-        ? `<span class="lm-pill pos">✅ Rodada Captada</span>`
+        ? `<span class="lm-pill pos">${icon('check')} Rodada Captada</span>`
         : unlocked
-          ? `<span class="lm-pill amber">🔥 Leilão Aberto • 3 VCs Disputando!</span>`
-          : `<span class="lm-pill">🔒 Requer Valuation ${escapeHtml(formatMoney(round.minValuation))}</span>`;
+          ? `<span class="lm-pill amber">${icon('fire')} Leilão Aberto • 3 VCs Disputando!</span>`
+          : `<span class="lm-pill">${icon('lock')} Requer Valuation ${escapeHtml(formatMoney(round.minValuation))}</span>`;
 
       const offersHtml = round.offers
         .map((offer, idx) => {
@@ -1459,7 +1460,7 @@ export class LocationModals {
           return `
             <div class="lm-vc-offer">
               <div>
-                <div style="font-weight:800; font-size:0.93rem; color:#ffffff;">🏦 ${escapeHtml(offer.vcName)}</div>
+                <div style="font-weight:800; font-size:0.93rem; color:#ffffff;">${icon('bank')} ${escapeHtml(offer.vcName)}</div>
                 <div class="lm-tags" style="margin:8px 0;">
                   <span class="lm-pill pos">+${escapeHtml(formatMoney(offer.cash))}</span>
                   <span class="lm-pill rose">-${offer.equityCost}% Equity</span>
@@ -1468,8 +1469,8 @@ export class LocationModals {
                 <div style="font-size:0.74rem; color:#94a3b8; margin-bottom:6px;">
                   Post-Money implícito: <strong style="color:#e2e8f0;">${escapeHtml(formatMoney(impliedPostMoney))}</strong>
                 </div>
-                <div style="font-size:0.77rem; color:#6ee7b7; margin-bottom:4px;">✓ ${escapeHtml(offer.perk)}</div>
-                <div style="font-size:0.76rem; color:#fda4af;">⚠ ${escapeHtml(offer.risk)}</div>
+                <div style="font-size:0.77rem; color:#6ee7b7; margin-bottom:4px;">${icon('check')} ${escapeHtml(offer.perk)}</div>
+                <div style="font-size:0.76rem; color:#fda4af;">${icon('alert')} ${escapeHtml(offer.risk)}</div>
               </div>
               <button
                 type="button"
@@ -1485,7 +1486,7 @@ export class LocationModals {
                       ? 'Valuation Insuficiente'
                       : tooDilutive
                         ? 'Equity Mínimo (10%)'
-                        : '✍️ Assinar Term Sheet'
+                        : `${icon('pen')} Assinar Term Sheet`
                 }
               </button>
             </div>
@@ -1497,7 +1498,7 @@ export class LocationModals {
         <div class="lm-vc-round">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
-              <h4 class="lm-item-title">💰 ${escapeHtml(round.name)}</h4>
+              <h4 class="lm-item-title">${icon('coins')} ${escapeHtml(round.name)}</h4>
               <div class="lm-item-sub">Teoria dos Leilões: compare diluição vs cheque imediato vs Smart Money (Distribuição)</div>
             </div>
             ${statusBadge}
@@ -1510,7 +1511,7 @@ export class LocationModals {
     return `
       <div class="lm-banner">
         <div>
-          📊 <strong>Leilões de Venture Capital</strong> — Use a concorrência entre fundos a seu favor sem perder controle acionário!
+          ${icon('chart')} <strong>Leilões de Venture Capital</strong> — Use a concorrência entre fundos a seu favor sem perder controle acionário!
         </div>
         <div class="lm-tags">
           <span class="lm-pill pos">Valuation: ${escapeHtml(formatMoney(state.valuation))}</span>
@@ -1524,10 +1525,10 @@ export class LocationModals {
   private renderHQSubTabsBar(): string {
     return `
       <div class="lm-tabs" style="padding:0 0 12px; background:transparent;">
-        <button type="button" class="lm-tab-btn${this.hqTab === 'team' ? ' active' : ''}" data-hq-tab="team">👥 Time (SDRs &amp; Closers)</button>
-        <button type="button" class="lm-tab-btn${this.hqTab === 'products' ? ' active' : ''}" data-hq-tab="products">🤖 IA Stack (Produtos)</button>
-        <button type="button" class="lm-tab-btn${this.hqTab === 'office' ? ' active' : ''}" data-hq-tab="office">🏢 Evoluir Prédio HQ</button>
-        <button type="button" class="lm-tab-btn${this.hqTab === 'vc' ? ' active' : ''}" data-hq-tab="vc">💰 Leilões de VC</button>
+        <button type="button" class="lm-tab-btn${this.hqTab === 'team' ? ' active' : ''}" data-hq-tab="team">${icon('team')} Time (SDRs &amp; Closers)</button>
+        <button type="button" class="lm-tab-btn${this.hqTab === 'products' ? ' active' : ''}" data-hq-tab="products">${icon('robot')} IA Stack (Produtos)</button>
+        <button type="button" class="lm-tab-btn${this.hqTab === 'office' ? ' active' : ''}" data-hq-tab="office">${icon('hq')} Evoluir Prédio HQ</button>
+        <button type="button" class="lm-tab-btn${this.hqTab === 'vc' ? ' active' : ''}" data-hq-tab="vc">${icon('coins')} Leilões de VC</button>
       </div>
     `;
   }
@@ -1554,9 +1555,9 @@ export class LocationModals {
     if (state.singularityAchieved) {
       singularityActionHtml = `
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-          <span class="lm-pill amber">👑🌌 SINGULARIDADE ALCANÇADA — RANKING GLOBAL #1!</span>
+          <span class="lm-pill amber">${icon('crown')}${icon('singularity')} SINGULARIDADE ALCANÇADA — RANKING GLOBAL #1!</span>
           <button type="button" class="lm-btn cosmic" data-action="open-victory">
-            🏆 Abrir Tela da Singularidade / Prestige 2x
+            ${icon('trophy')} Abrir Tela da Singularidade / Prestige 2x
           </button>
         </div>
       `;
@@ -1567,14 +1568,14 @@ export class LocationModals {
             A convergência avança automaticamente — ou injete Compute &amp; Capital para saltar <strong>+20%</strong> agora!
           </div>
           <button type="button" class="lm-btn cosmic" data-action="boost-singularity" ${canBoost ? '' : 'disabled'}>
-            ⚡ Acelerar Convergência da Singularidade (${boostCost.computeCost} PF + ${escapeHtml(formatMoney(boostCost.cashCost))})
+            ${icon('energy')} Acelerar Convergência da Singularidade (${boostCost.computeCost} PF + ${escapeHtml(formatMoney(boostCost.cashCost))})
           </button>
         </div>
       `;
     } else {
       singularityActionHtml = `
         <div style="font-size:0.81rem; color:#c4b5fd;">
-          🧭 <strong>Rota End-Game:</strong> Mega Data Center Próprio → Criar IA do Zero (Foundation Model) → <strong>PROJETO SINGULARIDADE (AGI)</strong>.
+          ${icon('compass')} <strong>Rota End-Game:</strong> Mega Data Center Próprio → Criar IA do Zero (Foundation Model) → <strong>PROJETO SINGULARIDADE (AGI)</strong>.
         </div>
       `;
     }
@@ -1588,13 +1589,13 @@ export class LocationModals {
       const canAfford = reqMet && levelMet && state.cash >= cost;
       const isSingularity = v.category === 'singularity';
 
-      let btnLabel = lvl === 0 ? '🚀 Lançar Vertical' : `⬆️ Expandir (Nv.${lvl + 1})`;
+      let btnLabel = lvl === 0 ? `${icon('rocket')} Lançar Vertical` : `${icon('arrowUp')} Expandir (Nv.${lvl + 1})`;
       if (!reqMet) {
-        btnLabel = `🔒 Requer ${reqDef ? reqDef.name : v.requires}`;
+        btnLabel = `${icon('lock')} Requer ${escapeHtml(reqDef ? reqDef.name : v.requires ?? '')}`;
       } else if (!levelMet) {
-        btnLabel = `🔒 Requer Nível ${v.unlockLevel}`;
+        btnLabel = `${icon('lock')} Requer Nível ${v.unlockLevel}`;
       } else if (isSingularity && lvl === 0) {
-        btnLabel = '🌌 INICIAR PROJETO SINGULARIDADE';
+        btnLabel = `${icon('singularity')} INICIAR PROJETO SINGULARIDADE`;
       }
 
       return `
@@ -1602,7 +1603,7 @@ export class LocationModals {
           <div>
             <div class="lm-item-head">
               <div>
-                <h4 class="lm-item-title">${escapeHtml(v.icon)} ${escapeHtml(v.name)}</h4>
+                <h4 class="lm-item-title">${icon(v.icon)} ${escapeHtml(v.name)}</h4>
                 <div class="lm-item-sub">${lvl > 0 ? `Operacional • Nível ${lvl}` : `Requer Nível ${v.unlockLevel}`}</div>
               </div>
               <span class="lm-pill ${lvl > 0 ? 'pos' : 'violet'}">${lvl > 0 ? `Nv.${lvl}` : 'NOVO'}</span>
@@ -1612,7 +1613,7 @@ export class LocationModals {
               <span class="lm-pill pos">+${escapeHtml(formatMoney(v.mrrPerSec))} MRR base/s</span>
               ${v.computePerSec > 0 ? `<span class="lm-pill cyan">+${v.computePerSec} PF/s</span>` : ''}
               <span class="lm-pill amber">+${escapeHtml(formatMoney(v.valuationBonus))} Val</span>
-              ${reqDef ? `<span class="lm-pill ${reqMet ? 'pos' : 'rose'}">${reqMet ? '✓' : '🔒'} ${escapeHtml(reqDef.name)}</span>` : ''}
+              ${reqDef ? `<span class="lm-pill ${reqMet ? 'pos' : 'rose'}">${reqMet ? `${icon('check')}` : `${icon('lock')}`} ${escapeHtml(reqDef.name)}</span>` : ''}
             </div>
           </div>
           <button
@@ -1621,7 +1622,7 @@ export class LocationModals {
             data-vertical-id="${escapeHtml(v.id)}"
             ${canAfford ? '' : 'disabled'}
           >
-            <span>${escapeHtml(btnLabel)}</span>
+            <span>${btnLabel}</span>
             <span>${escapeHtml(formatMoney(cost))}</span>
           </button>
         </div>
@@ -1636,11 +1637,11 @@ export class LocationModals {
               PROJETO SINGULARIDADE • CONVERGÊNCIA AGI
             </div>
             <div style="font-family:'Space Grotesk', sans-serif; font-size:1.3rem; font-weight:900; color:#ffffff; margin-top:2px;">
-              🌌 SINGULARIDADE: ${progress.toFixed(1)}%
+              ${icon('singularity')} SINGULARIDADE: ${progress.toFixed(1)}%
             </div>
           </div>
           <div class="lm-tags">
-            <span class="lm-pill cyan">⚡ Compute: ${state.computePetaflops.toFixed(1)} PetaFLOPS (+${eco.computePerSec.toFixed(2)}/s)</span>
+            <span class="lm-pill cyan">${icon('energy')} Compute: ${state.computePetaflops.toFixed(1)} PetaFLOPS (+${eco.computePerSec.toFixed(2)}/s)</span>
             <span class="lm-pill pos">Verticais: +${escapeHtml(formatMoney(eco.verticalMrrPerSec))}/s</span>
           </div>
         </div>
@@ -1653,7 +1654,7 @@ export class LocationModals {
       </div>
 
       <div class="lm-section-heading">
-        <span>🏛️ Verticais do Império (Fintech, Chips, Data Center, Foundation Model &amp; AGI)</span>
+        <span>${icon('valuation')} Verticais do Império (Fintech, Chips, Data Center, Foundation Model &amp; AGI)</span>
       </div>
       <div class="lm-grid-2">${verticalsHtml}</div>
     `;
@@ -1667,34 +1668,34 @@ export class LocationModals {
     return `
       <div class="lm-banner cosmic">
         <div>
-          <h4 class="lm-item-title" style="font-size:1.08rem;">✈️ Terminal do Jato Executivo — ${escapeHtml(zoneDef.name)}</h4>
+          <h4 class="lm-item-title" style="font-size:1.08rem;">${icon('jet')} Terminal do Jato Executivo — ${escapeHtml(zoneDef.name)}</h4>
           <p class="lm-item-desc" style="margin-top:6px;">
             Estação atual: <strong>${escapeHtml(monthName)} ${state.year} (${escapeHtml(season)})</strong>.
             No Nível 30+, voe direto para <strong>Courchevel 1850</strong> (Alpes), <strong>Vale do Silício</strong> (Nv.35) e <strong>Shenzhen</strong> (Nv.40) para negociações milionárias!
           </p>
         </div>
         <button type="button" class="lm-btn primary" data-action="open-travel">
-          🌍 Abrir Mapa Mundial
+          ${icon('globe')} Abrir Mapa Mundial
         </button>
       </div>
       <div class="lm-grid-2">
         <div class="lm-item-card">
           <div>
-            <h4 class="lm-item-title">🌍 Destinos Internacionais</h4>
+            <h4 class="lm-item-title">${icon('globe')} Destinos Internacionais</h4>
             <p class="lm-item-desc" style="margin-top:6px;">
               Acesse o Mapa Mundial completo, e avance estações para o Inverno em Courchevel (+80% retorno).
             </p>
           </div>
-          <button type="button" class="lm-btn primary" data-action="open-travel">✈️ Escolher Destino</button>
+          <button type="button" class="lm-btn primary" data-action="open-travel">${icon('jet')} Escolher Destino</button>
         </div>
         <div class="lm-item-card">
           <div>
-            <h4 class="lm-item-title">🏆 Ranking Global &amp; Skills</h4>
+            <h4 class="lm-item-title">${icon('trophy')} Ranking Global &amp; Skills</h4>
             <p class="lm-item-desc" style="margin-top:6px;">
               Veja sua posição no leaderboard mundial (MMR ${Math.round(state.mmrScore)}) e distribua pontos de skill antes das mesas VIP.
             </p>
           </div>
-          <button type="button" class="lm-btn success" data-action="open-rank">🏆 Ver Ranking &amp; Skills</button>
+          <button type="button" class="lm-btn success" data-action="open-rank">${icon('trophy')} Ver Ranking &amp; Skills</button>
         </div>
       </div>
     `;
@@ -1729,8 +1730,8 @@ export class LocationModals {
     const nextPrestigeMult = Math.pow(2, state.prestigeCount + 1);
     return `
       <div class="lm-victory-hero">
-        <div style="font-size:3.2rem; line-height:1;">👑🌌</div>
-        <h2 class="lm-victory-title">🌌 A SINGULARIDADE FOI ALCANÇADA</h2>
+        <div style="font-size:3.2rem; line-height:1;">${icon('crown')}${icon('singularity')}</div>
+        <h2 class="lm-victory-title">${icon('singularity')} A SINGULARIDADE FOI ALCANÇADA</h2>
         <p style="margin:0 auto; max-width:620px; font-size:0.98rem; line-height:1.55; color:#e2e8f0;">
           <strong>Todas as startups rivais foram absorvidas! Você venceu o Ranking Global #1!</strong><br/>
           Da kitnet com $150 e o Claude Code aberto até comandar uma inteligência artificial geral de escala trilionária com a <strong>${escapeHtml(state.startupName)}</strong>.
@@ -1743,7 +1744,7 @@ export class LocationModals {
           </div>
           <div class="lm-victory-stat">
             <div class="lm-victory-stat-label">MMR Competitivo</div>
-            <div class="lm-victory-stat-val" style="color:#c4b5fd;">⚡ ${Math.round(state.mmrScore)}</div>
+            <div class="lm-victory-stat-val" style="color:#c4b5fd;">${icon('energy')} ${Math.round(state.mmrScore)}</div>
           </div>
           <div class="lm-victory-stat">
             <div class="lm-victory-stat-label">Compute Acumulado</div>
@@ -1765,10 +1766,10 @@ export class LocationModals {
 
         <div class="lm-victory-actions">
           <button type="button" class="lm-btn cosmic" style="padding:13px 22px; font-size:0.95rem;" data-action="victory-prestige">
-            🔄 Novo Ciclo Serial Founder (Prestige ${nextPrestigeMult}x)
+            ${icon('refresh')} Novo Ciclo Serial Founder (Prestige ${nextPrestigeMult}x)
           </button>
           <button type="button" class="lm-btn ghost" style="padding:13px 22px; font-size:0.92rem;" data-action="victory-continue">
-            🚗 Continuar Explorando a Cidade
+            ${icon('car')} Continuar Explorando a Cidade
           </button>
         </div>
       </div>
@@ -1790,10 +1791,10 @@ export class LocationModals {
     if (mode === 'hq') {
       topTabsHtml = `
         <div class="lm-tabs">
-          <button type="button" class="lm-tab-btn${this.hqTab === 'team' ? ' active' : ''}" data-hq-tab="team">👥 Time (SDRs &amp; Closers)</button>
-          <button type="button" class="lm-tab-btn${this.hqTab === 'products' ? ' active' : ''}" data-hq-tab="products">🤖 IA Stack (Produtos)</button>
-          <button type="button" class="lm-tab-btn${this.hqTab === 'office' ? ' active' : ''}" data-hq-tab="office">🏢 Evoluir Prédio HQ</button>
-          <button type="button" class="lm-tab-btn${this.hqTab === 'vc' ? ' active' : ''}" data-hq-tab="vc">💰 Leilões de VC</button>
+          <button type="button" class="lm-tab-btn${this.hqTab === 'team' ? ' active' : ''}" data-hq-tab="team">${icon('team')} Time (SDRs &amp; Closers)</button>
+          <button type="button" class="lm-tab-btn${this.hqTab === 'products' ? ' active' : ''}" data-hq-tab="products">${icon('robot')} IA Stack (Produtos)</button>
+          <button type="button" class="lm-tab-btn${this.hqTab === 'office' ? ' active' : ''}" data-hq-tab="office">${icon('hq')} Evoluir Prédio HQ</button>
+          <button type="button" class="lm-tab-btn${this.hqTab === 'vc' ? ' active' : ''}" data-hq-tab="vc">${icon('coins')} Leilões de VC</button>
         </div>
       `;
     }
@@ -1840,15 +1841,15 @@ export class LocationModals {
       <div class="lm-card ${meta.themeClass}" role="dialog" aria-modal="true" aria-label="${escapeHtml(meta.title)}">
         <div class="lm-header">
           <div class="lm-title-group">
-            <div class="lm-title-icon">${meta.icon}</div>
+            <div class="lm-title-icon">${icon(meta.icon)}</div>
             <div>
               <h3 class="lm-title">${escapeHtml(meta.title)}</h3>
               <div class="lm-subtitle">${escapeHtml(meta.subtitle)}</div>
             </div>
           </div>
           <div class="lm-header-right">
-            <span class="lm-cash-pill">💵 ${escapeHtml(formatMoney(state.cash))}</span>
-            <button type="button" class="lm-close-btn" data-action="close" aria-label="Fechar">✕</button>
+            <span class="lm-cash-pill">${icon('cash')} ${escapeHtml(formatMoney(state.cash))}</span>
+            <button type="button" class="lm-close-btn" data-action="close" aria-label="Fechar">${icon('close')}</button>
           </div>
         </div>
         ${topTabsHtml}
@@ -1914,8 +1915,9 @@ export class LocationModals {
     this.overlay.querySelector<HTMLButtonElement>('[data-action="rest-home"]')?.addEventListener('click', () => {
       const res = restAtHome(state);
       this.toast(
-        '🛌 Descanso Revigorante!',
-        `Energia +${res.energyRestored} • Estresse -${res.stressReduced}% (${res.homeName}).`
+        'Descanso Revigorante!',
+        `Energia +${res.energyRestored} • Estresse -${res.stressReduced}% (${res.homeName}).`,
+        { icon: 'bed' }
       );
       this.callbacks?.onStateMutated();
       this.render();
@@ -1924,7 +1926,7 @@ export class LocationModals {
     this.overlay.querySelector<HTMLButtonElement>('[data-action="upgrade-home"]')?.addEventListener('click', () => {
       if (upgradeHome(state)) {
         const home = HOMES[state.homeTier] ?? HOMES[0];
-        this.toast('🏠 Nova Residência!', `Você se mudou para ${home.name}!`);
+        this.toast('Nova Residência!', `Você se mudou para ${home.name}!`, { icon: 'home' });
         this.callbacks?.onStateMutated();
         this.render();
       }
@@ -1939,13 +1941,14 @@ export class LocationModals {
         if (res.ok) {
           this.callbacks?.onCarEquipped();
           this.toast(
-            res.action === 'bought' ? '🚗 Carro Comprado!' : '🔑 Carro Equipado!',
-            `${res.carName ?? carId} pronto na rua! Pressione [F] perto dele para dirigir.`
+            res.action === 'bought' ? 'Carro Comprado!' : 'Carro Equipado!',
+            `${res.carName ?? carId} pronto na rua! Pressione [F] perto dele para dirigir.`,
+            { icon: res.action === 'bought' ? 'car' : 'key', tone: 'success' }
           );
           this.callbacks?.onStateMutated();
           this.render();
         } else if (res.reason) {
-          this.toast('🚗 Concessionária', res.reason);
+          this.toast('Concessionária', res.reason, { icon: 'car' });
         }
       });
     });
@@ -1957,7 +1960,7 @@ export class LocationModals {
         if (!act) return;
         const outcome = resolveClubActivity(state, act);
         this.lastClubOutcome = outcome;
-        this.toast(outcome.title, outcome.detail);
+        this.toast(outcome.title, outcome.detail, { icon: outcome.icon as IconName | undefined, tone: outcome.tone });
         this.callbacks?.onStateMutated();
         this.render();
       });
@@ -1969,7 +1972,7 @@ export class LocationModals {
         const roleId = btn.dataset.hireRole;
         if (roleId && hireRole(state, roleId)) {
           const role = TEAM_ROLES.find((r) => r.id === roleId);
-          this.toast('👥 Novo Talento!', `${role?.name ?? roleId} entrou para o time.`);
+          this.toast('Novo Talento!', `${role?.name ?? roleId} entrou para o time.`, { icon: 'team' });
           this.callbacks?.onStateMutated();
           this.render();
         }
@@ -1981,7 +1984,7 @@ export class LocationModals {
         const prodId = btn.dataset.upgradeProduct;
         if (prodId && upgradeProduct(state, prodId)) {
           const prod = AI_PRODUCTS.find((p) => p.id === prodId);
-          this.toast('🤖 IA Stack Evoluída!', `${prod?.name ?? prodId} atualizado.`);
+          this.toast('IA Stack Evoluída!', `${prod?.name ?? prodId} atualizado.`, { icon: 'robot' });
           this.callbacks?.onStateMutated();
           this.render();
         }
@@ -1991,7 +1994,7 @@ export class LocationModals {
     this.overlay.querySelector<HTMLButtonElement>('[data-action="upgrade-office"]')?.addEventListener('click', () => {
       if (upgradeOffice(state)) {
         const office = OFFICE_TIERS[state.officeTier] ?? OFFICE_TIERS[0];
-        this.toast('🏢 Novo Prédio HQ!', `Sua empresa agora opera em ${office.name}!`);
+        this.toast('Novo Prédio HQ!', `Sua empresa agora opera em ${office.name}!`, { icon: 'hq' });
         this.callbacks?.onStateMutated();
         this.render();
       }
@@ -2005,13 +2008,14 @@ export class LocationModals {
         const res = acceptVCOffer(state, roundId, offerIdx);
         if (res.ok) {
           this.toast(
-            `💰 Term Sheet Assinado — ${res.vcName ?? 'VC'}`,
-            `+${formatMoney(res.cash ?? 0)} • -${res.equityCost ?? 0}% Equity • +${res.distBonus ?? 0}x Distribuição!`
+            `Term Sheet Assinado — ${res.vcName ?? 'VC'}`,
+            `+${formatMoney(res.cash ?? 0)} • -${res.equityCost ?? 0}% Equity • +${res.distBonus ?? 0}x Distribuição!`,
+            { icon: 'coins', tone: 'success' }
           );
           this.callbacks?.onStateMutated();
           this.render();
         } else if (res.reason) {
-          this.toast('💰 Leilão VC', res.reason);
+          this.toast('Leilão VC', res.reason, { icon: 'coins', tone: 'warn' });
         }
       });
     });
@@ -2024,13 +2028,14 @@ export class LocationModals {
         const res = openVertical(state, vId);
         if (res.ok) {
           this.toast(
-            '🏛️ Vertical Expandida!',
-            `${res.verticalName ?? vId} agora está no Nível ${res.level ?? 1}!`
+            'Vertical Expandida!',
+            `${res.verticalName ?? vId} agora está no Nível ${res.level ?? 1}!`,
+            { icon: 'valuation' }
           );
           this.callbacks?.onStateMutated();
           this.render();
         } else if (res.reason) {
-          this.toast('🏛️ Império', res.reason);
+          this.toast('Império', res.reason, { icon: 'valuation' });
         }
       });
     });
@@ -2041,19 +2046,21 @@ export class LocationModals {
         this.callbacks?.onStateMutated();
         if (res.singularityCompleted) {
           this.toast(
-            '🌌 SINGULARIDADE ALCANÇADA!',
-            'Todas as startups rivais foram absorvidas! Você venceu o Ranking Global #1!'
+            'SINGULARIDADE ALCANÇADA!',
+            'Todas as startups rivais foram absorvidas! Você venceu o Ranking Global #1!',
+            { icon: 'singularity' }
           );
           this.callbacks?.onSingularityVictory();
         } else {
           this.toast(
-            '⚡ Convergência Acelerada!',
-            `Projeto Singularidade avançou para ${res.progress.toFixed(0)}%!`
+            'Convergência Acelerada!',
+            `Projeto Singularidade avançou para ${res.progress.toFixed(0)}%!`,
+            { icon: 'energy' }
           );
           this.render();
         }
       } else if (res.reason) {
-        this.toast('🌌 Singularidade', res.reason);
+        this.toast('Singularidade', res.reason, { icon: 'singularity' });
       }
     });
 

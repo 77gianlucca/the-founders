@@ -18,6 +18,8 @@ import {
   ActiveThreat,
   GameState,
   HatAlignment,
+  NoticeMeta,
+  NoticeTone,
   StarterDef,
   StarterId,
   StatKey,
@@ -566,12 +568,12 @@ export interface TickEvents {
   rentFailed: boolean;
   singularityCompleted: boolean;
   threatSpawned?: ActiveThreat | null;
-  threatExpiredResult?: {
+  threatExpiredResult?: ({
     title: string;
     detail: string;
     arrested: boolean;
     cashLost: number;
-  } | null;
+  } & NoticeMeta) | null;
   releasedFromJail?: boolean;
 }
 
@@ -608,7 +610,7 @@ function pickRandomRivalAttacker(state: GameState): string {
 function applyGovRaidFailure(
   state: GameState,
   threat: ActiveThreat
-): { title: string; detail: string; arrested: boolean; cashLost: number } {
+): { title: string; detail: string; arrested: boolean; cashLost: number } & NoticeMeta {
   if (state.alignment === 'black') {
     const fine = Math.min(Math.floor(state.cash), Math.max(1000, Math.floor(state.cash * 0.25)));
     state.cash = Math.max(0, state.cash - fine);
@@ -618,7 +620,9 @@ function applyGovRaidFailure(
     threatCooldown = 30;
     computeEconomy(state);
     return {
-      title: '🚔 PRESO PELA POLÍCIA FEDERAL!',
+      title: 'PRESO PELA POLÍCIA FEDERAL!',
+      icon: 'police',
+      tone: 'error',
       detail: `${threat.attackerName} executou o mandado! Você ficará 25s detido e sofreu bloqueio de ${formatMoney(fine)} (25% do caixa).`,
       arrested: true,
       cashLost: fine,
@@ -633,7 +637,9 @@ function applyGovRaidFailure(
   threatCooldown = 32;
   computeEconomy(state);
   return {
-    title: '⚖️ Multa Pesada da Receita & PF!',
+    title: 'Multa Pesada da Receita & PF!',
+    icon: 'scale',
+    tone: 'warn',
     detail: `A auditoria de ${threat.attackerName} aplicou uma multa pesada de ${formatMoney(fine)} na sua operação Grey Hat.`,
     arrested: false,
     cashLost: fine,
@@ -800,7 +806,9 @@ export function tickState(state: GameState, dt: number): TickEvents {
         threatCooldown = 32;
         computeEconomy(state);
         threatExpiredResult = {
-          title: '💥 Invasão Rival Sem Defesa!',
+          title: 'Invasão Rival Sem Defesa!',
+          icon: 'explosion',
+          tone: 'error',
           detail: `${expired.attackerName} invadiu seus servidores e drenou ${formatMoney(loss)}${
             secPower > 0 ? ' (dano parcialmente mitigado pela sua segurança)' : ''
           }!`,
@@ -1047,7 +1055,7 @@ export function launchInvasion(
   heatAdded: number;
   heatGained?: number;
   xpGained?: number;
-} {
+} & NoticeMeta {
   if (state.jailSeconds > 0) {
     return {
       ok: false,
@@ -1162,7 +1170,9 @@ export function launchInvasion(
     return {
       ok: true,
       success: true,
-      title: `💀 Invasão Bem-Sucedida • ${vec.label}`,
+      title: `Invasão Bem-Sucedida • ${vec.label}`,
+      icon: 'skull',
+      tone: 'success',
       detail: `Você invadiu ${rival.startup} (${rival.handle}), desviou ${formatMoney(cashStolen)} em contratos/cripto e gerou +${baseHeatAdded} de Heat.`,
       cashStolen,
       heatAdded: baseHeatAdded,
@@ -1181,7 +1191,9 @@ export function launchInvasion(
   return {
     ok: true,
     success: false,
-    title: `🚨 Invasão Rastreada por ${rival.startup}`,
+    title: `Invasão Rastreada por ${rival.startup}`,
+    icon: 'siren',
+    tone: 'error',
     detail: `A defesa de ${rival.handle} bloqueou seu ${vec.label}! Você queimou ${formatMoney(burnedCost)} em proxies e tomou +${failHeat} de Heat policial.`,
     cashStolen: 0,
     heatAdded: failHeat,
@@ -1193,7 +1205,7 @@ export function launchInvasion(
 export function defendActiveThreat(
   state: GameState,
   action: 'counterhack' | 'bodyguards' | 'bribe_offshore'
-): { title: string; detail: string; blocked: boolean; cashDelta: number } {
+): { title: string; detail: string; blocked: boolean; cashDelta: number } & NoticeMeta {
   const threat = state.activeThreat;
   if (!threat) {
     return {
@@ -1238,7 +1250,9 @@ export function defendActiveThreat(
     computeEconomy(state);
 
     return {
-      title: '⚖️ Acordo Offshore & Habeas Corpus!',
+      title: 'Acordo Offshore & Habeas Corpus!',
+      icon: 'scale',
+      tone: 'warn',
       detail: `Seus advogados encerraram a ação de ${threat.attackerName} por ${formatMoney(settlement)} e derrubaram o Heat policial!`,
       blocked: true,
       cashDelta: -settlement,
@@ -1272,7 +1286,9 @@ export function defendActiveThreat(
         addXp(state, 200 + threat.severity * 50);
         computeEconomy(state);
         return {
-          title: '⚡ Mandado Digital Neutralizado!',
+          title: 'Mandado Digital Neutralizado!',
+          icon: 'energy',
+          tone: 'success',
           detail: `Seu contra-hack corrompeu os logs da ${threat.attackerName} antes da batida! Operação abortada e Heat reduzido.`,
           blocked: true,
           cashDelta: 0,
@@ -1285,7 +1301,9 @@ export function defendActiveThreat(
       addXp(state, 160 + threat.severity * 45);
       computeEconomy(state);
       return {
-        title: '⚡ Contra-Hack Letal!',
+        title: 'Contra-Hack Letal!',
+        icon: 'terminal',
+        tone: 'info',
         detail: `Você virou o jogo contra ${threat.attackerName}, bloqueou o ataque e confiscou ${formatMoney(bounty)} do atacante!`,
         blocked: true,
         cashDelta: bounty,
@@ -1311,7 +1329,9 @@ export function defendActiveThreat(
     state.stress = Math.min(100, state.stress + 10);
     computeEconomy(state);
     return {
-      title: '💥 Contra-Hack Falhou!',
+      title: 'Contra-Hack Falhou!',
+      icon: 'explosion',
+      tone: 'error',
       detail: `${threat.attackerName} superou sua contra-ofensiva e levou ${formatMoney(loss)}. Invista no CISO + Firewall IA!`,
       blocked: false,
       cashDelta: -loss,
@@ -1346,7 +1366,9 @@ export function defendActiveThreat(
       state.govHeat = Math.max(25, state.govHeat - 26);
       computeEconomy(state);
       return {
-        title: '🚁 Extração Tática dos Guarda-Costas!',
+        title: 'Extração Tática dos Guarda-Costas!',
+        icon: 'helicopter',
+        tone: 'success',
         detail:
           bodyguards > 0
             ? `Seus ${bodyguards} Guarda-Costas 3D executaram extração limpa enquanto seus servidores eram isolados!`
@@ -1358,7 +1380,9 @@ export function defendActiveThreat(
 
     computeEconomy(state);
     return {
-      title: '🕶️ Escolta 3D Neutralizou a Ameaça!',
+      title: 'Escolta 3D Neutralizou a Ameaça!',
+      icon: 'bodyguard',
+      tone: 'success',
       detail:
         bodyguards > 0
           ? `Seus ${bodyguards} Guarda-Costas 3D interceptaram os invasores de ${threat.attackerName} sem perder um centavo!`
@@ -1387,7 +1411,9 @@ export function defendActiveThreat(
   state.stress = Math.min(100, state.stress + 10);
   computeEconomy(state);
   return {
-    title: '🛡️ Perímetro Rompido!',
+    title: 'Perímetro Rompido!',
+    icon: 'shield',
+    tone: 'error',
     detail: `${threat.attackerName} furou o bloqueio e drenou ${formatMoney(loss)}. Contrate mais Guarda-Costas 3D e Blindagem!`,
     blocked: false,
     cashDelta: -loss,
@@ -1591,7 +1617,7 @@ export type ClubAction =
   | 'prisoner_cooperate'
   | 'prisoner_betray';
 
-export interface ClubOutcome {
+export interface ClubOutcome extends NoticeMeta {
   ok: boolean;
   title: string;
   detail: string;
@@ -1617,7 +1643,9 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
 
     return {
       ok: true,
-      title: '🪩 Pista da Club Zero',
+      title: 'Pista da Club Zero',
+      icon: 'club',
+      tone: 'info',
       detail:
         fee > 0
           ? 'Som alto, networking leve e cabeça limpa para voltar a codar.'
@@ -1664,7 +1692,9 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
 
     return {
       ok: true,
-      title: gotVcTip ? '🥂 Camarote VIP + Hot VC Tip!' : '🥂 Camarote VIP na Club Zero',
+      title: gotVcTip ? 'Camarote VIP + Hot VC Tip!' : 'Camarote VIP na Club Zero',
+      icon: 'glass',
+      tone: gotVcTip ? 'success' : 'info',
       detail: gotVcTip
         ? 'Um sócio de VC adorou sua postura na mesa e apresentou 3 clientes enterprise (+0.08x Dist)!'
         : 'Espumante, founders de elite e respeito imediato na noite de Founders City.',
@@ -1686,6 +1716,8 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
   const stake = Math.max(600, Math.round(state.mrr * 0.45 + state.level * 180));
 
   let title = '';
+  let noticeIcon = 'dice';
+  let noticeTone: NoticeTone = 'info';
   let detail = '';
   let cashDelta = 0;
   let cloutDelta = 0;
@@ -1700,7 +1732,9 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     guanxiDelta = 10;
     stressDelta = -15;
     xpDelta = 140;
-    title = '🤝 Pacto Win-Win (C, C)';
+    title = 'Pacto Win-Win (C, C)';
+    noticeIcon = 'handshake';
+    noticeTone = 'success';
     detail =
       'Ambos cooperaram e dividiram uma carteira enterprise gigante. Confiança e Guanxi em alta!';
   } else if (!playerCooperates && rivalCooperates) {
@@ -1710,7 +1744,9 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     guanxiDelta = -25;
     stressDelta = 10;
     xpDelta = 90;
-    title = '🗡️ Golpe de Mercado (D, C)';
+    title = 'Golpe de Mercado (D, C)';
+    noticeIcon = 'dagger';
+    noticeTone = 'info';
     detail =
       'Você roubou todos os clientes do rival enquanto ele confiava em você. Lucro imediato absurdo, mas sua reputação (Guanxi) despencou!';
   } else if (playerCooperates && !rivalCooperates) {
@@ -1720,7 +1756,9 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     guanxiDelta = 8;
     stressDelta = 12;
     xpDelta = 80;
-    title = '🛡️ Traído, mas Honrado (C, D)';
+    title = 'Traído, mas Honrado (C, D)';
+    noticeIcon = 'shield';
+    noticeTone = 'success';
     detail =
       'O rival furou o acordo e levou o lote curto, mas o mercado viu sua palavra firme (+8 Guanxi).';
   } else {
@@ -1730,7 +1768,9 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     guanxiDelta = -10;
     stressDelta = 22;
     xpDelta = 40;
-    title = '🔥 Guerra de Preços (D, D)';
+    title = 'Guerra de Preços (D, D)';
+    noticeIcon = 'fire';
+    noticeTone = 'info';
     detail =
       'Ambos tentaram passar a perna ao mesmo tempo! Guerra de descontos queimou caixa e disparou o estresse.';
   }
@@ -1748,6 +1788,8 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
   return {
     ok: true,
     title,
+    icon: noticeIcon,
+    tone: noticeTone,
     detail,
     cashDelta,
     cloutDelta,

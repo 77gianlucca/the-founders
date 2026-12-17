@@ -1,7 +1,7 @@
 import { getSeasonFromMonth, ZONES } from '../game/data';
 import { formatMoney } from '../game/state';
 import { DealNPCDef, GameState, PuzzleOption, StatKey } from '../game/types';
-import { iconizeHtml } from './icons';
+import { icon, iconizeHtml } from './icons';
 
 export interface NegotiationCallbacks {
   onSuccess: (
@@ -617,15 +617,15 @@ export class NegotiationModal {
           <p class="neg-npc-sub">${escapeHtml(npc.title)} • <strong>${escapeHtml(npc.company)}</strong></p>
           <div class="neg-badges">
             <span class="neg-pill stars" title="Dificuldade ${npc.difficulty}/5">${stars}</span>
-            <span class="neg-pill">📍 ${escapeHtml(zoneName)}</span>
+            <span class="neg-pill">${icon('pin')} ${escapeHtml(zoneName)}</span>
             ${
               isWinterBonus
-                ? `<span class="neg-pill winter">❄️ BÔNUS TEMPORADA DE INVERNO (+80%)</span>`
+                ? `<span class="neg-pill winter">${icon('snow')} BÔNUS TEMPORADA DE INVERNO (+80%)</span>`
                 : ''
             }
           </div>
         </div>
-        <button type="button" class="neg-close-btn" data-action="close" aria-label="Fechar">✕</button>
+        <button type="button" class="neg-close-btn" data-action="close" aria-label="Fechar">${icon('close')}</button>
       </div>
     `;
   }
@@ -636,7 +636,7 @@ export class NegotiationModal {
       <div class="neg-meters">
         <div class="neg-meter">
           <div class="neg-meter-head">
-            <span>🤝 Confiança (Meta: 65%+)</span>
+            <span>${icon('handshake')} Confiança (Meta: 65%+)</span>
             <span>${this.trust}%</span>
           </div>
           <div class="neg-bar-track">
@@ -671,7 +671,7 @@ export class NegotiationModal {
           const met = currentVal >= statCheck.min;
           const label = STAT_LABELS[statCheck.stat];
           statBadgeHtml = `<span class="neg-stat-badge${met ? ' met' : ''}">
-            ${met ? '✓' : '🔒'} Bônus ${escapeHtml(label)} ≥ ${statCheck.min} ${met ? '(+12 Confiança)' : `(Você: ${currentVal})`}
+            ${met ? `${icon('check')}` : `${icon('lock')}`} Bônus ${escapeHtml(label)} ≥ ${statCheck.min} ${met ? '(+12 Confiança)' : `(Você: ${currentVal})`}
           </span>`;
         }
 
@@ -709,11 +709,11 @@ export class NegotiationModal {
         <div class="feedback-box ${isGood ? 'good' : 'bad'}">
           <div>${escapeHtml(this.selectedOption.feedback)}</div>
           <div class="neg-delta-row">
-            <span class="neg-delta-pill">🤝 Confiança: ${trustSign}%</span>
+            <span class="neg-delta-pill">${icon('handshake')} Confiança: ${trustSign}%</span>
             <span class="neg-delta-pill">⏳ Paciência: ${patienceSign}%</span>
             ${
               this.statBonusTriggered
-                ? `<span class="neg-delta-pill">✨ Bônus de Atributo: +12% Confiança!</span>`
+                ? `<span class="neg-delta-pill">${icon('sparkle')} Bônus de Atributo: +12% Confiança!</span>`
                 : ''
             }
           </div>
@@ -746,7 +746,7 @@ export class NegotiationModal {
           : ''
       }
       <div class="neg-dialogue">“${escapeHtml(round.npcLine)}”</div>
-      <div class="neg-clue">💡 ${escapeHtml(round.clue)}</div>
+      <div class="neg-clue">${icon('idea')} ${escapeHtml(round.clue)}</div>
       <div class="neg-options">${optionsHtml}</div>
       ${feedbackHtml}
       ${actionHtml}
@@ -760,7 +760,7 @@ export class NegotiationModal {
     const distPct = Math.round(reward.dist * 100);
     return `
       <div class="neg-result-box">
-        <div class="neg-result-icon">🏆</div>
+        <div class="neg-result-icon">${icon('trophy')}</div>
         <h3 class="neg-result-title win">Contrato Assinado!</h3>
         <p class="neg-npc-sub">
           Você conquistou <strong>${escapeHtml(npc.name)}</strong> (${escapeHtml(npc.company)}) com ${this.trust}% de confiança.
@@ -769,12 +769,12 @@ export class NegotiationModal {
         <div class="neg-badges" style="justify-content:center; margin-top: 12px;">
           ${
             reward.perfect
-              ? `<span class="neg-pill stars">✨ NEGOCIAÇÃO PERFEITA (+25%)</span>`
+              ? `<span class="neg-pill stars">${icon('sparkle')} NEGOCIAÇÃO PERFEITA (+25%)</span>`
               : ''
           }
           ${
             reward.winterBoost
-              ? `<span class="neg-pill winter">❄️ BÔNUS INVERNO COURCHEVEL (+80%)</span>`
+              ? `<span class="neg-pill winter">${icon('snow')} BÔNUS INVERNO COURCHEVEL (+80%)</span>`
               : ''
           }
         </div>
@@ -795,7 +795,7 @@ export class NegotiationModal {
         </div>
 
         <div class="neg-contract-banner">
-          📜 Contrato Permanente Desbloqueado: ${escapeHtml(npc.contractName)}
+          ${icon('contract')} Contrato Permanente Desbloqueado: ${escapeHtml(npc.contractName)}
         </div>
 
         <div class="neg-actions" style="justify-content:center;">
@@ -808,7 +808,7 @@ export class NegotiationModal {
   private renderFailedBody(npc: DealNPCDef): string {
     return `
       <div class="neg-result-box">
-        <div class="neg-result-icon">💼</div>
+        <div class="neg-result-icon">${icon('briefcase')}</div>
         <h3 class="neg-result-title lose">Negociação Perdida</h3>
         <p class="neg-npc-sub">${escapeHtml(this.failReason)}</p>
 
@@ -822,12 +822,12 @@ export class NegotiationModal {
         }
 
         <div class="neg-clue" style="text-align:left; margin-top:14px;">
-          💡 <strong>Dica Estratégica:</strong> Leia atentamente as dicas culturais de cada rodada, evite respostas impacientes ou genéricas e invista pontos de Skill em <strong>Pitch</strong>, <strong>Negociação</strong> e <strong>Engenharia AI</strong> para ganhar +12% de Confiança extra!
+          ${icon('idea')} <strong>Dica Estratégica:</strong> Leia atentamente as dicas culturais de cada rodada, evite respostas impacientes ou genéricas e invista pontos de Skill em <strong>Pitch</strong>, <strong>Negociação</strong> e <strong>Engenharia AI</strong> para ganhar +12% de Confiança extra!
         </div>
 
         <div class="neg-actions" style="justify-content:center;">
           <button type="button" class="neg-btn secondary" data-action="close">Voltar</button>
-          <button type="button" class="neg-btn primary" data-action="retry">🔄 Tentar Novamente</button>
+          <button type="button" class="neg-btn primary" data-action="retry">${icon('refresh')} Tentar Novamente</button>
         </div>
       </div>
     `;
