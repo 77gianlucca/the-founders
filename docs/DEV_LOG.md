@@ -239,7 +239,7 @@ custo extra +0,2 por unidade).
   progressiva (rank no nv. 3, cyber no 6, mapa e métricas extras no 10; veteranos veem tudo).
 - `Achievements.ts` + `ui/FeatsApp.ts`: 25 conquistas, títulos (chip na HUD) e cosméticos
   (6 pinturas de carro, 4 temas de celular). Sobrevivem ao Prestige.
-- `Dilemas.ts` + `ui/InboxApp.ts`: app Mensagens. 13 dilemas com duas escolhas e custo real
+- `Dilemmas.ts` + `ui/InboxApp.ts`: app Mensagens. 13 dilemas com duas escolhas e custo real
   (caixa, MRR permanente, clout, calor do governo, confiança, rivalidade). Um por vez, a cada
   4–6 min a partir do nv. 5; o próximo só chega depois de responder.
 - `Nemesis.ts`: rival fixo por save (escolhido pelo nome da startup no nv. 3). Valuation corre junto
