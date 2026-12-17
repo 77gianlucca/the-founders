@@ -51,6 +51,12 @@ import {
 } from './CityDistricts';
 import { buildHubDressing } from './HubDressing';
 
+// Plano de chegada ao trocar de hub (syncZone → updateCamera).
+const ARRIVAL_SECONDS = 1.8;
+const ARRIVAL_DIST_MULT = 2.0;
+const ARRIVAL_EXTRA_HEIGHT = 9;
+const ARRIVAL_YAW_OFFSET = 0.55;
+
 interface CharacterRig {
   group: THREE.Group;
   leftLeg: THREE.Object3D;
@@ -254,6 +260,8 @@ export class World3D {
   private camYaw = -Math.PI * 0.22;
   private camPitch = 0.44;
   private camDist = 15.5;
+  /** 1 → 0 durante o glide de câmera após chegar num hub (ver syncZone/updateCamera). */
+  private arrivalBlend = 0;
   private camLookTarget = new THREE.Vector3(-10.5, 1.65, 19.5);
   private manualCamTimer = 0;
 
@@ -1956,12 +1964,17 @@ export class World3D {
       const arrivalHorizDist = this.camDist * Math.cos(this.camPitch);
       const arrivalVertDist = this.camDist * Math.sin(this.camPitch);
       this.camLookTarget.set(arrivalFocus.x, arrivalBaseY + this.getScenicLookLift(), arrivalFocus.z);
+      // Plano de chegada: a câmera começa mais longe, mais alta e girada (plano de "estabelecimento"
+      // mostrando o cenário do hub) e desliza até o enquadramento normal em ~1.8 s (ver updateCamera).
+      const estYaw = this.camYaw + ARRIVAL_YAW_OFFSET;
+      const estHoriz = arrivalHorizDist * ARRIVAL_DIST_MULT;
       this.camera.position.set(
-        arrivalFocus.x + Math.sin(this.camYaw) * arrivalHorizDist,
-        Math.max(1.4, arrivalBaseY + arrivalVertDist),
-        arrivalFocus.z + Math.cos(this.camYaw) * arrivalHorizDist
+        arrivalFocus.x + Math.sin(estYaw) * estHoriz,
+        Math.max(1.4, arrivalBaseY + arrivalVertDist * ARRIVAL_DIST_MULT + ARRIVAL_EXTRA_HEIGHT),
+        arrivalFocus.z + Math.cos(estYaw) * estHoriz
       );
       this.camera.lookAt(this.camLookTarget);
+      this.arrivalBlend = 1;
     }
 
     if (state.currentZone === 'city') {
@@ -5035,7 +5048,13 @@ export class World3D {
       focusZ + Math.cos(this.camYaw) * horizDist
     );
 
-    const camSmooth = Math.min(1, dt * (this.inCar ? 9.5 : 8.0));
+    let camSmooth = Math.min(1, dt * (this.inCar ? 9.5 : 8.0));
+    if (this.arrivalBlend > 0) {
+      // Glide de chegada: suavização começa lenta (1.4/s) e volta ao normal conforme o blend zera.
+      this.arrivalBlend = Math.max(0, this.arrivalBlend - dt / ARRIVAL_SECONDS);
+      const eased = this.arrivalBlend * this.arrivalBlend;
+      camSmooth = Math.min(1, dt * THREE.MathUtils.lerp(this.inCar ? 9.5 : 8.0, 1.4, eased));
+    }
     this.camera.position.lerp(this.tmpVecC, camSmooth);
     this.camLookTarget.lerp(this.tmpVecB.set(focusX, targetLookY, focusZ), Math.min(1, dt * 11));
     this.camera.lookAt(this.camLookTarget);

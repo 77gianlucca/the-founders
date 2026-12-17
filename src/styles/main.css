@@ -2794,6 +2794,65 @@ textarea {
 }
 
 /* ==========================================================================
+   Transição de viagem entre hubs (src/ui/ZoneTransition.ts)
+   ========================================================================== */
+
+.zone-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  background: radial-gradient(ellipse at 50% 45%, rgba(15, 26, 52, 0.97) 0%, rgba(3, 6, 16, 1) 72%);
+  opacity: 0;
+  pointer-events: all;
+  transition: opacity 320ms ease;
+}
+
+.zone-transition.in {
+  opacity: 1;
+}
+
+.zone-transition.out {
+  opacity: 0;
+  transition-duration: 520ms;
+  pointer-events: none;
+}
+
+.zone-transition .zt-kicker {
+  font: var(--weight-bold) var(--text-sm) / 1.2 var(--font-ui);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.zone-transition .zt-title {
+  font: var(--weight-black) clamp(30px, 4.4vw, 54px) / 1.05 var(--font-display);
+  letter-spacing: -0.02em;
+  text-align: center;
+  background: linear-gradient(90deg, #e0f2fe, #38bdf8 45%, #a855f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  transform: translateY(8px);
+  transition: transform 700ms var(--ease-out);
+}
+
+.zone-transition.in .zt-title {
+  transform: translateY(0);
+}
+
+.zone-transition .zt-sub {
+  max-width: min(560px, 86vw);
+  text-align: center;
+  font: var(--weight-regular) var(--text-md) / 1.45 var(--font-ui);
+  color: #cbd5e1;
+}
+
+/* ==========================================================================
    Harmonização dos modais (lm-/cs-/neg-/si-/tr-)
    Cada modal injeta seu próprio <style> DEPOIS desta folha; por isso os seletores
    abaixo usam o prefixo `html body` (+especificidade) em vez de !important.

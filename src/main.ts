@@ -34,6 +34,7 @@ import { NegotiationModal } from './ui/NegotiationModal';
 import { StarterIntroModal } from './ui/StarterIntroModal';
 import { ToastManager } from './ui/Toasts';
 import { TravelAndRankModal } from './ui/TravelAndRankModal';
+import { isZoneTransitionActive, playZoneTransition } from './ui/ZoneTransition';
 import { LabelData, World3D, WorldTelemetry } from './world/World3D';
 
 const CLAUDE_COMMIT_SNIPPETS = [
@@ -182,6 +183,7 @@ class TheFoundersApp {
 
   private anyModalOpen(): boolean {
     return (
+      isZoneTransitionActive() ||
       this.starterModal.isOpen() ||
       this.locationModals.isOpen() ||
       this.cyberModal.isOpen() ||
@@ -383,7 +385,13 @@ class TheFoundersApp {
   }
 
   private openTravelModal(tab: 'travel' | 'rank' | 'skills'): void {
-    if (this.negotiationModal.isOpen() || this.starterModal.isOpen() || this.state.jailSeconds > 0) return;
+    if (
+      isZoneTransitionActive() ||
+      this.negotiationModal.isOpen() ||
+      this.starterModal.isOpen() ||
+      this.state.jailSeconds > 0
+    )
+      return;
     if (this.locationModals.isOpen()) this.locationModals.close();
     if (this.cyberModal.isOpen()) this.cyberModal.close();
 
@@ -394,15 +402,18 @@ class TheFoundersApp {
           this.pushToast('🔒 Destino Bloqueado', check.reason || 'Suba de nível para viajar.');
           return;
         }
-        this.state.currentZone = zoneId;
-        this.world.syncZone(this.state, true);
         this.travelModal.close();
         const z = ZONES.find((item) => item.id === zoneId);
-        if (z) {
-          this.pushToast(`✈️ Bem-vindo a ${z.name}`, z.tagline);
-        }
-        saveState(this.state);
-        this.renderHUD();
+        // Cortina + glide de câmera escondem o travamento da montagem síncrona do hub.
+        playZoneTransition(z?.name ?? 'Novo destino', z?.tagline ?? '', () => {
+          this.state.currentZone = zoneId;
+          this.world.syncZone(this.state, true);
+          if (z) {
+            this.pushToast(`✈️ Bem-vindo a ${z.name}`, z.tagline);
+          }
+          saveState(this.state);
+          this.renderHUD();
+        });
       },
       onSkipWinter: () => {
         skipToWinter(this.state);
