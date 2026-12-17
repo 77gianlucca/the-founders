@@ -1562,7 +1562,7 @@ export class LocationModals {
           <div>
             <h4 class="lm-item-title">🌍 Destinos Internacionais</h4>
             <p class="lm-item-desc" style="margin-top:6px;">
-              Acesse o Mapa Mundial completo, avance estações para o Inverno em Courchevel (+80% retorno) ou use atalhos de demonstração.
+              Acesse o Mapa Mundial completo, e avance estações para o Inverno em Courchevel (+80% retorno).
             </p>
           </div>
           <button type="button" class="lm-btn primary" data-action="open-travel">✈️ Escolher Destino</button>
@@ -1629,7 +1629,7 @@ export class LocationModals {
           <div>
             <h4 class="lm-item-title">🌍 Mapa Mundial &amp; Viagens</h4>
             <p class="lm-item-desc" style="margin-top:6px;">
-              Voe para Courchevel, Vale do Silício e Shenzhen ou teste o modo demo.
+              Voe para Trancoso, Courchevel, Vale do Silício, Shenzhen e os outros destinos globais.
             </p>
           </div>
           <button type="button" class="lm-btn primary" data-action="open-travel">✈️ Abrir Mapa Mundial</button>

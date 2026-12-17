@@ -557,7 +557,9 @@ export class TravelAndRankModal {
       </div>
     `;
 
-    const hasSingularityDemo = Boolean(this.callbacks?.onSingularityDemo);
+    // Atalhos de teste (pular para Nv.30 / End-Game) só existem em `npm run dev`.
+    const devTools = import.meta.env.DEV;
+    const hasSingularityDemo = devTools && Boolean(this.callbacks?.onSingularityDemo);
     const showSandboxBanner = state.level < 30 || (hasSingularityDemo && !state.singularityAchieved);
     const currentIsCity = state.currentZone === 'city';
 
@@ -567,22 +569,26 @@ export class TravelAndRankModal {
           <div>
             ${
               state.level < 30
-                ? `🌍 <strong>Viagens Internacionais desbloqueiam no Nível 30</strong> (Você está no Nível ${state.level}${currentIsCity ? ' em Founders City' : ''}). Teste Courchevel ou o End-Game agora:`
-                : `🌌 <strong>Modo Demo & End-Game</strong>: Acelere direto para o Projeto Singularidade para testar a convergência AGI e o Prestige!`
+                ? `🌍 <strong>Viagens Internacionais desbloqueiam conforme seu nível</strong> (Você está no Nível ${state.level}${currentIsCity ? ' em Founders City' : ''}).${devTools ? ' [DEV] Teste Courchevel ou o End-Game agora:' : ''}`
+                : `🌌 <strong>[DEV] Modo Demo & End-Game</strong>: Acelere direto para o Projeto Singularidade para testar a convergência AGI e o Prestige!`
             }
           </div>
-          <div class="tr-demo-actions">
-            ${
-              state.level < 30
-                ? `<button type="button" class="tr-btn demo" data-action="sandbox-boost">⚡ Pular p/ Nv.30 (Courchevel)</button>`
-                : ''
-            }
-            ${
-              hasSingularityDemo
-                ? `<button type="button" class="tr-btn singularity" data-action="singularity-demo">🌌 Testar End-Game (Singularidade)</button>`
-                : ''
-            }
-          </div>
+          ${
+            devTools
+              ? `<div class="tr-demo-actions">
+                  ${
+                    state.level < 30
+                      ? `<button type="button" class="tr-btn demo" data-action="sandbox-boost">⚡ Pular p/ Nv.30 (Courchevel)</button>`
+                      : ''
+                  }
+                  ${
+                    hasSingularityDemo
+                      ? `<button type="button" class="tr-btn singularity" data-action="singularity-demo">🌌 Testar End-Game (Singularidade)</button>`
+                      : ''
+                  }
+                </div>`
+              : ''
+          }
         </div>
       `
       : '';

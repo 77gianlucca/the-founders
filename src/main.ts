@@ -545,13 +545,13 @@ class TheFoundersApp {
           ${this.state.skillPoints > 0 ? `<span class="badge-dot">${this.state.skillPoints}</span>` : ''}
         </button>
         ${
-          this.state.level < 30
-            ? `<button class="gta-btn gold" id="btn-demo-30" title="Pular para Nv.30 com Porsche, Guarda-Costas e Courchevel">⚡ Nv.30</button>`
+          import.meta.env.DEV && this.state.level < 30
+            ? `<button class="gta-btn gold" id="btn-demo-30" title="[DEV] Pular para Nv.30 com Porsche, Guarda-Costas e Courchevel">⚡ Nv.30</button>`
             : ''
         }
         ${
-          !this.state.singularityAchieved
-            ? `<button class="gta-btn violet" id="btn-demo-agi" title="Testar End-Game: Rússia, China, 3 Guarda-Costas, Valkyrie Neon e Singularidade">🌌 AGI</button>`
+          import.meta.env.DEV && !this.state.singularityAchieved
+            ? `<button class="gta-btn violet" id="btn-demo-agi" title="[DEV] Testar End-Game: Rússia, China, 3 Guarda-Costas, Valkyrie Neon e Singularidade">🌌 AGI</button>`
             : ''
         }
         <button class="gta-btn danger" id="btn-reset" title="Reiniciar do Zero">↺</button>
