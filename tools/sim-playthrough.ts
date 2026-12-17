@@ -1,0 +1,222 @@
+/**
+ * Simulação de uma partida inteira com um "jogador típico" (sem navegador).
+ * Mede quanto tempo real leva até cada marco, para guiar o balanceamento.
+ *
+ *   npm run sim:playthrough            (perfil "ativo" e "casual", até 3 h de jogo)
+ *
+ * Modelo do jogador:
+ *  - coda em rajadas (Espaço) enquanto tem energia e o estresse não estourou;
+ *    o combo zera se ficar 3,2 s sem codar (igual ao main.ts);
+ *  - quando a energia acaba ou o estresse passa de 90, "anda até casa" (tempo parado) e descansa;
+ *  - a cada 2 s compra a melhoria mais barata que cabe no caixa (time, produto, escritório,
+ *    casa, carro, vertical), investe pontos de skill e aceita rodadas VC (oferta do meio);
+ *  - a cada ~4 min fecha uma negociação com o NPC do hub atual (recompensa média).
+ */
+const store: Record<string, string> = {};
+(globalThis as any).localStorage = {
+  getItem: (k: string) => store[k] ?? null,
+  setItem: (k: string, v: string) => { store[k] = v; },
+  removeItem: (k: string) => { delete store[k]; },
+};
+
+import * as S from '../src/game/state';
+import { TEAM_ROLES, AI_PRODUCTS, OFFICE_TIERS, HOMES, CARS, VERTICALS, VC_AUCTIONS, ZONES } from '../src/game/data';
+import { flowTier } from '../src/game/systems/Flow';
+import { DEAL_NPCS } from '../src/game/puzzles';
+import { overridePacing, setExploring } from '../src/game/systems/Pacing';
+if (process.env.PACING) overridePacing(JSON.parse(process.env.PACING));
+import type { GameState, StatKey } from '../src/game/types';
+
+interface Profile {
+  name: string;
+  /** Toques por segundo enquanto coda. */
+  clickRate: number;
+  /** Fração do tempo ativo em que a pessoa está codando (o resto é andar, ler, comprar). */
+  codeShare: number;
+  /** Segundos para ir até casa e descansar. */
+  restTrip: number;
+}
+
+const PROFILES: Profile[] = [
+  { name: 'ativo', clickRate: 4, codeShare: 0.7, restTrip: 20 },
+  { name: 'casual', clickRate: 1.5, codeShare: 0.4, restTrip: 30 },
+];
+
+const DT = 0.25;
+const MAX_SECONDS = Number(process.env.SIM_SECONDS ?? 3 * 3600);
+
+function fmt(t: number): string {
+  if (t < 60) return `${t.toFixed(0)}s`;
+  if (t < 3600) return `${Math.floor(t / 60)}m${String(Math.round(t % 60)).padStart(2, '0')}s`;
+  return `${Math.floor(t / 3600)}h${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}m`;
+}
+
+function run(p: Profile, seed: number) {
+  let rngState = seed >>> 0;
+  const rng = () => {
+    rngState = (rngState + 0x6d2b79f5) >>> 0;
+    let t = rngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  Math.random = rng;
+
+  const st: GameState = S.createInitialState();
+  S.startGameWithStarter(st, 'Sim', 'SimAI', st.starterId);
+
+  const marks: Record<string, number> = {};
+  const mark = (k: string, t: number) => { if (marks[k] === undefined) marks[k] = t; };
+  let t = 0;
+  let clickAcc = 0;
+  let sinceClick = 99;
+  let restLeft = 0;
+  let buyTimer = 0;
+  let dealTimer = 240;
+  let restSeconds = 0;
+  let pauseSeconds = 0;
+  let pausing = false;
+  let exhaustedClicks = 0;
+  let clicks = 0;
+  let maxTierSeen = 'warmup';
+  let evictions = 0;
+  let purchases = 0;
+  let lastPurchaseT = 0;
+  let longestGapNoPurchase = 0;
+  const statKeys: StatKey[] = ['tech', 'distribuicao', 'pitch', 'negociacao'];
+  let statIdx = 0;
+  const tierRank: Record<string, number> = { warmup: 0, flow: 1, hyper: 2, tenx: 3 };
+
+  while (t < MAX_SECONDS) {
+    // --- descanso (viagem até casa) ---
+    setExploring(restLeft > 0 || pausing);
+    if (pausing && st.stress < 35) pausing = false;
+    if (restLeft > 0) {
+      restLeft -= DT;
+      restSeconds += DT;
+      if (restLeft <= 0) S.restAtHome(st);
+    } else if (st.energy < 6) {
+      restLeft = p.restTrip;
+    } else if (pausing || st.stress >= 85) {
+      // passeia/dirige pela cidade até o estresse baixar
+      pausing = true;
+      pauseSeconds += DT;
+    } else {
+      // --- codar ---
+      const coding = (t % 10) / 10 < p.codeShare;
+      if (coding) {
+        clickAcc += p.clickRate * DT;
+        while (clickAcc >= 1) {
+          clickAcc -= 1;
+          const r = S.runClaudeCodeSprint(st);
+          clicks++;
+          sinceClick = 0;
+          if (r.exhausted) exhaustedClicks++;
+          if (tierRank[r.tier.id] > tierRank[maxTierSeen]) {
+            maxTierSeen = r.tier.id;
+            mark(`combo ${r.tier.label}`, t);
+          }
+        }
+      }
+    }
+    sinceClick += DT;
+    if (sinceClick > 3.2) st.comboCount = 0;
+
+    const ev = S.tickState(st, DT);
+    if ((ev as any).evicted) evictions++;
+
+    // --- compras ---
+    buyTimer -= DT;
+    if (buyTimer <= 0) {
+      buyTimer = 2;
+      while (st.skillPoints > 0) S.investSkillPoint(st, statKeys[statIdx++ % statKeys.length]);
+      for (const round of VC_AUCTIONS) {
+        if (!st.completedAuctions.includes(round.id) && st.valuation >= round.minValuation) {
+          const res = S.acceptVCOffer(st, round.id, Math.min(1, round.offers.length - 1));
+          if (res.ok) mark(`VC ${round.id}`, t);
+        }
+      }
+      type Opt = { cost: number; buy: () => boolean; tag: string };
+      const opts: Opt[] = [];
+      for (const r of TEAM_ROLES) if (st.level >= r.unlockLevel) opts.push({ cost: S.getRoleCost(st, r.id), buy: () => S.hireRole(st, r.id), tag: 'time' });
+      for (const pr of AI_PRODUCTS) if (st.level >= pr.unlockLevel) opts.push({ cost: S.getProductCost(st, pr.id), buy: () => S.upgradeProduct(st, pr.id), tag: 'produto' });
+      const off = OFFICE_TIERS[st.officeTier + 1];
+      if (off && st.level >= off.unlockLevel) opts.push({ cost: off.cost, buy: () => S.upgradeOffice(st), tag: `escritório ${off.tier}` });
+      const home = HOMES[st.homeTier + 1];
+      if (home && st.level >= home.unlockLevel) opts.push({ cost: home.cost, buy: () => S.upgradeHome(st), tag: `casa ${home.tier}` });
+      for (const c of CARS) if (!st.ownedCars.includes(c.id) && st.level >= c.unlockLevel) opts.push({ cost: c.cost, buy: () => S.buyOrEquipCar(st, c.id).ok, tag: `carro ${c.tier}` });
+      for (const v of VERTICALS) {
+        if ((st.verticals[v.id] || 0) > 0 || st.level < v.unlockLevel) continue;
+        if (v.requires && !(st.verticals[v.requires] > 0)) continue;
+        opts.push({ cost: S.getVerticalCost(st, v.id), buy: () => S.openVertical(st, v.id).ok, tag: `vertical ${v.id}` });
+      }
+      opts.sort((a, b) => a.cost - b.cost);
+      for (const o of opts) {
+        if (o.cost > st.cash * 0.9) break;
+        if (o.buy()) {
+          purchases++;
+          longestGapNoPurchase = Math.max(longestGapNoPurchase, t - lastPurchaseT);
+          lastPurchaseT = t;
+          if (o.tag !== 'time' && o.tag !== 'produto') mark(o.tag, t);
+          if (purchases === 1) mark('1ª compra', t);
+          if (purchases === 10) mark('10 compras', t);
+        }
+      }
+      if (st.singularityProgress !== undefined && (st.verticals['singularity_core'] || 0) > 0) {
+        const r = S.boostSingularity(st);
+        if (r.singularityCompleted) mark('SINGULARIDADE', t);
+      }
+    }
+
+    // --- negociação periódica ---
+    dealTimer -= DT;
+    if (dealTimer <= 0) {
+      dealTimer = 240;
+      try {
+        const avail = DEAL_NPCS.filter((n) => S.canTravelTo(st, n.zone).ok);
+        const npc = avail[avail.length - 1];
+        const res = npc ? S.completeDealReward(st, npc.id, rng() < 0.4, 1) : null;
+        if (res && (res as any).cash) mark('1ª negociação', t);
+      } catch { /* NPC desconhecido: ignora */ }
+    }
+
+    for (const L of [2, 5, 10, 15, 20, 30, 40, 50]) if (st.level >= L) mark(`nível ${L}`, t);
+    for (const z of ZONES) if (z.unlockLevel > 1 && st.level >= z.unlockLevel) mark(`hub ${z.id}`, t);
+    if (st.singularityAchieved) mark('SINGULARIDADE', t);
+    if (st.model && JSON.stringify(st.model).match(/"trained":\s*[1-9]|"gen":\s*[1-9]/)) mark('1º Foundation Model', t);
+    if (process.env.SIM_TRACE && Math.abs(t % 5) < 1e-9) {
+      const e = S.computeEconomy(st);
+      console.log(`[${fmt(t)}] nv ${st.level} caixa ${S.formatMoney(st.cash)} liq/s ${S.formatMoney(e.netCashPerSec)} clique ${S.formatMoney(e.clickCash)} xp/s ${e.xpPerSec.toFixed(0)} xpToNext ${st.xpToNext} val ${S.formatMoney(st.valuation)}`);
+    }
+    t += DT;
+    if (st.singularityAchieved) break;
+  }
+
+  return {
+    profile: p.name,
+    marks,
+    summary: {
+      tempo: fmt(t),
+      nível: st.level,
+      caixa: S.formatMoney(st.cash),
+      valuation: S.formatMoney(st.valuation),
+      toques: clicks,
+      'toques em burnout': exhaustedClicks,
+      'tempo descansando em casa': `${fmt(restSeconds)} (${Math.round((restSeconds / t) * 100)}%)`,
+      'tempo passeando p/ aliviar estresse': `${fmt(pauseSeconds)} (${Math.round((pauseSeconds / t) * 100)}%)`,
+      'maior combo': flowTier(maxTierSeen === 'tenx' ? 20 : maxTierSeen === 'hyper' ? 10 : maxTierSeen === 'flow' ? 5 : 0).label,
+      compras: purchases,
+      'maior intervalo sem compra': fmt(longestGapNoPurchase),
+      despejos: evictions,
+    },
+  };
+}
+
+for (const p of PROFILES) {
+  const r = run(p, 1234);
+  console.log(`\n=== Perfil ${r.profile} (${p.clickRate} toques/s, codando ${Math.round(p.codeShare * 100)}% do tempo) ===`);
+  const entries = Object.entries(r.marks).sort((a, b) => a[1] - b[1]);
+  for (const [k, v] of entries) console.log(`  ${fmt(v).padStart(7)}  ${k}`);
+  console.log('  ---');
+  for (const [k, v] of Object.entries(r.summary)) console.log(`  ${k}: ${v}`);
+}

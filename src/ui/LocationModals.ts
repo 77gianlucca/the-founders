@@ -1,3 +1,4 @@
+import { RECOVERY_ITEMS, buyRecovery, recoveryCost, type RecoveryId } from '../game/systems/Recovery';
 import { patchInPlace } from './domPatch';
 import { icon, IconName, iconizeHtml } from './icons';
 import type { ToastOpts } from './Toasts';
@@ -979,6 +980,20 @@ export class LocationModals {
     }
   }
 
+  /** Atalhos de recuperação pagos (systems/Recovery.ts). */
+  private renderRecoveryRow(state: GameState): string {
+    const gross = computeEconomy(state).totalCashPerSec;
+    const items = RECOVERY_ITEMS.map((r) => {
+      const cost = recoveryCost(r, gross);
+      const can = state.cash >= cost && !(r.energy < 0 && state.energy < -r.energy);
+      return `<button type="button" class="lm-btn ${can ? '' : 'disabled'}" data-recovery="${r.id}" ${can ? '' : 'disabled'} title="${escapeHtml(r.desc)}">
+          ${icon(r.icon)} ${escapeHtml(r.name)} <span style="opacity:.75;">• ${escapeHtml(formatMoney(cost))}</span>
+          <span style="display:block;font-size:.72rem;opacity:.7;">${escapeHtml(r.desc)}</span>
+        </button>`;
+    }).join('');
+    return `<div class="lm-recovery" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0;">${items}</div>`;
+  }
+
   private renderHomeContent(state: GameState): string {
     const currentHome = HOMES[state.homeTier] ?? HOMES[0];
     const energyPct = Math.min(100, Math.round((state.energy / Math.max(1, state.maxEnergy)) * 100));
@@ -1053,6 +1068,8 @@ export class LocationModals {
           ${icon('bed')} Dormir &amp; Recuperar Energia
         </button>
       </div>
+
+      ${this.renderRecoveryRow(state)}
 
       <div class="lm-meters-grid">
         <div class="lm-meter-card">
@@ -2124,6 +2141,18 @@ export class LocationModals {
     });
 
     // Home actions
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-recovery]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = buyRecovery(state, btn.dataset.recovery as RecoveryId, computeEconomy(state).totalCashPerSec);
+        if (res.ok && res.def) {
+          this.toast(res.def.name, `${res.def.desc} (${formatMoney(res.cost ?? 0)}).`, { icon: res.def.icon });
+          this.callbacks?.onStateMutated();
+          this.render();
+        } else if (res.reason) {
+          this.toast('Não deu', res.reason, { icon: 'alert' });
+        }
+      });
+    });
     this.overlay.querySelector<HTMLButtonElement>('[data-action="rest-home"]')?.addEventListener('click', () => {
       const res = restAtHome(state);
       this.toast(

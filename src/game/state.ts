@@ -45,6 +45,7 @@ import {
   sanitizeTrustLedger,
 } from './systems/TrustLedger';
 import { createGrowthState, recordMonthlyGrowth, sanitizeGrowthState, valuationMultiple } from './systems/Valuation';
+import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
 import {
   ActiveThreat,
@@ -86,7 +87,7 @@ function clampNum(value: number, min: number, max: number): number {
 }
 
 export function xpRequiredForLevel(level: number): number {
-  return Math.floor(60 * Math.pow(level, 1.48));
+  return xpForLevel(level);
 }
 
 export function getStarter(starterId: StarterId): StarterDef {
@@ -336,14 +337,14 @@ export function getRoleCost(state: GameState, roleId: string): number {
   const role = TEAM_ROLES.find((r) => r.id === roleId);
   if (!role) return 0;
   const count = state.team[roleId] || 0;
-  return Math.floor(role.baseCost * Math.pow(role.costMult, count) * legacyHireCostMult(state));
+  return Math.floor(role.baseCost * Math.pow(role.costMult + PACING.costGrowthBonus, count) * legacyHireCostMult(state));
 }
 
 export function getProductCost(state: GameState, productId: string): number {
   const prod = AI_PRODUCTS.find((p) => p.id === productId);
   if (!prod) return 0;
   const lvl = state.products[productId] || 0;
-  return Math.floor(prod.baseCost * Math.pow(prod.costMult, lvl));
+  return Math.floor(prod.baseCost * Math.pow(prod.costMult + PACING.costGrowthBonus, lvl));
 }
 
 export function getVerticalCost(state: GameState, verticalId: string): number {
@@ -352,7 +353,7 @@ export function getVerticalCost(state: GameState, verticalId: string): number {
   const lvl = state.verticals[verticalId] || 0;
   // Evento macro da rede (ex.: escassez de GPUs) encarece/barateia só as verticais de compute.
   const gpuMult = GPU_CATEGORIES.has(v.category) ? getMacroMultipliers().gpuCostMult : 1;
-  return Math.floor(v.cost * Math.pow(1.65, lvl) * gpuMult);
+  return Math.floor(v.cost * PACING.bigTicketMult * Math.pow(1.65, lvl) * gpuMult);
 }
 
 /** Verticais cujo custo segue o preço de GPU (evento macro `gpuCostMult`). */
@@ -522,12 +523,13 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   const avgDealValue = totalCloseCap > 0 ? weightedDealValue / totalCloseCap : 18;
   const effectiveClosesPerSec = Math.min(leadsPerSec, closeCapacityPerSec);
 
+  const pcm = PACING.passiveCashMult;
   const salesMrrPerSec =
-    effectiveClosesPerSec * avgDealValue * statPitchMult * globalMult * starter.cashMult * 0.45;
+    effectiveClosesPerSec * avgDealValue * statPitchMult * globalMult * starter.cashMult * 0.45 * pcm;
   const productMrrPerSec =
-    productMrr * 0.22 * statTechMult * globalMult * starter.retentionMult;
+    productMrr * 0.22 * statTechMult * globalMult * starter.retentionMult * pcm;
   const verticalMrrPerSec =
-    verticalMrrRaw * 0.38 * globalMult * ((starter.retentionMult + starter.computeMult) * 0.5);
+    verticalMrrRaw * 0.38 * globalMult * ((starter.retentionMult + starter.computeMult) * 0.5) * pcm;
   const totalCashPerSec = salesMrrPerSec + productMrrPerSec + verticalMrrPerSec;
   // Burn rate superlinear: overhead de gestão sobre a receita de vendas (cresce ~N^1.18 no total).
   const burnPerSec = salesMrrPerSec * managementOverheadFraction(totalStaff);
@@ -559,7 +561,7 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   state.mrr = Math.round(totalCashPerSec * 30);
 
   // Update Valuation (shoots past $1T+ once Singularity is achieved!)
-  const annualRunRate = totalCashPerSec * 120;
+  const annualRunRate = totalCashPerSec * 120 * PACING.valuationArrScale;
   const moatFactor = 1 + starter.moatStart * 0.06;
   const baseValuation = Math.round(
     (50_000 + annualRunRate * 14 * valuationProductMult * starter.retentionMult * moatFactor) *
@@ -807,10 +809,14 @@ export function tickState(state: GameState, dt: number): TickEvents {
   const energyRegenRate = 1.8 + state.homeTier * 0.65;
   state.energy = Math.min(state.maxEnergy, state.energy + energyRegenRate * clampedDt);
 
-  const stressCreepRate = 0.16 + Math.min(0.55, eco.totalStaff * 0.018);
-  state.stress = Math.min(100, state.stress + stressCreepRate * clampedDt);
+  // Estresse: o time pressiona devagar; pausas, passeios e viagens aliviam (systems/Pacing.ts).
+  const stressCreepRate = 0.05 + Math.min(0.35, eco.totalStaff * 0.008);
+  state.stress = Math.min(
+    100,
+    Math.max(0, state.stress + stressCreepRate * clampedDt - stressRelief(clampedDt, state.homeTier))
+  );
 
-  const xpResult = addXp(state, eco.xpPerSec * clampedDt);
+  const xpResult = addXp(state, eco.xpPerSec * PACING.passiveXpMult * clampedDt);
 
   // Calendar progression: 1 month every 14 seconds + monthly rent deduction
   const prevSeason = getSeasonFromMonth(state.month);
@@ -1085,7 +1091,7 @@ export function buySecurity(state: GameState, id: string): boolean {
   state.clout += id === 'bodyguard' ? 12 : 8;
   state.govHeat = Math.max(0, state.govHeat - Math.round(item.heatReduction * 0.5));
 
-  addXp(state, Math.round(80 + item.unlockLevel * 12));
+  addXp(state, purchaseXp(80 + item.unlockLevel * 12));
   computeEconomy(state);
   return true;
 }
@@ -1583,8 +1589,9 @@ export function runClaudeCodeSprint(state: GameState): SprintResult {
   const eco = computeEconomy(state);
   const exhausted = state.energy < 5 || state.stress > 95;
 
-  state.energy = Math.max(0, state.energy - 3);
-  state.stress = Math.min(100, state.stress + 2);
+  state.energy = Math.max(0, state.energy - PACING.sprintEnergyCost);
+  state.stress = Math.min(100, state.stress + PACING.sprintStress);
+  noteSprint();
   state.claudeCommits += 1;
   const prevTier = flowTier(state.comboCount).id;
   state.comboCount = exhausted ? 1 : Math.min(COMBO_MAX, state.comboCount + 1);
@@ -1596,7 +1603,10 @@ export function runClaudeCodeSprint(state: GameState): SprintResult {
   const critMult = critical ? CRIT_MULT : 1;
 
   const cashGained = Math.max(1, Math.round(eco.clickCash * comboMult * fatigueMult * critMult));
-  const xpGained = Math.max(1, Math.round(eco.clickXp * comboMult * fatigueMult * (critical ? 2 : 1)));
+  const xpGained = Math.max(
+    1,
+    Math.round(eco.clickXp * PACING.clickXpMult * comboMult * fatigueMult * (critical ? 2 : 1))
+  );
 
   state.cash += cashGained;
   state.totalEarned += cashGained;
@@ -1616,7 +1626,7 @@ export function runClaudeCodeSprint(state: GameState): SprintResult {
     tier,
     tierUp: tier.id !== prevTier && !exhausted && tier.id !== 'warmup',
     warning: exhausted
-      ? 'Burnout! Produção reduzida — descanse em Casa ou curta a Balada Club Zero!'
+      ? 'Burnout! Produção reduzida. Pare um pouco: dar uma volta ou dirigir alivia o estresse; café e energético (Casa, no celular) devolvem energia.'
       : undefined,
   };
 }
@@ -1657,7 +1667,7 @@ export function upgradeHome(state: GameState): boolean {
   state.rentDueAlert = false;
   state.rentStrikes = 0;
 
-  addXp(state, 240 * next.tier);
+  addXp(state, purchaseXp(240 * next.tier));
   computeEconomy(state);
   return true;
 }
@@ -1690,7 +1700,7 @@ export function buyOrEquipCar(
   state.ownedCars.push(carId);
   state.equippedCar = carId;
   state.clout += car.cloutBonus;
-  addXp(state, 150 * car.tier);
+  addXp(state, purchaseXp(150 * car.tier));
   computeEconomy(state);
 
   return { ok: true, action: 'bought', carName: car.name };
@@ -1730,7 +1740,7 @@ export function openVertical(
   state.verticals[verticalId] = nextLvl;
   state.clout += v.category === 'singularity' ? 120 : v.category === 'foundation' ? 60 : 20;
 
-  addXp(state, Math.round(350 + v.unlockLevel * 35));
+  addXp(state, purchaseXp(350 + v.unlockLevel * 35));
   computeEconomy(state);
 
   return { ok: true, level: nextLvl, verticalName: v.name };
@@ -1974,7 +1984,7 @@ export function acceptVCOffer(
   state.completedAuctions.push(roundId);
   state.activeContracts.push(`${round.name} — ${offer.vcName} (+${offer.distBonus}x Dist)`);
 
-  addXp(state, 500 + offerIndex * 50);
+  addXp(state, purchaseXp(500 + offerIndex * 50));
   computeEconomy(state);
 
   return {
@@ -2097,7 +2107,7 @@ export function hireRole(state: GameState, roleId: string): boolean {
   if (state.cash < cost) return false;
   state.cash -= cost;
   state.team[roleId] = (state.team[roleId] || 0) + 1;
-  addXp(state, Math.round(25 + role.unlockLevel * 8));
+  addXp(state, purchaseXp(25 + role.unlockLevel * 8));
   computeEconomy(state);
   return true;
 }
@@ -2109,7 +2119,7 @@ export function upgradeProduct(state: GameState, productId: string): boolean {
   if (state.cash < cost) return false;
   state.cash -= cost;
   state.products[productId] = (state.products[productId] || 0) + 1;
-  addXp(state, Math.round(40 + prod.unlockLevel * 12));
+  addXp(state, purchaseXp(40 + prod.unlockLevel * 12));
   computeEconomy(state);
   return true;
 }
@@ -2121,7 +2131,7 @@ export function upgradeOffice(state: GameState): boolean {
   state.cash -= next.cost;
   state.officeTier = next.tier;
   state.clout += 15 * next.tier;
-  addXp(state, 400 * next.tier);
+  addXp(state, purchaseXp(400 * next.tier));
   computeEconomy(state);
   return true;
 }

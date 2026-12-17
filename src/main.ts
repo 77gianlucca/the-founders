@@ -22,6 +22,7 @@ import {
   tickState,
   triggerPrestigeCycle,
 } from './game/state';
+import { setExploring } from './game/systems/Pacing';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
 import { MacroEvent, postDealToFeed } from './game/api';
 import { buyPerk, LEGACY_PERKS } from './game/systems/Legacy';
@@ -830,6 +831,8 @@ class TheFoundersApp {
     this.world.setInputBlocked(this.anyModalOpen());
     const { labels, telemetry } = this.world.update(dt, this.elapsed, this.state);
     this.lastTelemetry = telemetry;
+    // Dirigir, passear rápido ou estar num hub internacional alivia o estresse (systems/Pacing.ts).
+    setExploring(telemetry.inCar || telemetry.speedKmh > 4 || this.state.currentZone !== 'city');
     this.renderWorldLabels(labels);
 
     // Update GTA Radar Minimap every frame (zone-specific landmarks & legend!)
