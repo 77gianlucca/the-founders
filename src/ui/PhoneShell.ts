@@ -118,7 +118,7 @@ function homeScreen(state: GameState): string {
         </div>
         <div class="ph-widget-cash">${esc(formatMoney(state.cash))}</div>
         <div class="ph-widget-row">
-          <span>${icon('mrr')} +${esc(formatMoney(eco.totalCashPerSec))}/s</span>
+          <span>${icon('mrr')} +${esc(formatMoney(eco.netCashPerSec))}/s</span>
           <span>${icon('valuation')} ${esc(formatMoney(state.valuation))}</span>
         </div>
         <div class="ph-widget-row dim">

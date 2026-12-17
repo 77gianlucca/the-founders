@@ -14,6 +14,7 @@ import {
   ZONES,
 } from './data';
 import { DEAL_NPCS } from './puzzles';
+import { managementOverheadFraction } from './systems/Payroll';
 import { applyMonthlyRent, clearRentAlertIfSafe } from './systems/Rent';
 import {
   createTrustLedger,
@@ -387,7 +388,12 @@ export interface ComputedEconomy {
   productMrrPerSec: number;
   salesMrrPerSec: number;
   verticalMrrPerSec: number;
+  /** Receita BRUTA por segundo (base do MRR e do valuation). */
   totalCashPerSec: number;
+  /** Overhead de gestão do time (Payroll.ts) — sai do caixa a cada segundo. */
+  burnPerSec: number;
+  /** O que de fato entra no caixa por segundo (bruto − burn). */
+  netCashPerSec: number;
   computePerSec: number;
   monthlyRent: number;
   xpPerSec: number;
@@ -490,6 +496,9 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   const verticalMrrPerSec =
     verticalMrrRaw * 0.38 * globalMult * ((starter.retentionMult + starter.computeMult) * 0.5);
   const totalCashPerSec = salesMrrPerSec + productMrrPerSec + verticalMrrPerSec;
+  // Burn rate superlinear: overhead de gestão sobre a receita de vendas (cresce ~N^1.18 no total).
+  const burnPerSec = salesMrrPerSec * managementOverheadFraction(totalStaff);
+  const netCashPerSec = totalCashPerSec - burnPerSec;
 
   // Compute PetaFLOPS/s from verticals + late AI infra + engineers
   const baseTechCompute =
@@ -568,6 +577,8 @@ export function computeEconomy(state: GameState): ComputedEconomy {
     salesMrrPerSec,
     verticalMrrPerSec,
     totalCashPerSec,
+    burnPerSec,
+    netCashPerSec,
     computePerSec,
     monthlyRent: home.monthlyRent,
     xpPerSec: effectiveXpPerSec,
@@ -705,7 +716,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
   if (state.jailSeconds > 0) {
     state.jailSeconds = Math.max(0, state.jailSeconds - clampedDt);
     state.activeThreat = null;
-    const jailedEarned = eco.totalCashPerSec * clampedDt * 0.1;
+    const jailedEarned = eco.netCashPerSec * clampedDt * 0.1;
     state.cash += jailedEarned;
     state.totalEarned += jailedEarned;
     state.govHeat = Math.max(0, state.govHeat - 1.5 * clampedDt);
@@ -732,7 +743,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
     };
   }
 
-  const earned = eco.totalCashPerSec * clampedDt;
+  const earned = eco.netCashPerSec * clampedDt;
   state.cash += earned;
   state.totalEarned += earned;
 

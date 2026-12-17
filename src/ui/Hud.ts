@@ -37,6 +37,8 @@ export interface HudCallbacks {
 
 export interface HudEconomy {
   totalCashPerSec: number;
+  netCashPerSec: number;
+  burnPerSec: number;
   clickCash: number;
 }
 
@@ -146,6 +148,7 @@ export class Hud {
 
   // Superior direito
   private rentTag = el('span', 'hx-rent');
+  private mrrRow = el('div', 'hx-mrr');
   private rentText = el('span', '', 'ALUGUEL');
   private cash = el('span', 'hx-cash-val');
   private mrr = el('span', 'hx-mrr-val');
@@ -268,7 +271,7 @@ export class Hud {
     this.rentTag.hidden = true;
     cashRow.append(this.rentTag, this.cash);
 
-    const mrrRow = el('div', 'hx-mrr');
+    const mrrRow = this.mrrRow;
     mrrRow.title = 'Receita por segundo de todos os seus negócios · gráfico: caixa nos últimos ~30 s';
     this.spark.setAttribute('class', 'hx-spark');
     this.spark.setAttribute('viewBox', `0 0 ${SPARK_W} ${SPARK_H}`);
@@ -445,9 +448,15 @@ export class Hud {
     setText(this.rentText, state.rentStrikes > 0 ? `ALUGUEL ${state.rentStrikes}/3` : 'ALUGUEL');
     this.cash.classList.toggle('rent-alert', state.rentDueAlert);
     setText(this.cash, formatMoney(state.cash));
-    this.detectCashJump(state.cash, eco.totalCashPerSec);
+    this.detectCashJump(state.cash, eco.netCashPerSec);
     this.pushSpark(state.cash);
-    setText(this.mrr, `+${formatMoney(eco.totalCashPerSec)}/s`);
+    // Mostra o que de fato entra no caixa (líquido); bruto e burn ficam no tooltip.
+    setText(this.mrr, `+${formatMoney(eco.netCashPerSec)}/s`);
+    const mrrTip =
+      eco.burnPerSec > 0.005
+        ? `Entra no caixa por segundo (líquido). Bruto ${formatMoney(eco.totalCashPerSec)}/s − burn do time ${formatMoney(eco.burnPerSec)}/s · gráfico: caixa nos últimos ~30 s`
+        : 'Receita por segundo de todos os seus negócios · gráfico: caixa nos últimos ~30 s';
+    if (this.mrrRow.title !== mrrTip) this.mrrRow.title = mrrTip;
     setText(this.valuation, formatMoney(state.valuation));
     setText(this.clout, String(Math.floor(state.clout)));
     setText(this.guanxi, String(Math.floor(state.guanxi)));

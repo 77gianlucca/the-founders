@@ -1,6 +1,7 @@
 import { patchInPlace } from './domPatch';
 import { icon, IconName, iconizeHtml } from './icons';
 import type { ToastOpts } from './Toasts';
+import { managementOverheadFraction, pipelineStatus } from '../game/systems/Payroll';
 import {
   effectiveEquityCost,
   getNextOpponent,
@@ -1359,6 +1360,38 @@ export class LocationModals {
     `;
   }
 
+  /** Funil SDR → Closer + burn de gestão (systems/Payroll.ts). */
+  private renderPipeline(eco: ReturnType<typeof computeEconomy>): string {
+    const p = pipelineStatus(eco.leadsPerSec, eco.closeCapacityPerSec);
+    const overheadPct = Math.round(managementOverheadFraction(eco.totalStaff) * 1000) / 10;
+    const hint =
+      p.bottleneck === 'closers'
+        ? `${icon('alert')} Gargalo nos <strong>Closers</strong>: ${p.lostLeadsPerSec.toFixed(1)} leads/s escapam sem fechamento. Contrate Closers.`
+        : p.bottleneck === 'leads'
+          ? `${icon('alert')} Gargalo nos <strong>SDRs</strong>: Closers ociosos (${p.idleClosePerSec.toFixed(1)}/s de capacidade sobrando). Contrate SDRs.`
+          : `${icon('check')} Funil equilibrado: leads e fechamento no mesmo ritmo.`;
+    return `
+      <div class="lm-pipeline">
+        <div class="lm-pipe-flow">
+          <div class="lm-pipe-node"><span class="lm-ledger-k">SDRs · leads/s</span><strong>${eco.leadsPerSec.toFixed(1)}</strong></div>
+          <div class="lm-pipe-bar" title="Uso da capacidade de fechamento: ${Math.round(p.utilization * 100)}%">
+            <div class="lm-pipe-fill${p.bottleneck === 'closers' ? ' over' : ''}" style="width:${Math.round(p.utilization * 100)}%"></div>
+          </div>
+          <div class="lm-pipe-node"><span class="lm-ledger-k">Closers · cap/s</span><strong>${eco.closeCapacityPerSec.toFixed(1)}</strong></div>
+        </div>
+        <div class="lm-pipe-hint${p.bottleneck !== 'none' ? ' warn' : ''}">${hint}</div>
+        <div class="lm-tags">
+          <span class="lm-pill pos">Vendas: +${escapeHtml(formatMoney(eco.salesMrrPerSec))}/s</span>
+          <span class="lm-pill cyan">Staff: ${eco.totalStaff}</span>
+          ${
+            eco.burnPerSec > 0.005
+              ? `<span class="lm-pill rose" title="Overhead de gestão (RH, comunicação, infra) cresce mais rápido que o time: ~N^1.18. Produtos de IA não pagam overhead.">Burn do time: -${escapeHtml(formatMoney(eco.burnPerSec))}/s (${overheadPct}% das vendas)</span>`
+              : ''
+          }
+        </div>
+      </div>`;
+  }
+
   private renderHQTeamTab(state: GameState): string {
     const eco = computeEconomy(state);
     const rolesHtml = TEAM_ROLES.map((r) => {
@@ -1393,15 +1426,7 @@ export class LocationModals {
     }).join('');
 
     return `
-      <div class="lm-banner">
-        <div>
-          <strong>Pipeline Comercial:</strong> ${eco.leadsPerSec.toFixed(1)} leads/s • Capacidade de fechamento: ${eco.closeCapacityPerSec.toFixed(1)}/s
-        </div>
-        <div class="lm-tags">
-          <span class="lm-pill pos">Vendas: +${escapeHtml(formatMoney(eco.salesMrrPerSec))}/s</span>
-          <span class="lm-pill cyan">Staff: ${eco.totalStaff}</span>
-        </div>
-      </div>
+      ${this.renderPipeline(eco)}
       <div class="lm-grid-2">${rolesHtml}</div>
     `;
   }

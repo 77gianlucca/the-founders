@@ -413,3 +413,51 @@ html body :is(#location-modal, #cyber-security-modal, #negotiation-modal, #trave
     grid-template-columns: 1fr;
   }
 }
+
+/* --- Pipeline SDR → Closer (HQ · Time) ------------------------------------------------- */
+.lm-pipeline {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: rgba(var(--hx-raised-rgb), 0.55);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+  clip-path: var(--hx-chamfer-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lm-pipe-flow {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.lm-pipe-node {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lm-pipe-node strong {
+  font: 800 1.05rem/1 var(--hx-font-mono);
+  color: var(--hx-text);
+}
+.lm-pipe-bar {
+  height: 8px;
+  background: rgba(var(--hx-neutral-rgb), 0.16);
+  clip-path: var(--hx-chamfer-xs);
+  overflow: hidden;
+}
+.lm-pipe-fill {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(var(--hx-accent-rgb), 0.55), var(--hx-accent));
+  transition: width var(--hx-dur-slow) var(--hx-ease);
+}
+.lm-pipe-fill.over {
+  background: linear-gradient(90deg, var(--hx-warn), var(--hx-alert));
+}
+.lm-pipe-hint {
+  font-size: 0.8rem;
+  color: var(--hx-text-soft);
+}
+.lm-pipe-hint.warn {
+  color: var(--hx-warn);
+}
