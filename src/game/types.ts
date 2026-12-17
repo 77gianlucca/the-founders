@@ -283,6 +283,8 @@ export interface GameState {
   growth: import('./systems/Valuation').GrowthState;
   /** Laboratório de Foundation Models (gerações treinadas e treino atual). */
   model: import('./systems/FoundationModel').ModelLabState;
+  /** Missões principal/secundárias (systems/Quests.ts). */
+  quests: import('./systems/Quests').QuestState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 

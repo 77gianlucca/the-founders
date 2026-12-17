@@ -5,6 +5,7 @@ import { GameState, HatAlignment, LandmarkId } from '../game/types';
 import { WorldTelemetry } from '../world/World3D';
 import { icon, IconName, stripEmoji } from './icons';
 import { flowTier } from '../game/systems/Flow';
+import { activeMain, activeSide, describeReward } from '../game/systems/Quests';
 
 
 /**
@@ -65,6 +66,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text 
   if (className) e.className = className;
   if (text) e.textContent = text;
   return e;
+}
+
+function formatCompact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 10_000) return `${Math.round(n / 1000)}K`;
+  return String(Math.round(n));
 }
 
 function setText(e: HTMLElement, text: string): void {
@@ -144,6 +151,17 @@ export class Hud {
   private netText = el('span');
   private netKey = '';
   private wantedText = el('span');
+  // Objetivo atual (systems/Quests.ts)
+  private objBox = el('div', 'hx-obj hx-panel');
+  private objAct = el('span', 'hx-obj-act');
+  private objIcon = el('span', 'hx-ic');
+  private objTitle = el('span', 'hx-obj-title');
+  private objHint = el('div', 'hx-obj-hint');
+  private objFill = el('div', 'hx-obj-fill');
+  private objProg = el('span', 'hx-obj-prog');
+  private objReward = el('div', 'hx-obj-reward');
+  private objSide = el('div', 'hx-obj-side');
+  private objKey = '';
   private singularityBox = el('div', 'hx-sing');
   private singularityValue = el('span', 'hx-sing-val');
   private singularityFill = el('div', 'hx-sing-fill');
@@ -259,7 +277,19 @@ export class Hud {
     this.singularityBox.append(singHead, singBar);
     this.singularityBox.hidden = true;
 
-    wrap.append(card, this.singularityBox);
+    const objHead = el('div', 'hx-obj-head');
+    objHead.append(el('span', 'hx-obj-tag', 'OBJETIVO'), this.objAct, this.objProg);
+    const objTitleRow = el('div', 'hx-obj-row');
+    objTitleRow.append(this.objIcon, this.objTitle);
+    const objTrack = el('div', 'hx-obj-track');
+    objTrack.setAttribute('role', 'progressbar');
+    objTrack.setAttribute('aria-label', 'Progresso do objetivo');
+    objTrack.append(this.objFill);
+    this.objBox.append(objHead, objTitleRow, this.objHint, objTrack, this.objReward, this.objSide);
+    this.objBox.title = 'Missões: veja todas no celular [TAB] → Missões';
+    this.objBox.addEventListener('click', () => this.cb.onPhone());
+
+    wrap.append(card, this.objBox, this.singularityBox);
     return wrap;
   }
 
@@ -408,6 +438,33 @@ export class Hud {
   }
 
   /** Atualização completa (barata: só escreve no DOM o que mudou). Chamada a cada ~350 ms. */
+  private updateObjective(state: GameState, eco: HudEconomy): void {
+    const q = activeMain(state);
+    if (!q) {
+      this.objBox.hidden = true;
+      return;
+    }
+    this.objBox.hidden = false;
+    const p = q.progress(state);
+    const pct = p.target > 0 ? (p.cur / p.target) * 100 : 0;
+    if (this.objKey !== q.id) {
+      this.objKey = q.id;
+      this.objBox.classList.remove('hx-obj-new');
+      void this.objBox.offsetWidth;
+      this.objBox.classList.add('hx-obj-new');
+    }
+    setText(this.objAct, q.act);
+    setIcon(this.objIcon, q.icon);
+    setText(this.objTitle, q.title);
+    setText(this.objHint, q.hint);
+    setWidth(this.objFill, pct);
+    setText(this.objProg, p.target > 1 ? `${formatCompact(p.cur)}/${formatCompact(p.target)}` : '');
+    setText(this.objReward, `Recompensa: ${describeReward(q.reward, eco.totalCashPerSec, formatMoney)}`);
+    const side = activeSide(state);
+    setText(this.objSide, side.length ? `+${side.length} secundária${side.length > 1 ? 's' : ''} · ${side[0].title}` : '');
+    this.objSide.hidden = side.length === 0;
+  }
+
   update(state: GameState, eco: HudEconomy, t: WorldTelemetry): void {
     const season = getSeasonFromMonth(state.month);
     const zoneDef = ZONES.find((z) => z.id === state.currentZone) ?? ZONES[0];
@@ -421,6 +478,8 @@ export class Hud {
       this.era = era;
       document.documentElement.dataset.era = era;
     }
+
+    this.updateObjective(state, eco);
 
     // --- Identidade ---
     setText(this.levelNum, String(state.level));

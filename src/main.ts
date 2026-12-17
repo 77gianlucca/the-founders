@@ -23,6 +23,7 @@ import {
   triggerPrestigeCycle,
 } from './game/state';
 import { setExploring } from './game/systems/Pacing';
+import { tickQuests } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
 import { MacroEvent, postDealToFeed } from './game/api';
 import { buyPerk, LEGACY_PERKS } from './game/systems/Legacy';
@@ -351,6 +352,34 @@ class TheFoundersApp {
       this.onLevelUp(res.unlockedWorld);
     }
     this.renderHUD();
+  }
+
+  /** Missões cumpridas: paga, anuncia e salva (systems/Quests.ts). */
+  private processQuests(): void {
+    const { completions, leveledUp } = tickQuests(this.state);
+    if (!completions.length) return;
+    for (const c of completions) {
+      const reward = [c.cash > 0 ? formatMoney(c.cash) : '', c.xp ? `${c.xp} XP` : '', c.clout ? `+${c.clout} clout` : '']
+        .filter(Boolean)
+        .join(' · ');
+      this.pushToast(
+        c.main ? `Objetivo concluído: ${c.quest.title}` : `Secundária: ${c.quest.title}`,
+        reward ? `Recompensa: ${reward}.` : 'Concluída.',
+        'check',
+        'success'
+      );
+      if (c.main) {
+        this.sfx.playDealSuccess();
+        this.spawnFloatingFX('OBJETIVO CONCLUÍDO', window.innerWidth * 0.5, window.innerHeight * 0.3, 'flow');
+      } else {
+        this.sfx.playBuy();
+      }
+      if (c.newAct) {
+        this.pushToast(c.newAct, 'Um novo capítulo começa. Veja o objetivo no canto superior esquerdo.', 'flag', 'info');
+      }
+    }
+    if (leveledUp) this.onLevelUp(false);
+    saveState(this.state);
   }
 
   private onLevelUp(unlockedWorld: boolean): void {
@@ -887,6 +916,7 @@ class TheFoundersApp {
     this.uiRefreshTimer += dt;
     if (this.uiRefreshTimer >= 0.35) {
       this.uiRefreshTimer = 0;
+      if (this.state.started) this.processQuests();
       if (!this.anyModalOpen()) {
         this.renderHUD();
       } else if (this.locationModals.isOpen()) {

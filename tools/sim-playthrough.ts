@@ -23,6 +23,7 @@ import * as S from '../src/game/state';
 import { TEAM_ROLES, AI_PRODUCTS, OFFICE_TIERS, HOMES, CARS, VERTICALS, VC_AUCTIONS, ZONES } from '../src/game/data';
 import { flowTier } from '../src/game/systems/Flow';
 import { DEAL_NPCS } from '../src/game/puzzles';
+import { canTrainModels, startModelTraining } from '../src/game/systems/FoundationModel';
 import { overridePacing, setExploring } from '../src/game/systems/Pacing';
 if (process.env.PACING) overridePacing(JSON.parse(process.env.PACING));
 import type { GameState, StatKey } from '../src/game/types';
@@ -74,6 +75,7 @@ function run(p: Profile, seed: number) {
   let buyTimer = 0;
   let dealTimer = 240;
   let restSeconds = 0;
+  const questLog: [number, string][] = [];
   let pauseSeconds = 0;
   let pausing = false;
   let exhaustedClicks = 0;
@@ -129,6 +131,7 @@ function run(p: Profile, seed: number) {
     buyTimer -= DT;
     if (buyTimer <= 0) {
       buyTimer = 2;
+      for (const c of S.tickQuests(st).completions) if (c.main) questLog.push([t, c.quest.title]);
       while (st.skillPoints > 0) S.investSkillPoint(st, statKeys[statIdx++ % statKeys.length]);
       for (const round of VC_AUCTIONS) {
         if (!st.completedAuctions.includes(round.id) && st.valuation >= round.minValuation) {
@@ -149,6 +152,9 @@ function run(p: Profile, seed: number) {
         if ((st.verticals[v.id] || 0) > 0 || st.level < v.unlockLevel) continue;
         if (v.requires && !(st.verticals[v.requires] > 0)) continue;
         opts.push({ cost: S.getVerticalCost(st, v.id), buy: () => S.openVertical(st, v.id).ok, tag: `vertical ${v.id}` });
+      }
+      if (canTrainModels(st) && !st.model.training) {
+        try { (startModelTraining as any)(st, 1); } catch { /* sem caixa */ }
       }
       opts.sort((a, b) => a.cost - b.cost);
       for (const o of opts) {
@@ -174,7 +180,7 @@ function run(p: Profile, seed: number) {
       dealTimer = 240;
       try {
         const avail = DEAL_NPCS.filter((n) => S.canTravelTo(st, n.zone).ok);
-        const npc = avail[avail.length - 1];
+        const npc = avail.find((n) => !st.completedDeals.includes(n.id)) ?? avail[avail.length - 1];
         const res = npc ? S.completeDealReward(st, npc.id, rng() < 0.4, 1) : null;
         if (res && (res as any).cash) mark('1ª negociação', t);
       } catch { /* NPC desconhecido: ignora */ }
@@ -195,6 +201,7 @@ function run(p: Profile, seed: number) {
   return {
     profile: p.name,
     marks,
+    questLog,
     summary: {
       tempo: fmt(t),
       nível: st.level,
@@ -217,6 +224,11 @@ for (const p of PROFILES) {
   console.log(`\n=== Perfil ${r.profile} (${p.clickRate} toques/s, codando ${Math.round(p.codeShare * 100)}% do tempo) ===`);
   const entries = Object.entries(r.marks).sort((a, b) => a[1] - b[1]);
   for (const [k, v] of entries) console.log(`  ${fmt(v).padStart(7)}  ${k}`);
+  if (process.env.SIM_QUESTS) {
+    console.log('  --- missões principais');
+    let prev = 0;
+    for (const [qt, title] of r.questLog) { console.log(`  ${fmt(qt).padStart(7)}  (+${fmt(qt - prev)})  ${title}`); prev = qt; }
+  }
   console.log('  ---');
   for (const [k, v] of Object.entries(r.summary)) console.log(`  ${k}: ${v}`);
 }

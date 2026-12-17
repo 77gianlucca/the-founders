@@ -45,6 +45,7 @@ import {
   sanitizeTrustLedger,
 } from './systems/TrustLedger';
 import { createGrowthState, recordMonthlyGrowth, sanitizeGrowthState, valuationMultiple } from './systems/Valuation';
+import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
 import {
@@ -145,6 +146,7 @@ export function createInitialState(): GameState {
     growth: createGrowthState(),
     legacy: createLegacyState(),
     model: createModelLabState(),
+    quests: createQuestState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -251,13 +253,17 @@ export function loadState(): GameState {
       growth: sanitizeGrowthState(parsed.growth),
       legacy: sanitizeLegacyState(parsed.legacy, Number(parsed.prestigeCount) || 0),
       model: sanitizeModelLabState(parsed.model),
+      quests: sanitizeQuestState(parsed.quests),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
         ? clampNum(Math.floor(Number(parsed.rentStrikes)), 0, 2)
         : 0,
     };
+    // Curva de XP pode mudar entre versões (systems/Pacing.ts): recalcula o alvo do nível atual.
+    loaded.xpToNext = xpRequiredForLevel(Math.max(1, Math.floor(Number(loaded.level) || 1)));
     computeEconomy(loaded);
+    if (parsed.quests === undefined) syncQuestsSilently(loaded);
     return loaded;
   } catch {
     return base;
@@ -2348,4 +2354,15 @@ export function formatMoney(n: number): string {
   if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
   if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(1)}K`;
   return `${sign}$${Math.floor(abs)}`;
+}
+
+/** Conclui missões cumpridas e paga as recompensas (chamado pelo loop do main.ts, ~350 ms). */
+export function tickQuests(state: GameState): { completions: QuestCompletion[]; leveledUp: boolean } {
+  const gross = computeEconomy(state).totalCashPerSec;
+  let leveledUp = false;
+  const completions = checkQuests(state, gross, (xp) => {
+    if (addXp(state, xp).leveledUp) leveledUp = true;
+  });
+  if (completions.length) computeEconomy(state);
+  return { completions, leveledUp };
 }

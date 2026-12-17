@@ -1,3 +1,4 @@
+import { renderQuestsApp } from './QuestsApp';
 import { RECOVERY_ITEMS, buyRecovery, recoveryCost, type RecoveryId } from '../game/systems/Recovery';
 import { patchInPlace } from './domPatch';
 import { icon, IconName, iconizeHtml } from './icons';
@@ -1944,6 +1945,8 @@ export class LocationModals {
         return this.renderDealershipContent(state);
       case 'club':
         return this.renderClubContent(state);
+      case 'quests':
+        return renderQuestsApp(state, computeEconomy(state).totalCashPerSec);
       case 'dossier': {
         const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
         return renderDossier(state, starter.name, starter.element);

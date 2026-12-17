@@ -1,3 +1,4 @@
+import { activeSide } from '../game/systems/Quests';
 import '../styles/phone.css';
 import { MONTH_NAMES } from '../game/data';
 import { computeEconomy, formatMoney } from '../game/state';
@@ -16,7 +17,7 @@ import { icon, IconName, stripEmoji } from './icons';
  * atalhos externos usam `data-action="open-travel|open-rank|open-cyber"`.
  */
 
-export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier';
+export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests';
 
 interface AppTile {
   /** App interno (tela própria) ou atalho para outro painel do jogo. */
@@ -40,9 +41,21 @@ export const PHONE_APP_TITLES: Record<Exclude<PhoneApp, 'home'>, string> = {
   garage: 'Garagem',
   club: 'Club Zero',
   dossier: 'Dossiê',
+  quests: 'Missões',
 };
 
 const GRID: AppTile[] = [
+  {
+    app: 'quests',
+    label: 'Missões',
+    title: 'Objetivo atual, linha principal e secundárias',
+    icon: 'quest',
+    tint: ['#14532d', '#4ade80'],
+    badge: (s) => {
+      const n = activeSide(s).length;
+      return n > 0 ? String(n) : null;
+    },
+  },
   { app: 'products', label: 'IA Stack', title: 'Produtos de IA', icon: 'robot', tint: ['#0f766e', '#2dd4bf'] },
   { app: 'office', label: 'Prédio HQ', title: 'Evoluir o prédio da empresa', icon: 'office', tint: ['#1e3a8a', '#60a5fa'] },
   { app: 'vc', label: 'Rodadas VC', title: 'Leilões de Venture Capital', icon: 'coins', tint: ['#713f12', '#facc15'] },
