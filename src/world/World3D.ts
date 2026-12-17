@@ -49,6 +49,7 @@ import {
   CITY_WORLD_RADIUS,
   ColliderBox,
 } from './CityDistricts';
+import { buildHubDressing } from './HubDressing';
 
 interface CharacterRig {
   group: THREE.Group;
@@ -1932,6 +1933,9 @@ export class World3D {
             this.buildChina(state);
             break;
         }
+        // Cenário de fundo/identidade do hub (fora da área jogável; ver HubDressing.ts)
+        const dressing = buildHubDressing(state.currentZone, { texMat: (map, opts) => this.texMat(map, opts) });
+        if (dressing) this.zoneGroup.add(dressing);
       }
 
       this.playerRig.group.position.copy(this.playerPos);

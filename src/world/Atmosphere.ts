@@ -105,8 +105,9 @@ export const HUB_ATMOSPHERE: Record<ZoneId, HubAtmosphere> = {
   },
   courchevel: {
     // Neve reflete muito: exposição um pouco menor evita "estourar" o branco com ACES.
+    // Névoa mais leve que a original (0.0115) para os Alpes do HubDressing (raio ~140) aparecerem.
     fogColor: 0xd2e8fa,
-    fogDensity: 0.0115,
+    fogDensity: 0.0078,
     exposure: 1.0,
     ambient: 0.24,
     sunColor: 0xfffbeb,
@@ -139,7 +140,7 @@ export const HUB_ATMOSPHERE: Record<ZoneId, HubAtmosphere> = {
   russia: {
     // Crepúsculo de inverno: luz fria e fraca, rim carmesim forte, janelas acesas.
     fogColor: 0x161d34,
-    fogDensity: 0.013,
+    fogDensity: 0.0105,
     exposure: 1.18,
     ambient: 0.22,
     sunColor: 0xcbd5f5,
@@ -156,7 +157,7 @@ export const HUB_ATMOSPHERE: Record<ZoneId, HubAtmosphere> = {
   china: {
     // Noite cyberpunk: neons dominam, sol vira "lua" rosada.
     fogColor: 0x1b0b20,
-    fogDensity: 0.014,
+    fogDensity: 0.0105,
     exposure: 1.2,
     ambient: 0.22,
     sunColor: 0xfda4af,

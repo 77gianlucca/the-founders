@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { BoxBatch, flatMat, InstanceSpec, makeInstanced, mulberry32, paintGeometry } from './BuildKit';
 import { getAsphaltTexture, getGlassFacadeTexture, getSidewalkTexture, GlassStyle } from './ProceduralTextures';
 
 /**
@@ -62,17 +63,6 @@ interface Lot {
   outer: boolean;
 }
 
-// PRNG determinístico (mesmo layout em toda execução).
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 function districtAt(x: number, z: number): District {
   if (x < 0 && z < 0) return 'finance';
   if (x >= 0 && z < 0) return 'neon';
@@ -120,167 +110,6 @@ function isReserved(side: Side, t: number, halfSpan: number, outer: boolean): bo
   return a < 4.6; // conectores Sul/Oeste (pista 8.2)
 }
 
-// ==================== GEOMETRIA MESCLADA DE CAIXAS ====================
-
-/**
- * Acumula caixas (sem índice) num único BufferGeometry. UVs em unidades de mundo
- * divididas pelo tamanho do "tile" da textura, para manter janelas do mesmo tamanho em
- * qualquer prédio.
- */
-class BoxBatch {
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private uv: number[] = [];
-
-  constructor(
-    private tileW: number,
-    private tileH: number,
-    private worldTopUV = false
-  ) {}
-
-  get isEmpty(): boolean {
-    return this.pos.length === 0;
-  }
-
-  private quad(
-    p: [number, number, number][],
-    n: [number, number, number],
-    uvs: [number, number][]
-  ): void {
-    const order = [0, 1, 2, 0, 2, 3];
-    for (const i of order) {
-      this.pos.push(p[i][0], p[i][1], p[i][2]);
-      this.nor.push(n[0], n[1], n[2]);
-      this.uv.push(uvs[i][0], uvs[i][1]);
-    }
-  }
-
-  /** Caixa com base em y0. `uOffset` desloca o padrão de janelas entre prédios vizinhos. */
-  addBox(
-    cx: number,
-    y0: number,
-    cz: number,
-    w: number,
-    h: number,
-    d: number,
-    opts: { sides?: boolean; top?: boolean; uOffset?: number } = {}
-  ): void {
-    const x0 = cx - w / 2;
-    const x1 = cx + w / 2;
-    const z0 = cz - d / 2;
-    const z1 = cz + d / 2;
-    const y1 = y0 + h;
-    const uo = opts.uOffset ?? 0;
-    const tw = this.tileW;
-    const th = this.tileH;
-    const vb = y0 / th;
-    const vt = y1 / th;
-
-    if (opts.sides !== false) {
-      const uw = w / tw;
-      const ud = d / tw;
-      // +Z
-      this.quad(
-        [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
-        [0, 0, 1],
-        [[uo, vb], [uo + uw, vb], [uo + uw, vt], [uo, vt]]
-      );
-      // -Z
-      this.quad(
-        [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]],
-        [0, 0, -1],
-        [[uo, vb], [uo + uw, vb], [uo + uw, vt], [uo, vt]]
-      );
-      // +X
-      this.quad(
-        [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]],
-        [1, 0, 0],
-        [[uo, vb], [uo + ud, vb], [uo + ud, vt], [uo, vt]]
-      );
-      // -X
-      this.quad(
-        [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]],
-        [-1, 0, 0],
-        [[uo, vb], [uo + ud, vb], [uo + ud, vt], [uo, vt]]
-      );
-    }
-    if (opts.top !== false) {
-      const topUV: [number, number][] = this.worldTopUV
-        ? [
-            [x0 / tw, z1 / tw],
-            [x1 / tw, z1 / tw],
-            [x1 / tw, z0 / tw],
-            [x0 / tw, z0 / tw],
-          ]
-        : [
-            [0, 0],
-            [1, 0],
-            [1, 1],
-            [0, 1],
-          ];
-      this.quad([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], [0, 1, 0], topUV);
-    }
-  }
-
-  toGeometry(): THREE.BufferGeometry {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.computeBoundingSphere();
-    return g;
-  }
-}
-
-// ==================== HELPERS DE INSTÂNCIA ====================
-
-const tmpObj = new THREE.Object3D();
-const tmpColor = new THREE.Color();
-
-interface InstanceSpec {
-  x: number;
-  y: number;
-  z: number;
-  rotY?: number;
-  sx?: number;
-  sy?: number;
-  sz?: number;
-  color?: number;
-}
-
-function makeInstanced(
-  geo: THREE.BufferGeometry,
-  mat: THREE.Material,
-  specs: InstanceSpec[],
-  shadows: { cast?: boolean; receive?: boolean } = {}
-): THREE.InstancedMesh | null {
-  if (specs.length === 0) {
-    geo.dispose();
-    return null;
-  }
-  const mesh = new THREE.InstancedMesh(geo, mat, specs.length);
-  const useColor = specs.some((s) => s.color !== undefined);
-  for (let i = 0; i < specs.length; i++) {
-    const s = specs[i];
-    tmpObj.position.set(s.x, s.y, s.z);
-    tmpObj.rotation.set(0, s.rotY ?? 0, 0);
-    tmpObj.scale.set(s.sx ?? 1, s.sy ?? 1, s.sz ?? 1);
-    tmpObj.updateMatrix();
-    mesh.setMatrixAt(i, tmpObj.matrix);
-    if (useColor) mesh.setColorAt(i, tmpColor.setHex(s.color ?? 0xffffff));
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.castShadow = shadows.cast ?? false;
-  mesh.receiveShadow = shadows.receive ?? false;
-  mesh.computeBoundingSphere();
-  return mesh;
-}
-
-function flatMat(color: number, roughness = 0.7, metalness = 0.1, emissive = 0x000000, emissiveIntensity = 0) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness, emissive, emissiveIntensity, flatShading: true });
-}
-
 // ==================== POSTES E ÁRVORES INSTANCIADOS ====================
 
 /** Poste de rua (mesmas proporções do antigo addStreetLamp), todos em 2 draw calls. */
@@ -315,19 +144,7 @@ export function buildInstancedCityTrees(trees: ReadonlyArray<readonly [number, n
   // Folhagem secundária (2 tons fixos) mesclada com cores por vértice.
   const f2 = new THREE.DodecahedronGeometry(0.78, 0).translate(0.36, 2.95, -0.22);
   const f3 = new THREE.DodecahedronGeometry(0.65, 0).translate(-0.42, 2.65, 0.3);
-  const paint = (g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry => {
-    const c = new THREE.Color(hex);
-    const n = g.getAttribute('position').count;
-    const arr = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) {
-      arr[i * 3] = c.r;
-      arr[i * 3 + 1] = c.g;
-      arr[i * 3 + 2] = c.b;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-    return g;
-  };
-  const leaves = mergeGeometries([paint(f2, 0x4ade80), paint(f3, 0x22c55e)]);
+  const leaves = mergeGeometries([paintGeometry(f2, 0x4ade80), paintGeometry(f3, 0x22c55e)]);
   f2.dispose();
   f3.dispose();
 
@@ -700,7 +517,7 @@ function buildBenchGeometry(): THREE.BufferGeometry {
 }
 
 /** Carro estacionado low-poly: carroceria (cor por instância), vidros e rodas = 3 draw calls. */
-function buildParkedCars(specs: InstanceSpec[]): THREE.Object3D[] {
+export function buildParkedCars(specs: InstanceSpec[]): THREE.Object3D[] {
   if (specs.length === 0) return [];
   const body = new THREE.BoxGeometry(1.9, 0.62, 4.2).translate(0, 0.62, 0);
   const cabin = new THREE.BoxGeometry(1.66, 0.5, 2.1).translate(0, 1.18, -0.15);
