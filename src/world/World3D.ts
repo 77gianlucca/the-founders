@@ -1,4 +1,5 @@
 import { buildCharacterRig, CharacterOptions, CharacterRig } from './CharacterRig';
+import { mergeStaticByMaterial } from './BuildKit';
 import * as THREE from 'three';
 import {
   CARS,
@@ -1504,7 +1505,13 @@ export class World3D {
 
       wheels.push(wheelSpinGroup);
       if (isFront) frontSteerPivots.push(steerPivot);
+      // Roda gira como um todo: pneu/aro/raios/cubo viram 1 malha por material.
+      mergeStaticByMaterial(wheelSpinGroup);
     }
+
+    // Carroceria: 1 malha por material (antes ~25–35 peças soltas). Fachos de farol ficam de fora
+    // (visibilidade/opacidade animadas). As lanternas compartilham o material → brilho de freio intacto.
+    mergeStaticByMaterial(bodyGroup, (m) => headlightBeams.includes(m));
 
     return {
       group,
@@ -1590,6 +1597,7 @@ export class World3D {
     }
 
     g.add(chassis, cabin, frontGlass, sideGlass, bullbar, spare, roofRack);
+    mergeStaticByMaterial(g, (m) => m.material instanceof THREE.MeshBasicMaterial);
     return g;
   }
 
@@ -2072,6 +2080,7 @@ export class World3D {
     }
 
     yacht.scale.setScalar(scale);
+    mergeStaticByMaterial(yacht, (m) => m.material instanceof THREE.MeshBasicMaterial);
     return yacht;
   }
 

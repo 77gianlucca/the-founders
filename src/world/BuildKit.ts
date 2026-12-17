@@ -209,3 +209,63 @@ export class BoxBatch {
     return g;
   }
 }
+
+// ==================== MESCLA DE OBJETOS ESTÁTICOS ====================
+
+/** Deixa a geometria só com position/normal/uv, não indexada (todas as partes ficam compatíveis). */
+function normalizeForMerge(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const out = g.index ? g.toNonIndexed() : g.clone();
+  for (const name of Object.keys(out.attributes)) {
+    if (name !== 'position' && name !== 'normal' && name !== 'uv') out.deleteAttribute(name);
+  }
+  if (!out.getAttribute('normal')) out.computeVertexNormals();
+  if (!out.getAttribute('uv')) {
+    out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.getAttribute('position').count * 2), 2));
+  }
+  out.morphAttributes = {};
+  return out;
+}
+
+/**
+ * Junta, dentro de `root`, todas as malhas que compartilham o MESMO material numa só malha
+ * (transformações assadas no espaço local de `root`). O visual fica idêntico e o número de draw
+ * calls cai para ~1 por material. Use só em montagens cujas partes não são animadas/referenciadas
+ * individualmente; `exclude` protege as que são (ex.: fachos de farol que piscam).
+ * Grupos vazios que sobrarem continuam na árvore (inofensivos).
+ */
+export function mergeStaticByMaterial(root: THREE.Object3D, exclude: (m: THREE.Mesh) => boolean = () => false): void {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const rel = new THREE.Matrix4();
+  const buckets = new Map<THREE.Material, { geos: THREE.BufferGeometry[]; cast: boolean; receive: boolean }>();
+  const merged: THREE.Mesh[] = [];
+
+  root.traverse((o) => {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
+    if (Array.isArray(o.material) || o.morphTargetInfluences || exclude(o)) return;
+    if (!o.visible) return;
+    rel.multiplyMatrices(inv, o.matrixWorld);
+    const g = normalizeForMerge(o.geometry);
+    g.applyMatrix4(rel);
+    let b = buckets.get(o.material);
+    if (!b) {
+      b = { geos: [], cast: false, receive: false };
+      buckets.set(o.material, b);
+    }
+    b.geos.push(g);
+    b.cast ||= o.castShadow;
+    b.receive ||= o.receiveShadow;
+    merged.push(o);
+  });
+
+  for (const o of merged) {
+    o.parent?.remove(o);
+    o.geometry.dispose();
+  }
+  for (const [mat, b] of buckets) {
+    const mesh = new THREE.Mesh(mergeParts(b.geos), mat);
+    mesh.castShadow = b.cast;
+    mesh.receiveShadow = b.receive;
+    root.add(mesh);
+  }
+}
