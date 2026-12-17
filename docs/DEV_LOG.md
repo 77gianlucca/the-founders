@@ -49,8 +49,21 @@ descartada; `rentFailed` calculado e ignorado.
 - **Janelas emissivas:** `getGlassFacadeTexture()` registra uma máscara emissiva "companheira"
   (`getEmissiveCompanion`). `World3D.texMat()` aplica automaticamente se o chamador NÃO passou
   `emissive`. Brilho = `windowGlowForNight(night)` (0.25 de dia → 1.6 à noite).
-- **Overlay de dev:** canto inferior esquerdo em `npm run dev` (FPS, draw calls, triângulos, luzes).
+- **Overlay de dev:** topo central em `npm run dev` (FPS, draw calls, triângulos, luzes).
   Use-o para registrar antes/depois de mudanças de densidade.
+- **HUD:** `src/ui/Hud.ts` monta o DOM uma vez. `update()` (a cada 350 ms) e `updateDynamic()`
+  (todo frame: velocímetro, botão do carro, prompt) só escrevem quando o valor muda (`setText`).
+  Nunca voltar a usar `innerHTML` no HUD. Visibilidade via atributo `hidden` (guardado por
+  `.hud-root [hidden] { display:none !important }`).
+- **Design system:** tokens em `:root` (bloco "DESIGN SYSTEM v1" no fim de `main.css`):
+  `--space-*`, `--text-*` (piso 11px no HUD), cores semânticas, `--ease-*`/`--dur-*`, `--z-*`,
+  `--focus-ring`. Componentes novos usam só tokens.
+- **Tipografia dos modais:** os modais usam `rem`; a raiz `html` está em **15px** (corpo 13px).
+  Não usar `rem` no HUD/main.css. Para mexer no tamanho geral dos modais, mude só a raiz.
+- **Modais:** cada um injeta seu `<style>` com prefixo (lm-/cs-/neg-/si-/tr-) após o main.css;
+  a camada de harmonização em main.css usa `html body …` para ganhar especificidade.
+- **Toasts:** `src/ui/Toasts.ts` (`ToastManager`). Tom inferido do emoji/título (`TONE_RULES`,
+  ordem importa); máx. 4; dedupe por título em 2,5 s. Sempre texto puro (textContent).
 - **Sistemas de jogo** extraídos de `World3D.ts`/`state.ts` vão para `src/game/systems/` (ainda não existe).
 - **Geração procedural do mundo:** `src/world/BuildKit.ts` (BoxBatch = caixas mescladas com UV em
   unidades de mundo; `makeInstanced`; `mergePainted` = props multi-cor com cor por vértice; PRNG
@@ -73,6 +86,9 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `0fa571f` | **ui:** botões "⚡ Nv.30"/"🌌 AGI" e banner de demo só em `import.meta.env.DEV`. |
 | 2026-12-17 | `8ebaac2` | **mapa:** HubDressing.ts — chão contínuo até o horizonte + identidade visual dos 7 hubs internacionais (fora da área jogável). BuildKit.ts com helpers compartilhados. |
 | 2026-12-17 | `920763c` | **estabilidade:** `safeMerge` (merge de geometria nunca retorna null) e limpeza de `windowMats` descartados. |
+| 2026-12-17 | `f1605b9` | **ui:** HUD sem recriação de DOM (Hud.ts), tokens do design system, piso de 11px, dígitos tabulares, media queries 1366×768, atalhos com keycap nos botões. |
+| 2026-12-17 | `0d9da4e` | **ui:** modais legíveis (raiz 15px; antes 0.8rem = 10.4px), piso 11px em px fixos, botão fechar 36px, foco visível, cards 100dvh em telas baixas, `role=dialog`. |
+| 2026-12-17 | `4f8eb18` | **ui:** ToastManager — tom por cor, limite de 4, agrupamento ×N, clique fecha, hover pausa, barra de tempo, aria-live. |
 
 ### Contagem de draw calls (estimativa pelo código; confirmar no overlay de dev)
 
@@ -101,9 +117,10 @@ descartada; `rentFailed` calculado e ignorado.
 
 ## Fila de próximas tarefas (ordem de prioridade)
 
-1. **Mini design system CSS** (tokens já existem em `:root`; consolidar espaçamento/tipografia/
-   estados) + **HUD refeito** sem recriar DOM a cada 350 ms (atualizar só textos/larguras).
-2. Modais em `src/ui/` no novo design system; responsividade 1366×768.
+1. **Feedback de ganho no HUD:** "pulse" no caixa quando sobe/desce, tooltip nas métricas
+   (MRR, Valuation, Clout, Guanxi), tela de carregamento enquanto o mundo 3D monta.
+2. Modais: refatorar o CSS injetado para usar tokens (hoje só a estrutura comum foi harmonizada);
+   `LocationModals.refresh` recria o corpo a cada 350 ms (mesmo problema que o HUD tinha).
 3. **Pedestres ambientes** na cidade (NPCs andando nas calçadas; rigs simples com materiais compartilhados).
 4. **Cache de materiais** (`polyMat` com cache por parâmetros) para os landmarks — cuidado:
    `clearGroup` descarta materiais; materiais cacheados precisam ser excluídos do dispose.
@@ -121,7 +138,14 @@ descartada; `rentFailed` calculado e ignorado.
 - [ ] Rússia/Shenzhen/Ibiza: janelas das torres acesas (emissivas); não ficou escuro demais.
 - [ ] Courchevel: neve não estourou para branco puro.
 - [ ] Singularidade (botão 🌌 AGI): céu roxo, janelas da cidade acendem, reflexos mudam.
-- [ ] `npm run dev`: overlay de FPS/draw calls aparece no canto inferior esquerdo.
+- [ ] `npm run dev`: overlay de FPS/draw calls aparece no topo central.
+- [ ] HUD: passar o mouse nos botões não "pisca"; clicar rápido em Celular/Mapa/Rank sempre abre.
+- [ ] HUD: barras de XP/energia/estresse deslizam suavemente; números do caixa não "tremem".
+- [ ] Prompt "[E] Entrar em …" aparece/some ao se aproximar dos landmarks; clicável.
+- [ ] Em 1366×768: HUD não se sobrepõe; minimapa menor; modais cabem na altura com rolagem.
+- [ ] Modais: textos legíveis (nada < 11px); Tab mostra anel de foco; Esc/clique fora fecha.
+- [ ] Toasts: cores por tipo (verde sucesso, âmbar alerta, vermelho erro); spam de ESPAÇO com
+      burnout agrupa em "×N"; nunca mais de 4 na tela; clique fecha.
 - [ ] Cidade: andar/dirigir até o anel externo (±48) pelos conectores Sul (x=0) e Oeste (z=0);
       prédios dos 4 distritos têm colisão; carros parados bloqueiam; janelas não esticam.
 - [ ] Minimapa mostra o anel externo e o cinturão de distritos.
