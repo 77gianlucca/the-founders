@@ -2442,11 +2442,11 @@ textarea {
 .dev-stats {
   position: fixed;
   left: 50%;
-  top: 6px;
+  top: 0;
   transform: translateX(-50%);
   z-index: 9999;
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: 2px 8px;
+  border-radius: 0 0 6px 6px;
   background: rgba(2, 6, 23, 0.72);
   color: #a7f3d0;
   font: 500 11px/1.4 var(--font-mono);
@@ -2654,6 +2654,91 @@ textarea {
   }
   .gta-btn {
     padding: 5px 8px;
+  }
+}
+
+/* ==========================================================================
+   Toasts (src/ui/Toasts.ts): cabeçalho com contador, barra de tempo, saída animada
+   ========================================================================== */
+
+.toast-stack {
+  top: 22px; /* folga para o overlay de dev no topo */
+}
+
+.toast {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition:
+    opacity var(--dur-base) ease,
+    transform var(--dur-base) var(--ease-out),
+    border-color var(--dur-fast) ease;
+}
+
+.toast:hover {
+  border-color: var(--border-strong);
+}
+
+.toast.leaving {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.98);
+}
+
+.toast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.toast-count {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--text-secondary);
+  font: var(--weight-black) var(--text-2xs) / 1.4 var(--font-mono);
+}
+
+.toast-msg {
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.toast-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  transform-origin: left center;
+  background: currentColor;
+  color: var(--cyan);
+  opacity: 0.55;
+}
+
+.toast.success .toast-progress {
+  color: var(--emerald);
+}
+.toast.warn .toast-progress {
+  color: var(--amber);
+}
+.toast.error .toast-progress {
+  color: var(--rose);
+}
+.toast.winter .toast-progress {
+  color: var(--sky);
+}
+.toast.singularity .toast-progress {
+  color: var(--violet);
+}
+
+@keyframes toastProgress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
   }
 }
 

@@ -32,6 +32,7 @@ import { LocationModals } from './ui/LocationModals';
 import { Minimap } from './ui/Minimap';
 import { NegotiationModal } from './ui/NegotiationModal';
 import { StarterIntroModal } from './ui/StarterIntroModal';
+import { ToastManager } from './ui/Toasts';
 import { TravelAndRankModal } from './ui/TravelAndRankModal';
 import { LabelData, World3D, WorldTelemetry } from './world/World3D';
 
@@ -64,7 +65,7 @@ class TheFoundersApp {
   private hud!: Hud;
   private minimapZoneEl!: HTMLElement;
   private minimapCoordsEl!: HTMLElement;
-  private toastStack!: HTMLElement;
+  private toasts!: ToastManager;
   private threatOverlayEl!: HTMLElement;
   private jailOverlayEl!: HTMLElement;
 
@@ -170,7 +171,7 @@ class TheFoundersApp {
     });
     this.minimapZoneEl = document.getElementById('minimap-zone')!;
     this.minimapCoordsEl = document.getElementById('minimap-coords')!;
-    this.toastStack = document.getElementById('toast-stack')!;
+    this.toasts = new ToastManager(document.getElementById('toast-stack')!);
     this.threatOverlayEl = document.getElementById('threat-overlay-root')!;
     this.jailOverlayEl = document.getElementById('jail-overlay-root')!;
 
@@ -557,15 +558,7 @@ class TheFoundersApp {
   }
 
   private pushToast(title: string, message: string): void {
-    const el = document.createElement('div');
-    el.className = 'toast';
-    el.innerHTML = `<strong>${title}</strong><div>${message}</div>`;
-    this.toastStack.appendChild(el);
-    setTimeout(() => {
-      el.style.opacity = '0';
-      el.style.transition = 'opacity 0.3s ease';
-      setTimeout(() => el.remove(), 320);
-    }, 5200);
+    this.toasts.push(title, message);
   }
 
   private loop(now: number): void {
