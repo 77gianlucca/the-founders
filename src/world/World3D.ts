@@ -50,6 +50,7 @@ import {
   ColliderBox,
 } from './CityDistricts';
 import { buildHubDressing } from './HubDressing';
+import { DataGrid } from './DataGrid';
 import { cityPedestrianPaths, PedestrianCrowd } from './Pedestrians';
 
 // Plano de chegada ao trocar de hub (syncZone → updateCamera).
@@ -219,6 +220,8 @@ export class World3D {
   private hqGroup: THREE.Group;
   private datacenterGroup: THREE.Group;
   private singularityGroup: THREE.Group;
+  /** Rede de dados neon da Singularidade (persistente; só visível na cidade com progresso > 0). */
+  private dataGrid = new DataGrid();
   private vehicleGroup: THREE.Group;
   private particleGroup: THREE.Group;
   private bodyguardGroup: THREE.Group;
@@ -454,7 +457,8 @@ export class World3D {
       this.singularityGroup,
       this.vehicleGroup,
       this.particleGroup,
-      this.bodyguardGroup
+      this.bodyguardGroup,
+      this.dataGrid.object
     );
 
     // Player character (Founder in tailored electric-blue blazer & glowing cyan collar)
@@ -1855,6 +1859,7 @@ export class World3D {
 
     if (zoneChanged) {
       this.currentZone = state.currentZone;
+      if (state.currentZone !== 'city') this.dataGrid.hide();
       this.zoneBuiltOnce = true;
 
       if (this.inCar && state.currentZone !== 'city') {
@@ -5196,6 +5201,7 @@ export class World3D {
       this.scene.fog.color.copy(this.tmpColorB);
     }
     this.sunLight.color.copy(this.tmpColorSunDay).lerp(this.tmpColorSunSingularity, singRatio * 0.65);
+    this.dataGrid.update(elapsed, singRatio);
 
     // 2. Landmark Ground Beacons
     for (let i = 0; i < this.beacons.length; i++) {
