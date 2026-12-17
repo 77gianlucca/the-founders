@@ -1,5 +1,6 @@
 import './styles/main.css';
 import './styles/theme.css';
+import './styles/modals.css';
 import { CARS, CITY_LANDMARKS, ZONES } from './game/data';
 import { DEAL_NPCS } from './game/puzzles';
 import {

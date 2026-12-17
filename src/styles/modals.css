@@ -1,0 +1,347 @@
+/* ==========================================================================
+   MODAIS v2 — aplica o design system v2 (theme.css) aos 5 modais legados
+   (Local/celular lm-, Cyber cs-, Negociação neg-, Viagem/Rank tr-, Starter si-).
+
+   Cada modal injeta o próprio <style> em runtime (DEPOIS deste arquivo), com seletores
+   "#id .classe" (1,1,0) e variantes "#id .classe.variante" (1,2,0). Para vencer sem
+   !important, todo seletor aqui começa com "html body #id.overlay" (1,1,2 + classes).
+   Regra: só forma/cor/tipografia; nunca layout (grid, display) — o layout de cada modal
+   continua sendo dele.
+   ========================================================================== */
+
+/* ---------- Overlay ---------- */
+html body #location-modal.lm-overlay:not(.ph-overlay),
+html body #cyber-security-modal.cs-overlay,
+html body #negotiation-modal.neg-overlay,
+html body #travel-rank-modal.tr-overlay,
+html body #starter-intro-modal.si-overlay {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 40%, rgba(var(--hx-accent-rgb), 0.06), transparent 60%),
+    rgba(2, 4, 8, 0.8);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  /* O glitch fica no OVERLAY (persistente), não no cartão: o cartão é recriado a cada ação
+     (compra, escolha na negociação) e reanimaria toda vez. */
+  animation: hxGlitchSoft var(--hx-dur) steps(5, end) both;
+}
+@keyframes hxGlitchSoft {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--hx-glitch-shift) * -1));
+  }
+  40% {
+    opacity: 1;
+    transform: translateX(var(--hx-glitch-shift));
+  }
+  70% {
+    transform: translateX(-1px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Cartão principal ---------- */
+html body #location-modal.lm-overlay .lm-card,
+html body #cyber-security-modal.cs-overlay .cs-card,
+html body #negotiation-modal.neg-overlay .neg-card,
+html body #travel-rank-modal.tr-overlay .tr-card,
+html body #starter-intro-modal.si-overlay .si-shell {
+  --mc-cut: 14px;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+  background:
+    linear-gradient(var(--hx-accent), var(--hx-accent)) top right / 18px 1.5px no-repeat,
+    linear-gradient(var(--hx-accent), var(--hx-accent)) top right / 1.5px 18px no-repeat,
+    linear-gradient(var(--hx-accent), var(--hx-accent)) bottom left / 18px 1.5px no-repeat,
+    linear-gradient(var(--hx-accent), var(--hx-accent)) bottom left / 1.5px 18px no-repeat,
+    linear-gradient(180deg, rgba(var(--hx-accent-rgb), 0.07), transparent 180px),
+    rgba(5, 8, 13, 0.97);
+  box-shadow:
+    inset 0 0 0 1px var(--hx-line),
+    0 30px 80px rgba(0, 0, 0, 0.75);
+}
+/* Temas especiais mantêm a identidade, agora como troca de acento. */
+html body #location-modal.lm-overlay .lm-card.theme-club {
+  --hx-accent: #ff5fc8;
+  --hx-accent-rgb: 255, 95, 200;
+}
+html body #location-modal.lm-overlay .lm-card.theme-singularity,
+html body #location-modal.lm-overlay .lm-card.theme-victory {
+  --hx-accent: #d18bff;
+  --hx-accent-rgb: 209, 139, 255;
+}
+html body #cyber-security-modal.cs-overlay .cs-card.align-black {
+  --hx-accent: var(--hx-alert);
+  --hx-accent-rgb: var(--hx-alert-rgb);
+}
+html body #cyber-security-modal.cs-overlay .cs-card.align-grey {
+  --hx-accent: var(--hx-warn);
+  --hx-accent-rgb: 255, 194, 61;
+}
+
+/* ---------- Cabeçalho ---------- */
+html body #location-modal.lm-overlay .lm-header,
+html body #cyber-security-modal.cs-overlay .cs-header,
+html body #negotiation-modal.neg-overlay .neg-header,
+html body #travel-rank-modal.tr-overlay .tr-topbar {
+  background: transparent;
+  border-bottom: 1px solid var(--hx-line);
+}
+html body #location-modal.lm-overlay .lm-title,
+html body #cyber-security-modal.cs-overlay .cs-title,
+html body #starter-intro-modal.si-overlay .si-title {
+  font-family: var(--hx-font-title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hx-text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+html body #location-modal.lm-overlay .lm-subtitle,
+html body #cyber-security-modal.cs-overlay .cs-subtitle,
+html body #starter-intro-modal.si-overlay .si-kicker {
+  font-family: var(--hx-font-mono);
+  letter-spacing: 0.04em;
+  color: var(--hx-text-dim);
+}
+html body #starter-intro-modal.si-overlay .si-kicker {
+  color: var(--hx-accent);
+  text-transform: uppercase;
+}
+html body #location-modal.lm-overlay .lm-title-icon,
+html body #cyber-security-modal.cs-overlay .cs-title-icon {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-sm);
+  color: var(--hx-accent);
+  background: rgba(var(--hx-accent-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--hx-accent-rgb), 0.4);
+}
+html body #location-modal.lm-overlay .lm-cash-pill {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-xs);
+  font-family: var(--hx-font-mono);
+  color: var(--hx-money);
+  background: rgba(184, 255, 90, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(184, 255, 90, 0.3);
+}
+
+/* Botão fechar */
+html body #location-modal.lm-overlay .lm-close-btn,
+html body #cyber-security-modal.cs-overlay .cs-close-btn,
+html body #negotiation-modal.neg-overlay .neg-close-btn,
+html body #travel-rank-modal.tr-overlay .tr-close-btn {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-xs);
+  color: var(--hx-text-dim);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+}
+html body #location-modal.lm-overlay .lm-close-btn:hover,
+html body #cyber-security-modal.cs-overlay .cs-close-btn:hover,
+html body #negotiation-modal.neg-overlay .neg-close-btn:hover,
+html body #travel-rank-modal.tr-overlay .tr-close-btn:hover {
+  color: var(--hx-alert);
+  background: rgba(var(--hx-alert-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--hx-alert-rgb), 0.5);
+}
+
+/* ---------- Abas ---------- */
+html body #location-modal.lm-overlay .lm-tabs,
+html body #cyber-security-modal.cs-overlay .cs-tabs {
+  background: rgba(0, 0, 0, 0.25);
+  border-bottom: 1px solid var(--hx-line);
+}
+html body #location-modal.lm-overlay .lm-tab-btn,
+html body #cyber-security-modal.cs-overlay .cs-tab-btn,
+html body #travel-rank-modal.tr-overlay .tr-tab-btn {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-xs);
+  font-family: var(--hx-font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hx-text-dim);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+}
+html body #location-modal.lm-overlay .lm-tab-btn:hover,
+html body #cyber-security-modal.cs-overlay .cs-tab-btn:hover,
+html body #travel-rank-modal.tr-overlay .tr-tab-btn:hover {
+  color: var(--hx-text);
+  background: var(--hx-bg-hover);
+}
+html body #location-modal.lm-overlay .lm-tab-btn.active,
+html body #cyber-security-modal.cs-overlay .cs-tab-btn.active,
+html body #travel-rank-modal.tr-overlay .tr-tab-btn.active {
+  color: var(--hx-void);
+  background: var(--hx-accent);
+  box-shadow: none;
+}
+html body #cyber-security-modal.cs-overlay .cs-tab-btn.active.danger-tab {
+  background: var(--hx-alert);
+}
+
+/* ---------- Cartões de item / banners ---------- */
+html body #location-modal.lm-overlay .lm-item-card {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-sm);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+}
+html body #location-modal.lm-overlay .lm-item-card:hover {
+  transform: none;
+  box-shadow: inset 0 0 0 1px var(--hx-line-strong);
+}
+html body #location-modal.lm-overlay .lm-item-card.active-owned,
+html body #location-modal.lm-overlay .lm-item-card.equipped {
+  background: rgba(var(--hx-accent-rgb), 0.07);
+  box-shadow: inset 0 0 0 1px rgba(var(--hx-accent-rgb), 0.55), inset 2px 0 0 var(--hx-accent);
+}
+html body #location-modal.lm-overlay .lm-item-card.locked {
+  opacity: 0.6;
+}
+html body #location-modal.lm-overlay .lm-item-title {
+  font-family: var(--hx-font-title);
+  letter-spacing: 0.03em;
+}
+html body #location-modal.lm-overlay .lm-banner {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-sm);
+  background: rgba(var(--hx-accent-rgb), 0.06);
+  box-shadow: inset 2px 0 0 var(--hx-accent), inset 0 0 0 1px var(--hx-line);
+}
+html body #location-modal.lm-overlay .lm-banner.warn {
+  background: rgba(255, 194, 61, 0.08);
+  box-shadow: inset 2px 0 0 var(--hx-warn), inset 0 0 0 1px rgba(255, 194, 61, 0.3);
+}
+
+/* ---------- Pílulas ---------- */
+html body #location-modal.lm-overlay .lm-pill {
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-xs);
+  font-family: var(--hx-font-mono);
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Botões ---------- */
+html body #location-modal.lm-overlay .lm-btn,
+html body #cyber-security-modal.cs-overlay .cs-btn,
+html body #negotiation-modal.neg-overlay .neg-btn,
+html body #travel-rank-modal.tr-overlay .tr-btn {
+  border: 0;
+  border-radius: 0;
+  clip-path: var(--hx-chamfer-sm);
+  /* Sem caixa alta/mono: rótulos de botão em pt-BR são longos (preço + ação) e ficariam
+     largos demais no celular e em 1366×768. */
+  font-family: var(--hx-font-ui);
+  letter-spacing: 0.01em;
+  box-shadow: inset 0 0 0 1px var(--hx-line-strong);
+  color: var(--hx-text);
+  background: rgba(255, 255, 255, 0.05);
+  transition:
+    filter var(--hx-dur-fast) ease,
+    transform var(--hx-dur-fast) ease,
+    background-color var(--hx-dur-fast) ease;
+}
+html body #location-modal.lm-overlay .lm-btn:hover:not(:disabled),
+html body #cyber-security-modal.cs-overlay .cs-btn:hover:not(:disabled),
+html body #negotiation-modal.neg-overlay .neg-btn:hover:not(:disabled),
+html body #travel-rank-modal.tr-overlay .tr-btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+  transform: translateY(-1px);
+}
+html body #location-modal.lm-overlay .lm-btn:active:not(:disabled),
+html body #cyber-security-modal.cs-overlay .cs-btn:active:not(:disabled),
+html body #negotiation-modal.neg-overlay .neg-btn:active:not(:disabled),
+html body #travel-rank-modal.tr-overlay .tr-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+/* Primário = acento da era */
+html body #location-modal.lm-overlay .lm-btn.primary,
+html body #cyber-security-modal.cs-overlay .cs-btn.sky,
+html body #negotiation-modal.neg-overlay .neg-btn.primary,
+html body #travel-rank-modal.tr-overlay .tr-btn.primary {
+  color: var(--hx-void);
+  background: var(--hx-accent);
+  box-shadow: none;
+}
+/* Sucesso/compra = verde-ácido do dinheiro */
+html body #location-modal.lm-overlay .lm-btn.success,
+html body #cyber-security-modal.cs-overlay .cs-btn.emerald,
+html body #negotiation-modal.neg-overlay .neg-btn.success,
+html body #travel-rank-modal.tr-overlay .tr-btn.success {
+  color: #071003;
+  background: var(--hx-money);
+  box-shadow: none;
+}
+html body #location-modal.lm-overlay .lm-btn.amber,
+html body #cyber-security-modal.cs-overlay .cs-btn.amber,
+html body #travel-rank-modal.tr-overlay .tr-btn.demo {
+  color: #140c00;
+  background: var(--hx-warn);
+  box-shadow: none;
+}
+html body #location-modal.lm-overlay .lm-btn.danger,
+html body #cyber-security-modal.cs-overlay .cs-btn.danger {
+  color: #fff;
+  background: var(--hx-alert);
+  box-shadow: none;
+}
+html body #location-modal.lm-overlay .lm-btn.neon {
+  color: #1a0010;
+  background: #ff5fc8;
+  box-shadow: none;
+}
+html body #location-modal.lm-overlay .lm-btn.cosmic,
+html body #travel-rank-modal.tr-overlay .tr-btn.singularity {
+  color: #fff;
+  background: linear-gradient(100deg, #7c5cff, #d18bff 55%, #ff7ad9);
+  box-shadow: none;
+}
+html body #travel-rank-modal.tr-overlay .tr-btn.winter {
+  color: #02121c;
+  background: #7dd3fc;
+  box-shadow: none;
+}
+html body #location-modal.lm-overlay .lm-btn.ghost,
+html body #cyber-security-modal.cs-overlay .cs-btn.ghost,
+html body #negotiation-modal.neg-overlay .neg-btn.secondary {
+  color: var(--hx-text);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--hx-line-strong);
+}
+html body #location-modal.lm-overlay .lm-btn:disabled,
+html body #cyber-security-modal.cs-overlay .cs-btn:disabled,
+html body #negotiation-modal.neg-overlay .neg-btn:disabled,
+html body #travel-rank-modal.tr-overlay .tr-btn:disabled {
+  color: var(--hx-text-mute);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+  filter: none;
+  transform: none;
+}
+
+/* Ícones dentro de botões/títulos dos modais: alinhados ao texto. */
+html body :is(#location-modal, #cyber-security-modal, #negotiation-modal, #travel-rank-modal, #starter-intro-modal) svg.ic {
+  margin-right: 0.15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body #location-modal.lm-overlay:not(.ph-overlay),
+  html body #cyber-security-modal.cs-overlay,
+  html body #negotiation-modal.neg-overlay,
+  html body #travel-rank-modal.tr-overlay,
+  html body #starter-intro-modal.si-overlay {
+    animation: none;
+  }
+}
