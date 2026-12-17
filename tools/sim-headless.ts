@@ -43,3 +43,22 @@ console.log('prestige: LP', before, '->', st.legacy.points, 'count', st.prestige
   store['the_founders_save_v2'] = JSON.stringify({ started: true, critPity: 999, comboCount: 17 });
   const l = S.loadState(); console.log('flow save sanitize -> critPity', l.critPity, 'combo', l.comboCount);
 }
+// Foundation Model: tempo de treino de cada geração com cluster típico do fim de jogo
+{
+  const FM = require('../src/game/systems/FoundationModel');
+  const g = S.createInitialState(); S.startGameWithStarter(g, 'Caio', 'Nexus Labs', g.starterId);
+  g.level = 40; g.stats.tech = 4; g.verticals = { shenzhen_hw: 2, mega_datacenter: 2, foundation_ai: 1 };
+  const times: string[] = [];
+  for (let gen = 1; gen <= FM.MODEL_GENS.length; gen++) {
+    g.cash = 1e9;
+    if (gen === 3) g.verticals.mega_datacenter = 4;
+    if (gen === 4) { g.verticals.foundation_ai = 3; g.verticals.singularity_core = 1; }
+    const r = FM.startModelTraining(g, 1);
+    let t = 0; const pf0 = g.computePetaflops;
+    while (g.model.training && t < 3600) { S.tickState(g, 0.5); t += 0.5; g.energy = 100; g.stress = 0; g.activeThreat = null; g.jailSeconds = 0; if (g.singularityAchieved) { g.singularityAchieved = false; g.singularityProgress = 0; } }
+    times.push(`${r.name} ${t}s (PF/s ${S.computeEconomy(g).computePerSec.toFixed(0)}, estoque +${Math.round(g.computePetaflops - pf0)})`);
+  }
+  console.log('model gens:', times.join(' | '), 'gen', g.model.gen, 'mrrMult', FM.modelMrrMult(g).toFixed(2));
+  store['the_founders_save_v2'] = JSON.stringify({ started: true, model: { gen: 99, training: true, progress: -5 } });
+  console.log('model sanitize ->', JSON.stringify(S.loadState().model));
+}

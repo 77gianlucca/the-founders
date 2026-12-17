@@ -24,6 +24,14 @@ import {
   sanitizeLegacyState,
 } from './systems/Legacy';
 import { hatDealEffect } from './systems/Hats';
+import {
+  createModelLabState,
+  modelMrrMult,
+  modelSingularityMult,
+  modelValuationBonus,
+  sanitizeModelLabState,
+  tickModelTraining,
+} from './systems/FoundationModel';
 import { COMBO_MAX, CRIT_MULT, flowTier, rollCriticalCommit, sanitizeCritPity, type FlowTier } from './systems/Flow';
 import { managementOverheadFraction } from './systems/Payroll';
 import { applyMonthlyRent, clearRentAlertIfSafe } from './systems/Rent';
@@ -135,6 +143,7 @@ export function createInitialState(): GameState {
     trust: createTrustLedger(),
     growth: createGrowthState(),
     legacy: createLegacyState(),
+    model: createModelLabState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -240,6 +249,7 @@ export function loadState(): GameState {
       trust: sanitizeTrustLedger(parsed.trust),
       growth: sanitizeGrowthState(parsed.growth),
       legacy: sanitizeLegacyState(parsed.legacy, Number(parsed.prestigeCount) || 0),
+      model: sanitizeModelLabState(parsed.model),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
@@ -500,6 +510,7 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   const globalMult =
     macroMrrMult *
     legacyMrrMult(state) *
+    modelMrrMult(state) *
     office.mrrMult *
     state.permanentMrrMult *
     distributionMult *
@@ -553,7 +564,7 @@ export function computeEconomy(state: GameState): ComputedEconomy {
   const baseValuation = Math.round(
     (50_000 + annualRunRate * 14 * valuationProductMult * starter.retentionMult * moatFactor) *
       (1 + state.completedDeals.length * 0.35 + state.clout * 0.002) +
-      verticalValuationBonus * prestigeMult
+      (verticalValuationBonus + modelValuationBonus(state)) * prestigeMult
   );
 
   if (state.singularityAchieved) {
@@ -631,6 +642,8 @@ export interface TickEvents {
   evicted: boolean;
   evictedTo: string | null;
   singularityCompleted: boolean;
+  /** Geração de Foundation Model concluída neste tick (0/ausente = nenhuma). */
+  modelTrained?: number;
   threatSpawned?: ActiveThreat | null;
   threatExpiredResult?: ({
     title: string;
@@ -779,8 +792,15 @@ export function tickState(state: GameState, dt: number): TickEvents {
   );
 
   // Compute PetaFLOPS accumulation
+  // Treino de Foundation Model consome 80% do fluxo (systems/FoundationModel.ts).
+  let modelTrained = 0;
   if (eco.computePerSec > 0) {
-    state.computePetaflops += eco.computePerSec * clampedDt;
+    const flow = tickModelTraining(state, eco.computePerSec * clampedDt);
+    state.computePetaflops += flow.leftover;
+    if (flow.completedGen > 0) {
+      modelTrained = flow.completedGen;
+      computeEconomy(state);
+    }
   }
 
   // Energy passive regen & gradual stress creep while grinding
@@ -835,7 +855,8 @@ export function tickState(state: GameState, dt: number): TickEvents {
   if (!state.singularityAchieved && singularityCoreLvl > 0) {
     const progressRate =
       (1.8 * singularityCoreLvl + Math.min(4.5, eco.computePerSec * 0.009)) *
-      starter.computeMult;
+      starter.computeMult *
+      modelSingularityMult(state);
     state.singularityProgress = Math.min(
       100,
       state.singularityProgress + progressRate * clampedDt
@@ -1009,6 +1030,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
     evicted,
     evictedTo,
     singularityCompleted,
+    modelTrained,
     threatSpawned,
     threatExpiredResult,
     releasedFromJail: false,

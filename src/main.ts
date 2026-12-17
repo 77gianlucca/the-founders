@@ -28,6 +28,7 @@ import { buyPerk, LEGACY_PERKS } from './game/systems/Legacy';
 import { EVICTION_STRIKES } from './game/systems/Rent';
 import { WorldSync } from './game/systems/WorldSync';
 import { SoundFX } from './audio/SoundFX';
+import { MODEL_GENS, modelName } from './game/systems/FoundationModel';
 import {
   CyberSecurityModal,
   renderJailOverlay,
@@ -785,6 +786,20 @@ class TheFoundersApp {
       }
       if (events.singularityCompleted) {
         this.triggerSingularityCelebration();
+      }
+      if (events.modelTrained) {
+        const gen = events.modelTrained;
+        const def = MODEL_GENS[gen - 1];
+        const name = modelName(this.state, gen);
+        this.sfx.playLevelUp();
+        this.spawnFloatingFX(`${name.toUpperCase()} NO AR`, window.innerWidth * 0.5, window.innerHeight * 0.34, 'flow');
+        this.pushToast(
+          `Modelo treinado: ${name}`,
+          `Bench ${def?.bench ?? '?'}/100. MRR ×${def?.mrrMult.toFixed(2) ?? '1.00'} permanente e a convergência AGI acelera. Treine a próxima geração no Data Center.`,
+          'cpu',
+          'singularity'
+        );
+        saveState(this.state);
       }
       if (events.threatSpawned) {
         const raid = events.threatSpawned.kind === 'gov_raid';

@@ -4,6 +4,20 @@ import type { ToastOpts } from './Toasts';
 import { managementOverheadFraction, pipelineStatus } from '../game/systems/Payroll';
 import { valuationMultiple } from '../game/systems/Valuation';
 import { legacyPointsForExit } from '../game/systems/Legacy';
+import { getMacroMultipliers } from '../game/systems/WorldSync';
+import {
+  canTrainModels,
+  currentBench,
+  lossCurve,
+  MODEL_GENS,
+  modelMrrMult,
+  modelName,
+  modelTrainingCost,
+  nextModelGen,
+  startModelTraining,
+  TRAINING_SHARE,
+  trainingFraction,
+} from '../game/systems/FoundationModel';
 import {
   effectiveEquityCost,
   getNextOpponent,
@@ -1750,11 +1764,108 @@ export class LocationModals {
         ${singularityActionHtml}
       </div>
 
+      ${this.renderModelLab(state, eco.computePerSec)}
+
       <div class="lm-section-heading">
         <span>${icon('valuation')} Verticais do Império (Fintech, Chips, Data Center, Foundation Model &amp; AGI)</span>
       </div>
       <div class="lm-grid-2">${verticalsHtml}</div>
     `;
+  }
+
+  /** Cluster de GPUs + Laboratório de Foundation Models (systems/FoundationModel.ts). */
+  private renderModelLab(state: GameState, computePerSec: number): string {
+    const v = state.verticals;
+    const racks = Math.min(
+      48,
+      (v['shenzhen_hw'] || 0) * 2 + (v['mega_datacenter'] || 0) * 8 + (v['foundation_ai'] || 0) * 8 + (v['singularity_core'] || 0) * 12
+    );
+    const training = state.model.training;
+    const cells = Array.from({ length: 48 }, (_, i) => {
+      const cls = i < racks ? (training && i % 5 !== 4 ? 'on hot' : 'on') : '';
+      return `<i class="lm-rack${cls ? ` ${cls}` : ''}" style="--d:${((i * 37) % 11) / 10}s"></i>`;
+    }).join('');
+
+    const cluster = `
+      <div class="lm-cluster">
+        <div class="lm-cluster-grid" aria-hidden="true">${cells}</div>
+        <div class="lm-cluster-meta">
+          <div class="lm-cluster-k">Cluster</div>
+          <div class="lm-cluster-v">${racks} racks · ${computePerSec.toFixed(1)} PF/s</div>
+          <div class="lm-cluster-k">${training ? `${Math.round(TRAINING_SHARE * 100)}% do fluxo no treino` : racks > 0 ? 'Fluxo indo para o estoque' : 'Sem cluster próprio'}</div>
+        </div>
+      </div>`;
+
+    const ladder = MODEL_GENS.map((g, i) => {
+      const n = i + 1;
+      const st = n <= state.model.gen ? 'done' : training && n === state.model.gen + 1 ? 'run' : 'todo';
+      return `<span class="lm-gen ${st}" title="${escapeHtml(modelName(state, n))} · bench ${g.bench}">G${n}</span>`;
+    }).join('');
+
+    const current = state.model.gen > 0
+      ? `<strong>${escapeHtml(modelName(state, state.model.gen))}</strong> em produção · bench ${currentBench(state)}/100 · MRR ×${modelMrrMult(state).toFixed(2)}`
+      : 'Nenhum modelo próprio: seu produto ainda roda em APIs de terceiros.';
+
+    let action = '';
+    const next = nextModelGen(state);
+    if (!canTrainModels(state)) {
+      action = `<div class="lm-lab-hint">${icon('lock')} Lance a vertical <strong>Criar IA do Zero (Foundation Model)</strong> para treinar pesos próprios.</div>`;
+    } else if (training && next) {
+      const frac = trainingFraction(state);
+      const rate = computePerSec * TRAINING_SHARE;
+      const eta = rate > 0 ? Math.ceil((next.flops - state.model.progress) / rate) : Infinity;
+      const pts = lossCurve(frac, state.model.gen + 1)
+        .map((p) => `${(p.x * 200).toFixed(1)},${(4 + p.y * 52).toFixed(1)}`)
+        .join(' ');
+      const lastLoss = 0.9 + 2.6 * Math.exp(-3.4 * frac);
+      action = `
+        <div class="lm-train">
+          <div class="lm-train-head">
+            <span>${icon('cpu')} Treinando <strong>${escapeHtml(modelName(state, state.model.gen + 1))}</strong></span>
+            <span class="lm-pill cyan">${Math.floor(frac * 100)}% · ETA ${Number.isFinite(eta) ? `${eta}s` : '—'}</span>
+          </div>
+          <svg class="lm-loss" viewBox="0 0 200 60" preserveAspectRatio="none" aria-label="Curva de loss do treino">
+            <polyline points="${pts}" />
+          </svg>
+          <div class="lm-train-foot">
+            <span>loss ${lastLoss.toFixed(3)}</span>
+            <span>${Math.floor(state.model.progress).toLocaleString('pt-BR')} / ${next.flops.toLocaleString('pt-BR')} PF</span>
+          </div>
+          <div class="lm-singularity-track"><div class="lm-singularity-fill" style="width:${(frac * 100).toFixed(1)}%;"></div></div>
+        </div>`;
+    } else if (next) {
+      const cost = modelTrainingCost(state, getMacroMultipliers().gpuCostMult);
+      const can = state.cash >= cost;
+      const nextName = modelName(state, state.model.gen + 1);
+      action = `
+        <div class="lm-lab-next">
+          <div class="lm-tags">
+            <span class="lm-pill cyan">${next.flops.toLocaleString('pt-BR')} PF de treino</span>
+            <span class="lm-pill pos">MRR ×${next.mrrMult.toFixed(2)}</span>
+            <span class="lm-pill amber">+${escapeHtml(formatMoney(next.valuation))} Val</span>
+            <span class="lm-pill violet">Convergência AGI +12%</span>
+          </div>
+          <button type="button" class="lm-btn cosmic full" data-action="train-model" ${can ? '' : 'disabled'}>
+            <span>${icon('cpu')} Treinar ${escapeHtml(nextName)}</span>
+            <span>${escapeHtml(formatMoney(cost))}</span>
+          </button>
+        </div>`;
+    } else {
+      action = `<div class="lm-lab-hint">${icon('crown')} Modelo de fronteira treinado. Bench máximo alcançado.</div>`;
+    }
+
+    return `
+      <div class="lm-section-heading">
+        <span>${icon('cpu')} Laboratório de Foundation Models</span>
+        <span class="lm-gens">${ladder}</span>
+      </div>
+      <div class="lm-lab">
+        ${cluster}
+        <div class="lm-lab-main">
+          <div class="lm-lab-current">${current}</div>
+          ${action}
+        </div>
+      </div>`;
   }
 
   private renderAirportContent(state: GameState): string {
@@ -2139,6 +2250,17 @@ export class LocationModals {
           this.toast('Império', res.reason, { icon: 'valuation' });
         }
       });
+    });
+
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="train-model"]')?.addEventListener('click', () => {
+      const res = startModelTraining(state, getMacroMultipliers().gpuCostMult);
+      if (res.ok) {
+        this.toast('Treino iniciado', `${res.name ?? 'Novo modelo'} entrou no cluster. 80% do compute vai para o treino até terminar.`, { icon: 'cpu', tone: 'info' });
+        this.callbacks?.onStateMutated();
+        this.render();
+      } else if (res.reason) {
+        this.toast('Laboratório', res.reason, { icon: 'cpu', tone: 'warn' });
+      }
     });
 
     this.overlay.querySelector<HTMLButtonElement>('[data-action="boost-singularity"]')?.addEventListener('click', () => {
