@@ -142,6 +142,13 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `7436def` | **ui:** acento azul fixo da v1 (`#38bdf8`/`#7dd3fc`/`rgba(56,189,248)`) nos `<style>` dos modais trocado por `--hx-accent`/`--hx-accent-rgb`. Cores semânticas mantidas (white hat, polícia, dificuldade, ícones do celular). |
 | 2026-12-17 | `c2970c4` | **fix:** sparkline com no máximo 1 amostra/300 ms (renderHUD também roda a cada ação). |
 | 2026-12-17 | `7b2d3f1` | **visual:** `World3D.setEraAccent` — anel do jogador e marcador de clique na cor da era; braços dos personagens +8 cm. |
+| 2026-12-17 | `d69188c` | **ui:** CSS órfão da HUD v1 removido de `main.css` por análise de seletores (224 regras + 10 keyframes; 2970→973 linhas). |
+| 2026-12-17 | `b6a6b42` | **ui:** zero emoji no código-fonte. Modais usam `icon()` explícito; `data.ts` guarda nomes de ícone; `state.ts` devolve títulos em texto puro + `NoticeMeta` (`icon`/`tone`); `ToastOpts` passado por LocationModals/Cyber/celular. |
+| 2026-12-17 | `f078df2` | **ui:** neutros slate (azulados) da v1 nos modais → tokens v2 (`--hx-text-soft`, `--hx-neutral-rgb`, `--hx-bg-rgb`, `--hx-raised-rgb`, `--hx-hover-rgb`). |
+| 2026-12-17 | `9048b6c` | **visual:** `src/world/CharacterRig.ts` — personagens com tronco em V, pélvis, coxa/canela, braço/antebraço, cabeça com queixo, orelhas/nariz/sobrancelhas; partes animadas mescladas com cor por vértice (~23 → ~7 draw calls/personagem). |
+| 2026-12-17 | `3a3605c` | **perf:** `BuildKit.mergeStaticByMaterial` — carros (~59 → ~26 draw calls), SUVs e iates mesclados por material, visual idêntico. |
+| 2026-12-17 | `7f2a35f` | **fix(ui):** revisão de estabilidade (data-action no patch, blur do celular ao fechar, rAF da negociação, timer do Espaço, foco no banner de invasão). |
+| 2026-12-17 | `8c947a5` | **fix:** com modal aberto, WASD/E/F não agem no mundo (`World3D.setInputBlocked`, chamado por main.ts todo frame). |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -187,40 +194,40 @@ descartada; `rentFailed` calculado e ignorado.
 
 ## Fila de próximas tarefas (ordem de prioridade)
 
-1. **Feedback de ganho no HUD:** "pulse" no caixa quando sobe/desce, tooltip nas métricas
-   (MRR, Valuation, Clout, Guanxi), tela de carregamento enquanto o mundo 3D monta.
-2. Modais: refatorar o CSS injetado para usar tokens (hoje só a estrutura comum foi harmonizada);
-   `LocationModals.refresh` recria o corpo a cada 350 ms (mesmo problema que o HUD tinha).
-3. **Pedestres ambientes** na cidade (NPCs andando nas calçadas; rigs simples com materiais compartilhados).
-4. **Cache de materiais** (`polyMat` com cache por parâmetros) para os landmarks — cuidado:
-   `clearGroup` descarta materiais; materiais cacheados precisam ser excluídos do dispose.
-5. Modelos: carros/personagens com proporções melhores; transições de câmera ao trocar de hub
-   (fade/zoom de chegada).
-6. Água: trocar `computeVertexNormals()` por frame por shader ou normais analíticas.
-7. Fase 2 (ver prompt): MMORPG (`fetchWorldState`, macro eventos), aluguel atrasado, etc.
+> Fase 1 (identidade visual, ícones, HUD, celular, CSS v1, emojis no código) está **concluída**.
+> Itens antigos das filas anteriores foram feitos ou absorvidos (ver histórico).
 
----
-
-### Fila da sessão "Identidade visual e HUD" (ordem de prioridade)
-
-1. ~~Modais no visual v2~~ (feito `4b2f04c`; conferir no navegador e ajustar cores internas que
-   ainda são hex fixos nos `<style>` injetados — ex.: textos `#94a3b8`, fundos `rgba(30,41,59,…)`).
-2. Trocar os emojis no código-fonte por `icon()` explícito. main.ts feito (`19a5247`); faltam
-   títulos vindos de `state.ts` (ex.: `threatExpiredResult.title`, `defendActiveThreat`) e os
-   modais — hoje o `iconizeHtml`/`leadingIcon` converte em runtime, então é só limpeza.
-3. ~~Minimapa~~, ~~boot/cortina~~, ~~texto que se escreve~~ (feitos).
-4. Limpar CSS órfão da HUD v1 em `main.css` — **auditado com grep, mas não aplicado** (a remoção
-   por faixa de linhas pede aprovação de `sed`). Faixas mortas no arquivo atual: keycap (161–181),
-   `.gta-top-left`/singularity-mini (182–396, **manter `@keyframes singularityFlow` 397–404**, usado
-   em ~1993), `.gta-top-right`…`.gta-btn` (406–762), speedo/claude/zone-quick/gta-prompt
-   (849–1139), `.label-*`/`.interact-pill`/`.chat-bubble` (1158–1285), media 1120px (2363–2384),
-   parte gta da media 820px (2403–2432), refinos v1 2522–2681 (manter `.modal-backdrop
-   button:focus-visible`) e partes gta da media 1440px. **Manter** `.toast*`, `toastProgress`,
-   `.minimap-*`, `.legend-*`, `.world-label`, `.float-pop`, `.hud-root`, `.dev-stats`.
-   Ao remover `.rent-alert` genérico, o caixa da HUD v2 perde o pulso: recriar em `hud.css`.
-5. ~~Era "product": sparkline do caixa~~ (feito `aabc1cc`).
+1. Carros: silhuetas melhores (chanfro nas arestas superiores, cabine com "tumblehome").
+2. **Fase 2 — MMORPG:** chamar `fetchWorldState()` (ranking global/feed) e aplicar a resposta de
+   `syncStateToBackend` (eventos macro `mrrMult`/`gpuCostMult` na economia), com fallback offline.
+3. Fase 2 — consequências: aluguel atrasado (`rentFailed`), Singularidade absorvendo rivais.
+4. Fase 2 — Trust Ledger, Hats com efeitos, Tit-for-Tat dos rivais, Valuation/burn superlinear,
+   SDR/Closer, micro-loop, Prestige/Legacy Points, Data Center/Foundation Model, puzzles.
+5. Teclas E/F ouvidas em World3D e main.ts (há debounce) — unificar.
+6. Bundle ~930 kB: code-split dos modais (dynamic import).
 
 ## Checklist de teste manual no navegador
+
+### Revisão de estabilidade / Fase 1 final (execução 2026-12-17, parte 2)
+- [ ] Modais: textos secundários em cinza-esverdeado (não mais azulado); hierarquia de títulos/
+      corpo/legenda legível; nada "sumiu" (contraste).
+- [ ] Ícones nos modais: botões "Requer Nível", "Lançar Vertical", "Expandir", abas do HQ, pílulas
+      de dificuldade/estrelas; NENHUM texto de marcação SVG aparecendo cru (`<svg ...`) em botões.
+- [ ] Toasts: ícone certo e cor certa — prisão (sirene/vermelho), multa (balança/âmbar), invasão
+      bem-sucedida (caveira/verde), Club (bola/neutro), Dilema do Prisioneiro (aperto de mão/
+      adaga/escudo/fogo). Falha em "Leilão VC" e "Segurança" agora âmbar.
+- [ ] Celular: comprar algo dentro de um app → notificação do aparelho com o ícone do evento
+      (não mais um sino genérico).
+- [ ] Personagens: silhueta em V, joelho/cotovelo aparentes, cabeça menor com orelhas/nariz;
+      pés no chão (sem afundar/flutuar); animação de andar sem atravessar o corpo; guarda-costas
+      maiores com óculos e ponto vermelho na orelha; relógio do jogador brilha no pulso esquerdo.
+- [ ] Overlay de dev: draw calls da cidade caíram bem (personagens ~-16 cada, carros ~-33 cada).
+- [ ] Carros/SUVs/iates idênticos ao antes (nada faltando: escada do Uno, aerofólios, lanternas
+      acendem ao frear, fachos de farol).
+- [ ] Com Cyber/Mapa/Negociação/Casa abertos, WASD/E/F não fazem nada no mundo; ao fechar,
+      anda normalmente (sem ficar "andando sozinho").
+- [ ] Segurar Espaço: botão do Claude Code fica afundado sem piscar.
+- [ ] Celular: fechar com Tab e apertar Enter logo depois não abre app.
 
 ### UI v2 (sessão Identidade visual)
 - [ ] HUD: painéis chanfrados com colchetes nos cantos; caixa verde-ácido grande à direita;
