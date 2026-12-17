@@ -1,3 +1,4 @@
+import { buildCharacterRig, CharacterOptions, CharacterRig } from './CharacterRig';
 import * as THREE from 'three';
 import {
   CARS,
@@ -58,16 +59,6 @@ const ARRIVAL_SECONDS = 1.8;
 const ARRIVAL_DIST_MULT = 2.0;
 const ARRIVAL_EXTRA_HEIGHT = 9;
 const ARRIVAL_YAW_OFFSET = 0.55;
-
-interface CharacterRig {
-  group: THREE.Group;
-  leftLeg: THREE.Object3D;
-  rightLeg: THREE.Object3D;
-  leftArm: THREE.Object3D;
-  rightArm: THREE.Object3D;
-  head?: THREE.Object3D;
-  ring?: THREE.Mesh;
-}
 
 interface BodyguardEntity {
   rig: CharacterRig;
@@ -841,225 +832,14 @@ export class World3D {
 
   // ==================== DETAILED STYLIZED CHARACTERS & BODYGUARDS ====================
 
+  /** Personagem low-poly (construção em `CharacterRig.ts`: partes mescladas, ~6–8 draw calls). */
   private createCharacterMesh(
     coatColor: number,
     accentColor: number,
     isPlayer = false,
-    options?: {
-      isBodyguard?: boolean;
-      sunglasses?: boolean;
-      earpiece?: boolean;
-      shirtColor?: number;
-      tieColor?: number;
-      pantsColor?: number;
-      hairColor?: number;
-    }
+    options?: Omit<CharacterOptions, 'isPlayer'>
   ): CharacterRig {
-    const group = new THREE.Group();
-    const isGuard = Boolean(options?.isBodyguard);
-
-    const pantsColor = options?.pantsColor ?? (isGuard ? 0x0b0f19 : 0x1e293b);
-    const shirtColor = options?.shirtColor ?? (isGuard ? 0xf8fafc : isPlayer ? 0xf1f5f9 : 0xe2e8f0);
-    const hairColor = options?.hairColor ?? (isGuard ? 0x090d16 : isPlayer ? 0x0f172a : 0x2b2d38);
-
-    const coatMat = this.polyMat(coatColor, 0x000000, 0, isGuard ? 0.52 : 0.62, isGuard ? 0.14 : 0.08);
-    const pantsMat = this.polyMat(pantsColor, 0x000000, 0, 0.72, 0.08);
-    const shoeMat = this.polyMat(isPlayer ? 0xf8fafc : 0x090d16, 0x000000, 0, 0.35, 0.25);
-    const shirtMat = this.polyMat(shirtColor, 0x000000, 0, 0.65);
-    const skinMat = this.polyMat(0xf4c7a1, 0x000000, 0, 0.75);
-    const accentMat = this.polyMat(accentColor, accentColor, isPlayer ? 0.35 : 0.18, 0.35, 0.25);
-
-    // Hip-pivoted articulated legs with shoes
-    const makeLeg = (x: number): THREE.Group => {
-      const pivot = new THREE.Group();
-      pivot.position.set(x, 0.76, 0);
-
-      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.24), pantsMat);
-      thigh.position.y = -0.32;
-      thigh.castShadow = true;
-
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.14, 0.34), shoeMat);
-      shoe.position.set(0, -0.68, 0.05);
-      shoe.castShadow = true;
-
-      if (isPlayer) {
-        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.35), accentMat);
-        sole.position.set(0, -0.74, 0.05);
-        pivot.add(sole);
-      }
-
-      pivot.add(thigh, shoe);
-      return pivot;
-    };
-
-    const leftLeg = makeLeg(-0.15);
-    const rightLeg = makeLeg(0.15);
-
-    // Tailored torso + open blazer front + inner shirt & tie/belt
-    const torsoW = isGuard ? 0.68 : 0.62;
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(torsoW, 0.74, 0.34), coatMat);
-    torso.position.y = 1.13;
-    torso.castShadow = true;
-    torso.receiveShadow = true;
-
-    // Shoulder pads for athletic GTA silhouette
-    const shoulders = new THREE.Mesh(new THREE.BoxGeometry(torsoW + 0.14, 0.18, 0.36), coatMat);
-    shoulders.position.y = 1.44;
-    shoulders.castShadow = true;
-
-    // Visible crisp shirt V-front
-    const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.56, 0.05), shirtMat);
-    shirtFront.position.set(0, 1.19, 0.16);
-
-    // Belt + metallic buckle
-    const belt = new THREE.Mesh(new THREE.BoxGeometry(torsoW + 0.02, 0.08, 0.36), this.polyMat(0x090d16, 0, 0, 0.4, 0.3));
-    belt.position.y = 0.78;
-    const buckle = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, 0.08, 0.04),
-      this.polyMat(0xfbbf24, 0xf59e0b, 0.2, 0.25, 0.8)
-    );
-    buckle.position.set(0, 0.78, 0.18);
-
-    group.add(leftLeg, rightLeg, torso, shoulders, shirtFront, belt, buckle);
-
-    if (isGuard || options?.tieColor !== undefined) {
-      const tie = new THREE.Mesh(
-        new THREE.BoxGeometry(0.07, 0.44, 0.04),
-        this.polyMat(options?.tieColor ?? 0x090d16, 0, 0, 0.45)
-      );
-      tie.position.set(0, 1.17, 0.185);
-      // Blazer lapels
-      for (const lx of [-0.14, 0.14]) {
-        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.38, 0.04), coatMat);
-        lapel.position.set(lx, 1.28, 0.175);
-        lapel.rotation.z = lx > 0 ? -0.15 : 0.15;
-        group.add(lapel);
-      }
-      group.add(tie);
-    } else {
-      // Stylish collar accent
-      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.12, 8), accentMat);
-      collar.position.y = 1.52;
-      group.add(collar);
-    }
-
-    // Shoulder-pivoted arms with cuffs & hands
-    const makeArm = (side: -1 | 1): THREE.Group => {
-      const pivot = new THREE.Group();
-      pivot.position.set(side * (torsoW * 0.5 + 0.13), 1.44, 0);
-
-      // Braço 8 cm mais longo que o original: a mão termina abaixo do quadril (antes ficava
-      // na altura do cinto e a silhueta parecia "de bonequinho").
-      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.2), coatMat);
-      sleeve.position.y = -0.31;
-      sleeve.castShadow = true;
-
-      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.18), shirtMat);
-      cuff.position.y = -0.64;
-
-      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, 0.14), skinMat);
-      hand.position.y = -0.73;
-
-      pivot.add(sleeve, cuff, hand);
-
-      if (isPlayer && side === -1) {
-        // Subtle glowing founder smartwatch
-        const watch = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.06, 0.17), accentMat);
-        watch.position.y = -0.66;
-        pivot.add(watch);
-      }
-      return pivot;
-    };
-
-    const leftArm = makeArm(-1);
-    const rightArm = makeArm(1);
-    group.add(leftArm, rightArm);
-
-    // Head assembly
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 1.58, 0);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.16, 6), skinMat);
-    neck.position.y = 0.02;
-
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.42), skinMat);
-    head.position.y = 0.27;
-    head.castShadow = true;
-
-    // Stylized layered hair
-    const hairMat = this.polyMat(hairColor, 0x000000, 0, 0.78);
-    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.46), hairMat);
-    hairTop.position.set(0, 0.5, -0.01);
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.26, 0.14), hairMat);
-    hairBack.position.set(0, 0.34, -0.18);
-    const hairQuiff = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.09, 0.18), hairMat);
-    hairQuiff.position.set(0, 0.56, 0.11);
-    hairQuiff.rotation.x = -0.18;
-
-    headGroup.add(neck, head, hairTop, hairBack, hairQuiff);
-
-    if (options?.sunglasses || isGuard) {
-      // Sharp dark reflective aviator sunglasses
-      const shadeMat = this.polyMat(0x020617, 0x1e293b, 0.25, 0.08, 0.88);
-      const frameMat = this.polyMat(0x94a3b8, 0, 0, 0.25, 0.85);
-      for (const sx of [-0.1, 0.1]) {
-        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.05), shadeMat);
-        lens.position.set(sx, 0.3, 0.215);
-        headGroup.add(lens);
-      }
-      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.025, 0.04), frameMat);
-      bridge.position.set(0, 0.325, 0.215);
-      headGroup.add(bridge);
-    } else {
-      // Subtle expressive stylized eyes
-      const eyeMat = this.polyMat(0x0f172a, 0, 0, 0.3);
-      for (const ex of [-0.09, 0.09]) {
-        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.055, 0.03), eyeMat);
-        eye.position.set(ex, 0.29, 0.21);
-        headGroup.add(eye);
-      }
-    }
-
-    if (options?.earpiece || isGuard) {
-      // Glowing red tactical earpiece + mic wire on right ear!
-      const earDot = new THREE.Mesh(
-        new THREE.SphereGeometry(0.048, 6, 6),
-        this.polyMat(0xef4444, 0xef4444, 1.8, 0.2)
-      );
-      earDot.position.set(0.225, 0.25, 0.02);
-
-      const wire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.014, 0.014, 0.24, 4),
-        this.polyMat(0x111827)
-      );
-      wire.position.set(0.21, 0.12, -0.02);
-      wire.rotation.z = 0.22;
-
-      headGroup.add(earDot, wire);
-    }
-
-    group.add(headGroup);
-
-    if (isGuard) {
-      group.scale.set(1.05, 1.06, 1.05);
-    }
-
-    let ring: THREE.Mesh | undefined;
-    if (isPlayer) {
-      const ringGeo = new THREE.RingGeometry(0.58, 0.78, 16);
-      const ringMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        side: THREE.DoubleSide,
-        transparent: true,
-        opacity: 0.78,
-      });
-      ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.06;
-      group.add(ring);
-    }
-
-    return { group, leftLeg, rightLeg, leftArm, rightArm, head: headGroup, ring };
+    return buildCharacterRig(coatColor, accentColor, { ...options, isPlayer });
   }
 
   private createBodyguardMesh(): CharacterRig {
