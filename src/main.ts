@@ -110,6 +110,7 @@ class TheFoundersApp {
   private saveTimer = 0;
   private uiRefreshTimer = 0;
   private comboDecayTimer = 0;
+  private lastTenxToast = -Infinity;
   private bootDone = false;
   private devFrames = 0;
   private devStatsTimer = 0;
@@ -329,7 +330,8 @@ class TheFoundersApp {
       const level = res.tier.id === 'tenx' ? 3 : res.tier.id === 'hyper' ? 2 : 1;
       this.spawnFloatingFX(`${res.tier.label.toUpperCase()} · ${res.tier.mult.toFixed(1)}x`, window.innerWidth * 0.5, window.innerHeight * 0.42, 'flow');
       this.sfx.playFlowUp(level);
-      if (res.tier.id === 'tenx') {
+      if (res.tier.id === 'tenx' && this.elapsed - this.lastTenxToast > 60) {
+        this.lastTenxToast = this.elapsed;
         this.pushToast('Modo 10x Engineer!', 'Combo máximo: cada commit rende 3x. Não pare de codar ou o flow esfria em 3 s.', 'bolt', 'success');
       }
     }
