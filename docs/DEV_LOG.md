@@ -170,6 +170,11 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `8837c5c` | **balance:** carência de aluguel < Nv. 3 e despejo na kitnet sem cortar energia (achado da simulação headless `tools/sim-headless.ts`). |
 | 2026-12-17 | `e2af0fd` | **sistema:** `systems/Hats.ts` — Hat muda a mesa de negociação (White +6 confiança; Grey +10% recompensa; Black -6 confiança e +25% recompensa). Listado nos cards de doutrina. |
 | 2026-12-17 | `760d922` | **micro-loop:** `systems/Flow.ts` — faixas de combo (Aquecendo → Flow 1.5x [5] → Hyperfocus 2x [10] → 10x Engineer 3x [20]), commit crítico 8% (×5 cash, ×2 XP) com pity de 20 cliques. `SoundFX` (existia, nunca era usado) ligado: clique com tom subindo na pentatônica, crítico, subida de faixa, level up, viagem. Tecla [N] liga/desliga (`soundEnabled`). Save: `critPity`. |
+| 2026-12-17 | `d2605c6` | **sistema:** `systems/FoundationModel.ts` — Laboratório de Foundation Models no Data Center: 5 gerações (7B → 10T MoE) treinadas com 80% do FLUXO de PF/s (o estoque continua para o boost AGI); cada geração dá MRR ×1.08–1.35 (acumula), valuation e +12% na convergência. UI: grade de racks (acende/pisca ao treinar), escada G1–G5, curva de loss em SVG, ETA. Save: `model`. Pacing (sim): G1 ~42 s, Frontier ~9 min. |
+| 2026-12-17 | `49df2e8` | **fix:** toast do 10x Engineer com intervalo mínimo de 60 s. |
+| 2026-12-17 | `c20f89f` | **negociação:** `systems/DealClose.ts` — rodada de Fechamento: Proposta segura (0.85x, +3 reputação), Preço de tabela (1.0x, contraproposta 0.92x) e Âncora alta (1.45x, contraproposta 0.8x, -3 reputação na recusa); chance de aceite visível (confiança, paciência, dificuldade). Sair no fechamento assina a segura. Atalhos 1/2/3 e Enter. Último emoji (⏳) trocado por ícone. |
+| 2026-12-17 | `5c2e2fa` | **fix:** E/F só em main.ts e sem auto-repeat (antes World3D e main.ts ouviam; segurar F alternava o carro ~5x/s). |
+| 2026-12-17 | `520082d` | **build:** `vite.config.ts` com Three.js em chunk próprio (520 kB) + jogo (568 kB); `chunkSizeWarningLimit` 650. Próximo passo se crescer: lazy-load dos modais. |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -220,13 +225,19 @@ descartada; `rentFailed` calculado e ignorado.
 
 1. ~~Valuation~~ e ~~Legacy Points~~ (feitos).
 3. ~~Hats na negociação~~ e ~~micro-loop~~ (feitos).
-5. Data Center / Foundation Model: progressão visível (painel de compute, depreciação de GPU?).
-6. Puzzles de negociação: mais variedade/feedback.
-7. Teclas E/F ouvidas em World3D e main.ts (há debounce) — unificar. Bundle ~950 kB: code-split.
+5. ~~Data Center / Foundation Model~~, ~~fechamento por âncora~~, ~~E/F~~, ~~chunk do three~~ (feitos).
+6. Ideias seguintes: mais NPCs/rodadas por hub (variedade); lazy-load dos modais; depreciação de GPU;
+   eventos de lançamento de modelo no feed da rede (`postDealToFeed`).
 
 ## Checklist de teste manual no navegador
 
 ### Fase 2 (sistemas)
+- [ ] Data Center (Nv. 36+, com "Criar IA do Zero"): seção "Laboratório de Foundation Models" com racks
+      acesos, escada G1–G5 e botão "Treinar <Startup>-1 · 7B". Ao treinar: racks piscam, curva de loss
+      desenha, ETA conta; ao terminar, toast "Modelo treinado" + som + texto grande na tela.
+- [ ] Negociação: após a última rodada com confiança ≥ 65 → "Ir para o Fechamento" → 3 âncoras com % de
+      aceite; teclas 1/2/3 escolhem opções e Enter avança. Esc no fechamento assina a proposta segura.
+- [ ] Segurar F perto do carro: entra/sai uma vez só.
 - [ ] Micro-loop: segurar o ritmo no [ESPAÇO] → botão Claude Code mostra "Flow · 1.5x" (verde),
       "Hyperfocus · 2.0x" (âmbar), "10x Engineer · 3.0x" (rosa pulsando) e toast "Modo 10x Engineer!".
       De vez em quando aparece "COMMIT CRÍTICO ×5" dourado com som de moeda (nunca mais de 20 cliques sem).
