@@ -114,6 +114,7 @@ export class Hud {
   private promptKey = el('span', 'keycap');
   private promptLabel = el('span');
 
+  private lastCash: number | null = null;
   private lastExposureHigh = false;
   private lastSkillPoints = 0;
   private promptAction: 'interact' | 'car' | null = null;
@@ -160,12 +161,19 @@ export class Hud {
     this.rentTag.hidden = true;
     cashRow.append(this.rentTag, this.cash);
     const subs = el('div', 'gta-substats');
+    // Tooltips nativos (title): explicam cada métrica sem ocupar espaço na tela.
+    this.cash.title = 'Caixa disponível';
+    this.mrr.title = 'Receita por segundo de todos os seus negócios';
+    this.valuation.title = 'Valuation: quanto sua startup vale no mercado';
+    this.clout.title = 'Clout: fama e influência no ecossistema';
+    this.guanxi.title = 'Guanxi: rede de relacionamentos e favores';
     this.escort.title = 'Guarda-costas 3D contratados';
     subs.append(this.mrr, this.valuation, this.clout, this.guanxi, this.escort);
 
     const bars = el('div', 'gta-bars');
-    const vital = (label: string, fill: HTMLElement, value: HTMLElement, aria: string) => {
+    const vital = (label: string, fill: HTMLElement, value: HTMLElement, aria: string, tip: string) => {
       const g = el('div', 'vital-bar-group');
+      g.title = tip;
       const h = el('div', 'vital-head');
       h.append(el('span', '', label), value);
       const t = el('div', 'vital-track');
@@ -176,8 +184,8 @@ export class Hud {
       return g;
     };
     bars.append(
-      vital('⚡ Energia', this.energyFill, this.energyText, 'Energia'),
-      vital('🧠 Estresse', this.stressFill, this.stressText, 'Estresse')
+      vital('⚡ Energia', this.energyFill, this.energyText, 'Energia', 'Energia: gasta ao codar. Descanse na sua Casa (🏠)'),
+      vital('🧠 Estresse', this.stressFill, this.stressText, 'Estresse', 'Estresse: alto demais leva ao burnout. Alivie na Balada Club Zero (🪩)')
     );
     panel.append(cashRow, subs, bars);
 
@@ -284,6 +292,7 @@ export class Hud {
     show(this.rentTag, state.rentDueAlert);
     this.cash.classList.toggle('rent-alert', state.rentDueAlert);
     setText(this.cash, formatMoney(state.cash));
+    this.detectCashJump(state.cash, eco.totalCashPerSec);
     setText(this.mrr, `+${formatMoney(eco.totalCashPerSec)}/s`);
     setText(this.valuation, `VAL ${formatMoney(state.valuation)}`);
     setText(this.clout, `CLOUT ${Math.floor(state.clout)}`);
@@ -369,6 +378,24 @@ export class Hud {
       setText(this.promptLabel, label);
       if (this.promptBtn.style.borderColor !== accent) this.promptBtn.style.borderColor = accent;
     }
+  }
+
+  /**
+   * Pulso no caixa quando há um ganho/gasto "discreto" (sprint, deal, compra, aluguel).
+   * A renda passiva entre duas atualizações (~0.35 s × MRR/s) fica abaixo do limiar e não pulsa,
+   * senão o número pulsaria o tempo todo.
+   */
+  private detectCashJump(cash: number, perSec: number): void {
+    const prev = this.lastCash;
+    this.lastCash = cash;
+    if (prev === null) return;
+    const delta = cash - prev;
+    const threshold = Math.max(1, perSec * 0.6);
+    if (Math.abs(delta) <= threshold) return;
+    const cls = delta > 0 ? 'cash-up' : 'cash-down';
+    this.cash.classList.remove('cash-up', 'cash-down');
+    void this.cash.offsetWidth; // reinicia a animação se dois pulsos vierem em sequência
+    this.cash.classList.add(cls);
   }
 
   /** Feedback tátil do botão do Claude Code (tecla Espaço). */

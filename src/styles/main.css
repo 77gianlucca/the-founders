@@ -2573,6 +2573,55 @@ textarea {
   color: var(--color-money);
 }
 
+/* Pulso do caixa em ganhos/gastos discretos (Hud.detectCashJump). Não briga com o alerta de aluguel. */
+.gta-cash {
+  display: inline-block;
+  transform-origin: right center;
+}
+
+.gta-cash.cash-up:not(.rent-alert) {
+  animation: cashUp 0.5s var(--ease-spring);
+}
+
+.gta-cash.cash-down:not(.rent-alert) {
+  animation: cashDown 0.45s ease-out;
+}
+
+@keyframes cashUp {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.12);
+    color: #bbf7d0;
+    text-shadow: 0 0 22px rgba(74, 222, 128, 0.85), 0 2px 4px rgba(2, 6, 23, 0.9);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes cashDown {
+  0% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(-3px);
+    color: #fda4af;
+  }
+  60% {
+    transform: translateX(2px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.gta-stat-panel [title],
+.gta-substats [title] {
+  cursor: help;
+}
+
 /* Pílulas que antes usavam style inline */
 .align-pill {
   color: var(--text-primary);
@@ -2621,6 +2670,8 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .gta-cash.cash-up,
+  .gta-cash.cash-down,
   .prompt-action,
   .rent-alert-tag,
   .vital-fill.stress.high {

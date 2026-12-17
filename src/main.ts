@@ -74,6 +74,7 @@ class TheFoundersApp {
   private saveTimer = 0;
   private uiRefreshTimer = 0;
   private comboDecayTimer = 0;
+  private bootDone = false;
   private devFrames = 0;
   private devStatsTimer = 0;
   private lastTelemetry: WorldTelemetry = {
@@ -668,6 +669,16 @@ class TheFoundersApp {
       }
     }
 
+    // Primeiro frame renderizado: some com o loader do index.html (fade de 0.45 s).
+    if (!this.bootDone) {
+      this.bootDone = true;
+      const loader = document.getElementById('boot-loader');
+      if (loader) {
+        loader.classList.add('done');
+        window.setTimeout(() => loader.remove(), 600);
+      }
+    }
+
     this.saveTimer += dt;
     if (this.saveTimer >= 4.0) {
       this.saveTimer = 0;
@@ -679,4 +690,11 @@ class TheFoundersApp {
   }
 }
 
-new TheFoundersApp();
+try {
+  new TheFoundersApp();
+} catch (err) {
+  // Sem isto, um erro na montagem do mundo deixaria o loader girando para sempre sem explicação.
+  console.error(err);
+  const sub = document.querySelector('#boot-loader .bl-sub');
+  if (sub) sub.textContent = 'Falha ao iniciar o jogo. Recarregue a página (detalhes no console).';
+}
