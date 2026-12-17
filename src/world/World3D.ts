@@ -22,6 +22,7 @@ import {
   getBrickTexture,
   getCobblestoneTexture,
   getDanceFloorTexture,
+  getEmissiveCompanion,
   getGlassFacadeTexture,
   getGrassTexture,
   getRoofTileTexture,
@@ -36,6 +37,7 @@ import {
   SkyDomeHandle,
   WaterPalette,
 } from './ProceduralTextures';
+import { ENV_INTENSITY, HUB_ATMOSPHERE, windowGlowForNight } from './Atmosphere';
 
 interface CharacterRig {
   group: THREE.Group;
@@ -212,6 +214,21 @@ export class World3D {
   private sunLight: THREE.DirectionalLight;
   private rimLight: THREE.DirectionalLight;
 
+  // Atmosfera do hub atual (ver Atmosphere.ts)
+  private sunOffset = new THREE.Vector3(28, 46, -24);
+  private shadowHalf = 30;
+  private shadowLightRot = new THREE.Matrix4();
+  private shadowLightRotInv = new THREE.Matrix4();
+  private hubNight = 0;
+  /** Materiais de fachada com máscara emissiva de janelas; o brilho segue a "noite" do hub/singularidade. */
+  private windowMats: THREE.MeshStandardMaterial[] = [];
+  private lastWindowGlow = -1;
+  // IBL: environment map gerado do próprio céu (PMREM), refeito ao trocar de hub
+  private pmrem: THREE.PMREMGenerator;
+  private envScene = new THREE.Scene();
+  private envRT: THREE.WebGLRenderTarget | null = null;
+  private envSingBucket = -1;
+
   // Police / Threat Strobe Point Lights
   private sirenRedLight: THREE.PointLight;
   private sirenBlueLight: THREE.PointLight;
@@ -347,38 +364,46 @@ export class World3D {
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setSize(w, h);
+    // Pixel ratio limitado a 2 (telas 3x custam 2.25x mais fill-rate sem ganho visível no low-poly).
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.1;
+    this.renderer.toneMappingExposure = HUB_ATMOSPHERE.city.exposure;
     container.appendChild(this.renderer.domElement);
 
     // Gradient atmospheric sky dome
     this.skyDome = createSkyDome(SKY_PRESETS.city);
     this.scene.add(this.skyDome.mesh);
 
-    // Three-point + Rim GTA Lighting
-    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+    // IBL do céu: uma segunda malha do domo (mesmo material/uniforms) numa cena isolada,
+    // capturada pelo PMREM. Dá reflexo de céu ao vidro/metal (metalness alto sem envMap fica preto).
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    const envDome = new THREE.Mesh(this.skyDome.mesh.geometry, this.skyDome.material);
+    this.envScene.add(envDome);
+
+    // Iluminação: hemisférica (fill céu/chão) + sol direcional com sombra + rim + ambient baixo.
+    // Valores reais por hub vêm de HUB_ATMOSPHERE (applyHubAtmosphere).
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.3);
     this.scene.add(this.ambientLight);
 
-    this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x334155, 0.78);
+    this.hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x334155, 0.9);
     this.scene.add(this.hemiLight);
 
-    this.sunLight = new THREE.DirectionalLight(0xfff3d6, 1.8);
+    this.sunLight = new THREE.DirectionalLight(0xfff3d6, 2.0);
     this.sunLight.position.set(28, 46, -24);
     this.sunLight.castShadow = true;
+    // Frustum de sombra pequeno que SEGUE o jogador (ver updateSunShadow): antes cobria 108x108
+    // unidades fixas (~19 texels/unidade); agora ~60x60 (~34 texels/unidade) => sombras ~1.8x mais nítidas.
     this.sunLight.shadow.mapSize.set(2048, 2048);
-    this.sunLight.shadow.camera.near = 4;
-    this.sunLight.shadow.camera.far = 155;
-    const d = 54;
-    this.sunLight.shadow.camera.left = -d;
-    this.sunLight.shadow.camera.right = d;
-    this.sunLight.shadow.camera.top = d;
-    this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0004;
-    this.sunLight.shadow.normalBias = 0.03;
+    this.sunLight.shadow.camera.near = 1;
+    this.sunLight.shadow.camera.far = 160;
+    this.setShadowHalf(30);
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.035;
     this.scene.add(this.sunLight);
+    this.scene.add(this.sunLight.target);
 
     this.rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.72);
     this.rimLight.position.set(-32, 20, 30);
@@ -638,7 +663,7 @@ export class World3D {
       opacity?: number;
     }
   ): THREE.MeshStandardMaterial {
-    return new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       map,
       color: options?.color ?? 0xffffff,
       emissive: options?.emissive ?? 0x000000,
@@ -648,6 +673,16 @@ export class World3D {
       transparent: options?.transparent ?? false,
       opacity: options?.opacity ?? 1,
     });
+    // Fachadas de vidro ganham janelas acesas emissivas automaticamente — exceto quando o chamador
+    // já definiu um emissivo próprio (brilho uniforme tingido), para não mudar esse visual.
+    const emissiveMask = getEmissiveCompanion(map);
+    if (emissiveMask && options?.emissive === undefined) {
+      mat.emissive.setHex(0xffffff);
+      mat.emissiveMap = emissiveMask;
+      mat.emissiveIntensity = this.lastWindowGlow >= 0 ? this.lastWindowGlow : windowGlowForNight(this.hubNight);
+      this.windowMats.push(mat);
+    }
+    return mat;
   }
 
   private clearGroup(g: THREE.Group): void {
@@ -675,6 +710,84 @@ export class World3D {
 
   private lerpAngle(a: number, b: number, t: number): number {
     return a + this.wrapAngle(b - a) * t;
+  }
+
+  // ==================== ATMOSFERA, IBL & SOMBRAS ====================
+
+  private setShadowHalf(half: number): void {
+    this.shadowHalf = half;
+    const cam = this.sunLight.shadow.camera;
+    cam.left = -half;
+    cam.right = half;
+    cam.top = half;
+    cam.bottom = -half;
+    cam.updateProjectionMatrix();
+  }
+
+  /** Aplica o perfil de luz/névoa/exposição do hub (substitui os blocos inline de cada buildXxx). */
+  private applyHubAtmosphere(zone: ZoneId): void {
+    const a = HUB_ATMOSPHERE[zone];
+    this.scene.fog = new THREE.FogExp2(a.fogColor, a.fogDensity);
+    this.renderer.toneMappingExposure = a.exposure;
+    this.ambientLight.intensity = a.ambient;
+    this.sunLight.color.setHex(a.sunColor);
+    this.sunLight.intensity = a.sunIntensity;
+    this.sunOffset.set(a.sunOffset[0], a.sunOffset[1], a.sunOffset[2]);
+    this.hemiLight.color.setHex(a.hemiSky);
+    this.hemiLight.groundColor.setHex(a.hemiGround);
+    this.hemiLight.intensity = a.hemiIntensity;
+    this.rimLight.color.setHex(a.rimColor);
+    this.rimLight.intensity = a.rimIntensity;
+    this.hubNight = a.night;
+    this.setShadowHalf(a.shadowHalf);
+
+    // Base de rotação do espaço da luz, usada para "travar" o frustum de sombra na grade de texels.
+    this.tmpVecA.set(0, 0, 0);
+    this.tmpVecB.copy(this.sunOffset).negate();
+    this.shadowLightRot.lookAt(this.tmpVecA, this.tmpVecB, THREE.Object3D.DEFAULT_UP);
+    this.shadowLightRotInv.copy(this.shadowLightRot).invert();
+
+    this.lastWindowGlow = -1;
+    this.envSingBucket = -1;
+  }
+
+  /**
+   * Faz o sol (e o frustum de sombra) acompanhar o foco da câmera. O centro é arredondado para
+   * múltiplos do tamanho de 1 texel no espaço da luz, senão as bordas da sombra "tremem" ao andar.
+   */
+  private updateSunShadow(focus: THREE.Vector3): void {
+    const texel = (this.shadowHalf * 2) / this.sunLight.shadow.mapSize.x;
+    const p = this.tmpVecC.set(focus.x, 0, focus.z).applyMatrix4(this.shadowLightRotInv);
+    p.x = Math.round(p.x / texel) * texel;
+    p.y = Math.round(p.y / texel) * texel;
+    p.applyMatrix4(this.shadowLightRot);
+    this.sunLight.target.position.copy(p);
+    this.sunLight.position.copy(p).add(this.sunOffset);
+  }
+
+  /**
+   * Regenera o environment map (PMREM) a partir do domo do céu. Barato (~1 cubo 256px + blur),
+   * mas só roda na troca de hub ou quando a singularidade muda o céu em degraus de 10%.
+   */
+  private refreshEnvironment(singRatio: number): void {
+    const bucket = Math.round(singRatio * 10);
+    if (bucket === this.envSingBucket) return;
+    this.envSingBucket = bucket;
+    const next = this.pmrem.fromScene(this.envScene, 0.04, 0.1, 400);
+    if (this.envRT) this.envRT.dispose();
+    this.envRT = next;
+    this.scene.environment = next.texture;
+    // IBL fraco: complementa a hemisférica sem lavar o contraste do flat shading.
+    this.scene.environmentIntensity = ENV_INTENSITY;
+  }
+
+  /** Brilho das janelas emissivas: noite do hub + escurecimento do céu pela singularidade. */
+  private updateWindowGlow(singRatio: number): void {
+    const night = Math.max(this.hubNight, this.currentZone === 'city' ? singRatio * 0.85 : 0);
+    const glow = windowGlowForNight(night);
+    if (Math.abs(glow - this.lastWindowGlow) < 0.01) return;
+    this.lastWindowGlow = glow;
+    for (const m of this.windowMats) m.emissiveIntensity = glow;
   }
 
   // ==================== DETAILED STYLIZED CHARACTERS & BODYGUARDS ====================
@@ -1755,14 +1868,17 @@ export class World3D {
       this.singularityLight = null;
       this.singularityParticles = null;
 
+      this.windowMats = [];
+
       this.builtHomeTier = -1;
       this.builtOfficeTier = -1;
       this.builtDatacenterStage = -1;
       this.playerTarget = null;
       this.clickMarker.visible = false;
 
-      // Apply zone sky dome preset
+      // Apply zone sky dome preset + perfil de luz/névoa/exposição do hub
       applySkyPreset(this.skyDome, SKY_PRESETS[state.currentZone]);
+      this.applyHubAtmosphere(state.currentZone);
 
       if (state.currentZone === 'city') {
         this.playerPos.set(-10.5, 0, 19.5);
@@ -1843,6 +1959,22 @@ export class World3D {
         }
       }
     }
+  }
+
+  /** Estatísticas do último frame (usado pelo overlay de dev para o orçamento de performance). */
+  public getRenderStats(): { calls: number; triangles: number; geometries: number; textures: number; lights: number } {
+    const info = this.renderer.info;
+    let lights = 0;
+    this.scene.traverseVisible((o) => {
+      if ((o as THREE.Light).isLight) lights++;
+    });
+    return {
+      calls: info.render.calls,
+      triangles: info.render.triangles,
+      geometries: info.memory.geometries,
+      textures: info.memory.textures,
+      lights,
+    };
   }
 
   public triggerClaudePulse(): void {
@@ -2205,16 +2337,6 @@ export class World3D {
     this.worldRadius = 42;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.city.horizonColor);
-    this.scene.fog = new THREE.FogExp2(0x9bd0f8, 0.0044);
-    this.ambientLight.intensity = 0.46;
-    this.sunLight.color.setHex(0xfff3d6);
-    this.sunLight.intensity = 1.8;
-    this.sunLight.position.set(28, 46, -24);
-    this.hemiLight.color.setHex(0x93c5fd);
-    this.hemiLight.groundColor.setHex(0x334155);
-    this.hemiLight.intensity = 0.78;
-    this.rimLight.color.setHex(0x7dd3fc);
-    this.rimLight.intensity = 0.72;
 
     // 1. Textured Lush Green Urban Terrain (140x140)
     const grassGround = new THREE.Mesh(
@@ -3417,16 +3539,6 @@ export class World3D {
     this.worldRadius = 21;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.trancoso.horizonColor);
-    this.scene.fog = new THREE.FogExp2(0xd8f3f8, 0.0068);
-    this.ambientLight.intensity = 0.52;
-    this.sunLight.color.setHex(0xfff4cc);
-    this.sunLight.intensity = 1.9;
-    this.sunLight.position.set(24, 42, -30);
-    this.hemiLight.color.setHex(0x67e8f9);
-    this.hemiLight.groundColor.setHex(0xd97706);
-    this.hemiLight.intensity = 0.72;
-    this.rimLight.color.setHex(0x38bdf8);
-    this.rimLight.intensity = 0.65;
 
     // 1. Elevated Green Quadrado Bluff + Golden Beach Below North Cliff
     const bluffGrass = new THREE.Mesh(
@@ -3683,16 +3795,6 @@ export class World3D {
     this.worldRadius = 23;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.florianopolis.horizonColor);
-    this.scene.fog = new THREE.FogExp2(0xcffafe, 0.0056);
-    this.ambientLight.intensity = 0.5;
-    this.sunLight.color.setHex(0xfffbeb);
-    this.sunLight.intensity = 1.88;
-    this.sunLight.position.set(-22, 46, -28);
-    this.hemiLight.color.setHex(0x7dd3fc);
-    this.hemiLight.groundColor.setHex(0x0e7490);
-    this.hemiLight.intensity = 0.78;
-    this.rimLight.color.setHex(0x22d3ee);
-    this.rimLight.intensity = 0.72;
 
     // 1. Sunny Coastal Boardwalk & Beachfront Promenade
     const promenade = new THREE.Mesh(
@@ -3893,16 +3995,6 @@ export class World3D {
     this.worldRadius = 21;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.ibiza.horizonColor);
-    this.scene.fog = new THREE.FogExp2(0x7c2d5a, 0.0072);
-    this.ambientLight.intensity = 0.44;
-    this.sunLight.color.setHex(0xfb923c);
-    this.sunLight.intensity = 1.75;
-    this.sunLight.position.set(-14, 18, -42);
-    this.hemiLight.color.setHex(0xf472b6);
-    this.hemiLight.groundColor.setHex(0x3b0764);
-    this.hemiLight.intensity = 0.72;
-    this.rimLight.color.setHex(0xe879f9);
-    this.rimLight.intensity = 0.85;
 
     // 1. Balearic Limestone Cliff Terrace & Travertine Sunset Plaza
     const cliffBase = new THREE.Mesh(
@@ -4093,16 +4185,6 @@ export class World3D {
     this.worldRadius = 21;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.russia.midColor);
-    this.scene.fog = new THREE.FogExp2(0x161d34, 0.013);
-    this.ambientLight.intensity = 0.42;
-    this.sunLight.color.setHex(0xcbd5f5);
-    this.sunLight.intensity = 1.15;
-    this.sunLight.position.set(-22, 34, -26);
-    this.hemiLight.color.setHex(0x64748b);
-    this.hemiLight.groundColor.setHex(0x1e1b2e);
-    this.hemiLight.intensity = 0.65;
-    this.rimLight.color.setHex(0xf43f5e);
-    this.rimLight.intensity = 0.9;
 
     // 1. Snow-Dusted Red Square Granite Cobblestone Plaza
     const snowSurround = new THREE.Mesh(
@@ -4293,16 +4375,6 @@ export class World3D {
     this.worldRadius = 19;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.courchevel.horizonColor);
-    this.scene.fog = new THREE.FogExp2(0xd2e8fa, 0.0115);
-    this.ambientLight.intensity = 0.56;
-    this.sunLight.color.setHex(0xfffbeb);
-    this.sunLight.intensity = 1.68;
-    this.sunLight.position.set(26, 40, -28);
-    this.hemiLight.color.setHex(0xe0f2fe);
-    this.hemiLight.groundColor.setHex(0x94a3b8);
-    this.hemiLight.intensity = 0.8;
-    this.rimLight.color.setHex(0x93c5fd);
-    this.rimLight.intensity = 0.7;
 
     const ground = new THREE.Mesh(
       new THREE.CylinderGeometry(28, 30, 1, 18),
@@ -4443,16 +4515,6 @@ export class World3D {
     this.worldRadius = 20;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.silicon_valley.horizonColor);
-    this.scene.fog = new THREE.FogExp2(0xfef3c7, 0.0082);
-    this.ambientLight.intensity = 0.5;
-    this.sunLight.color.setHex(0xfff7ed);
-    this.sunLight.intensity = 1.85;
-    this.sunLight.position.set(30, 38, -26);
-    this.hemiLight.color.setHex(0xbae6fd);
-    this.hemiLight.groundColor.setHex(0x86efac);
-    this.hemiLight.intensity = 0.76;
-    this.rimLight.color.setHex(0xfde68a);
-    this.rimLight.intensity = 0.72;
 
     const ground = new THREE.Mesh(
       new THREE.CylinderGeometry(32, 34, 1, 16),
@@ -4544,16 +4606,6 @@ export class World3D {
     this.worldRadius = 20;
 
     this.scene.background = new THREE.Color(SKY_PRESETS.china.topColor);
-    this.scene.fog = new THREE.FogExp2(0x1b0b20, 0.014);
-    this.ambientLight.intensity = 0.45;
-    this.sunLight.color.setHex(0xfda4af);
-    this.sunLight.intensity = 1.28;
-    this.sunLight.position.set(16, 26, -36);
-    this.hemiLight.color.setHex(0xf43f5e);
-    this.hemiLight.groundColor.setHex(0x1e1b4b);
-    this.hemiLight.intensity = 0.72;
-    this.rimLight.color.setHex(0x22d3ee);
-    this.rimLight.intensity = 0.92;
 
     const ground = new THREE.Mesh(
       new THREE.CylinderGeometry(30, 32, 1, 16),
@@ -4801,6 +4853,17 @@ export class World3D {
 
     // 7. Claude Code Pulse Feedback
     this.updateClaudePulse(safeDt, elapsed);
+
+    // 7b. Sol/sombra seguem o jogador; IBL e janelas acompanham o céu (hub + singularidade)
+    this.updateSunShadow(this.inCar ? this.carPos : this.playerPos);
+    const singRatioForSky =
+      this.currentZone !== 'city'
+        ? 0
+        : state.singularityAchieved
+          ? 1
+          : THREE.MathUtils.clamp(state.singularityProgress / 100, 0, 1);
+    this.refreshEnvironment(singRatioForSky);
+    this.updateWindowGlow(singRatioForSky);
 
     // 8. Render Frame
     this.renderer.render(this.scene, this.camera);

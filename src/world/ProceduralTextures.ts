@@ -361,10 +361,41 @@ export function getGrassTexture(repeatX = 4, repeatY = 4, variant: GrassVariant 
 
 export type GlassStyle = 'corporate' | 'obsidian' | 'cyber' | 'luxury' | 'sv' | 'crimson';
 
+/** Liga cada textura de fachada à sua máscara emissiva (mesmo repeat), para o World3D achar automaticamente. */
+const emissiveCompanions = new WeakMap<THREE.Texture, THREE.CanvasTexture>();
+
+export function getEmissiveCompanion(tex: THREE.Texture): THREE.CanvasTexture | undefined {
+  return emissiveCompanions.get(tex);
+}
+
 export function getGlassFacadeTexture(style: GlassStyle, repeatX = 1, repeatY = 1): THREE.CanvasTexture {
-  return getOrBuildTexture(`glass_${style}`, repeatX, repeatY, () => {
+  const tex = getOrBuildTexture(`glass_${style}`, repeatX, repeatY, () => buildGlassCanvases(style).color);
+  if (!emissiveCompanions.has(tex)) {
+    emissiveCompanions.set(tex, getGlassEmissiveTexture(style, repeatX, repeatY));
+  }
+  return tex;
+}
+
+/**
+ * Máscara emissiva da fachada: preta, com apenas as janelas "acesas" pintadas.
+ * Usa exatamente o mesmo layout (mesma seed/sequência de RNG) da textura de cor, então
+ * as janelas que brilham à noite são as mesmas que aparecem acesas de dia.
+ * Usar como `emissiveMap` com o MESMO repeat da textura de cor.
+ */
+export function getGlassEmissiveTexture(style: GlassStyle, repeatX = 1, repeatY = 1): THREE.CanvasTexture {
+  return getOrBuildTexture(`glass_${style}_emissive`, repeatX, repeatY, () => buildGlassCanvases(style).emissive);
+}
+
+function buildGlassCanvases(style: GlassStyle): { color: HTMLCanvasElement; emissive: HTMLCanvasElement } {
+  const cachedColor = canvasCache.get(`glass_${style}`);
+  const cachedEmissive = canvasCache.get(`glass_${style}_emissive`);
+  if (cachedColor && cachedEmissive) return { color: cachedColor, emissive: cachedEmissive };
+  {
     const size = 512;
     const { canvas, ctx } = makeCanvas(size, size);
+    const emi = makeCanvas(size, size);
+    emi.ctx.fillStyle = '#000000';
+    emi.ctx.fillRect(0, 0, size, size);
     const rng = mulberry32(hashString(style) + 404);
 
     const configs: Record<
@@ -462,9 +493,18 @@ export function getGlassFacadeTexture(style: GlassStyle, repeatX = 1, repeatY = 
           g.addColorStop(0, col);
           g.addColorStop(1, cfg.paneBot);
           ctx.fillStyle = g;
-          ctx.globalAlpha = 0.72 + rng() * 0.25;
+          const alpha = 0.72 + rng() * 0.25;
+          ctx.globalAlpha = alpha;
           ctx.fillRect(px, py, pw, ph);
           ctx.globalAlpha = 1;
+          // Emissivo: luz mais forte no topo da janela (luminária de teto), caindo para baixo.
+          const eg = emi.ctx.createLinearGradient(px, py, px, py + ph);
+          eg.addColorStop(0, col);
+          eg.addColorStop(1, '#000000');
+          emi.ctx.fillStyle = eg;
+          emi.ctx.globalAlpha = alpha;
+          emi.ctx.fillRect(px, py, pw, ph);
+          emi.ctx.globalAlpha = 1;
         } else {
           const g = ctx.createLinearGradient(px, py, px, py + ph);
           g.addColorStop(0, cfg.paneTop);
@@ -492,8 +532,10 @@ export function getGlassFacadeTexture(style: GlassStyle, repeatX = 1, repeatY = 
     ctx.fillRect(0, 0, size, size);
     ctx.restore();
 
-    return canvas;
-  });
+    canvasCache.set(`glass_${style}`, canvas);
+    canvasCache.set(`glass_${style}_emissive`, emi.canvas);
+    return { color: canvas, emissive: emi.canvas };
+  }
 }
 
 // ==================== WOOD / CHALET / DECK TEXTURE ====================
@@ -990,6 +1032,11 @@ const SKY_FRAGMENT_SHADER = /* glsl */ `
     }
 
     gl_FragColor = vec4(col, 1.0);
+    // As cores dos uniforms chegam em espaço linear (ColorManagement). Sem estes includes o céu
+    // era escrito "cru" no framebuffer sRGB e ficava mais escuro que a névoa (que passa por
+    // tone mapping + conversão), criando uma emenda visível no horizonte.
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 

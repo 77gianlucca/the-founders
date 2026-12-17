@@ -83,6 +83,8 @@ class TheFoundersApp {
   private saveTimer = 0;
   private uiRefreshTimer = 0;
   private comboDecayTimer = 0;
+  private devFrames = 0;
+  private devStatsTimer = 0;
   private lastTelemetry: WorldTelemetry = {
     playerX: 0,
     playerZ: 0,
@@ -855,6 +857,25 @@ class TheFoundersApp {
       const speedFill = document.querySelector('.speedo-fill') as HTMLElement | null;
       if (speedVal) speedVal.textContent = String(Math.round(telemetry.speedKmh));
       if (speedFill) speedFill.style.width = `${Math.min(100, Math.round((telemetry.speedKmh / 240) * 100))}%`;
+    }
+
+    // Overlay de dev: FPS, draw calls e triângulos (orçamento de performance). Some no build de produção.
+    if (import.meta.env.DEV) {
+      this.devFrames++;
+      this.devStatsTimer += dt;
+      if (this.devStatsTimer >= 1) {
+        const s = this.world.getRenderStats();
+        let el = document.getElementById('dev-stats');
+        if (!el) {
+          el = document.createElement('div');
+          el.id = 'dev-stats';
+          el.className = 'dev-stats';
+          document.body.appendChild(el);
+        }
+        el.textContent = `${Math.round(this.devFrames / this.devStatsTimer)} FPS • ${s.calls} draw calls • ${(s.triangles / 1000).toFixed(1)}k tris • ${s.geometries} geo • ${s.textures} tex • ${s.lights} luzes`;
+        this.devFrames = 0;
+        this.devStatsTimer = 0;
+      }
     }
 
     // Periodic HUD + Threat/Jail overlay refresh
