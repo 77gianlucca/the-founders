@@ -4,6 +4,7 @@ import { DealNPCDef, GameState, PuzzleOption, StatKey } from '../game/types';
 import { icon, iconizeHtml } from './icons';
 import { negotiationTrustBonus } from '../game/systems/TrustLedger';
 import { legacyNegotiationBonus } from '../game/systems/Legacy';
+import { hatDealEffect } from '../game/systems/Hats';
 
 export interface NegotiationCallbacks {
   onSuccess: (
@@ -533,19 +534,24 @@ export class NegotiationModal {
     }
   }
 
+  /** Confiança inicial extra: Trust Ledger + Legado (Warm Intros) + doutrina (Hat). */
+  private startTrustBonus(state: GameState): number {
+    return negotiationTrustBonus(state) + legacyNegotiationBonus(state) + hatDealEffect(state).trust;
+  }
+
   /** Pílula com o efeito do Trust Ledger na confiança inicial (some quando é 0). */
   private renderLedgerHint(): string {
     if (!this.state) return '';
-    const b = negotiationTrustBonus(this.state) + legacyNegotiationBonus(this.state);
+    const b = this.startTrustBonus(this.state);
     if (b === 0) return '';
-    return ` <span class="neg-ledger ${b > 0 ? 'pos' : 'neg'}" title="Confiança inicial ajustada pela sua reputação (Trust ${Math.round(this.state.trust.score)}/100) e pelo Legado (Warm Intros)">Reputação ${b > 0 ? '+' : ''}${b}</span>`;
+    return ` <span class="neg-ledger ${b > 0 ? 'pos' : 'neg'}" title="Confiança inicial: reputação (Trust ${Math.round(this.state.trust.score)}/100), Legado (Warm Intros) e ${escapeHtml(hatDealEffect(this.state).label)}">Reputação ${b > 0 ? '+' : ''}${b}</span>`;
   }
 
   private resetRun(): void {
     // Trust Ledger: reputação pública de cumprir pactos ajusta a confiança inicial (±10).
     // Legado (Warm Intros) também soma confiança inicial.
     const start = clamp(
-      25 + (this.state ? negotiationTrustBonus(this.state) + legacyNegotiationBonus(this.state) : 0),
+      25 + (this.state ? this.startTrustBonus(this.state) : 0),
       5,
       60
     );

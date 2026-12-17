@@ -23,6 +23,7 @@ import {
   legacyStartingCash,
   sanitizeLegacyState,
 } from './systems/Legacy';
+import { hatDealEffect } from './systems/Hats';
 import { managementOverheadFraction } from './systems/Payroll';
 import { applyMonthlyRent, clearRentAlertIfSafe } from './systems/Rent';
 import {
@@ -2140,6 +2141,7 @@ export function completeDealReward(
     (winterBoost ? 1.8 : 1.0) *
     (perfectBonus ? 1.25 : 1.0) *
     starterZoneBonus *
+    hatDealEffect(state).rewardMult *
     getPrestigeMult(state);
   const isRepeat = state.completedDeals.includes(npcId);
   const repeatMult = isRepeat ? 0.35 : 1.0;

@@ -2,6 +2,7 @@ import { ALIGNMENT_INFO, RIVAL_FOUNDERS, SECURITY_ITEMS, ZONES } from '../game/d
 import { patchInPlace } from './domPatch';
 import { icon, IconName, iconizeHtml } from './icons';
 import type { ToastOpts } from './Toasts';
+import { hatDealEffectFor } from '../game/systems/Hats';
 import {
   buySecurity,
   formatMoney,
@@ -1584,6 +1585,7 @@ export class CyberSecurityModal {
                 <li>${icon('police')} <strong>Prisão:</strong> ${escapeHtml(extra.prisonPill)}</li>
                 <li>${icon('swords')} <strong>Defesa:</strong> ${escapeHtml(extra.attacksPill)}</li>
                 <li>${icon('target')} <strong>Ofensiva:</strong> ${escapeHtml(extra.offensePill)}</li>
+                <li>${icon('handshake')} <strong>Negociações:</strong> ${escapeHtml(hatDealEffectFor(hat).label.replace(/^[^:]+:\s*/, ''))}</li>
               </ul>
 
               ${
