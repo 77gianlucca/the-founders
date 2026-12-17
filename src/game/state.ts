@@ -46,6 +46,8 @@ import {
 } from './systems/TrustLedger';
 import { createGrowthState, recordMonthlyGrowth, sanitizeGrowthState, valuationMultiple } from './systems/Valuation';
 import { createFeatState, sanitizeFeatState } from './systems/Achievements';
+import { createDilemmaState, sanitizeDilemmaState } from './systems/Dilemmas';
+import { createNemesisState, sanitizeNemesisState } from './systems/Nemesis';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -149,6 +151,8 @@ export function createInitialState(): GameState {
     model: createModelLabState(),
     quests: createQuestState(),
     feats: createFeatState(),
+    dilemmas: createDilemmaState(),
+    nemesis: createNemesisState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -257,6 +261,8 @@ export function loadState(): GameState {
       model: sanitizeModelLabState(parsed.model),
       quests: sanitizeQuestState(parsed.quests),
       feats: sanitizeFeatState(parsed.feats),
+      dilemmas: sanitizeDilemmaState(parsed.dilemmas),
+      nemesis: sanitizeNemesisState(parsed.nemesis),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))

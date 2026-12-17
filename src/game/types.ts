@@ -287,6 +287,10 @@ export interface GameState {
   quests: import('./systems/Quests').QuestState;
   /** Conquistas, títulos e cosméticos — sobrevive ao Prestige (systems/Achievements.ts). */
   feats: import('./systems/Achievements').FeatState;
+  /** Dilemas do celular (systems/Dilemmas.ts). */
+  dilemmas: import('./systems/Dilemmas').DilemmaState;
+  /** Rival fixo (systems/Nemesis.ts). */
+  nemesis: import('./systems/Nemesis').NemesisState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 

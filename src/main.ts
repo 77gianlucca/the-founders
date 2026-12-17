@@ -25,6 +25,8 @@ import {
 import { setExploring } from './game/systems/Pacing';
 import { noteOnboardingEvent } from './game/systems/Onboarding';
 import { checkAchievements, cosmeticById } from './game/systems/Achievements';
+import { tickDilemmas } from './game/systems/Dilemmas';
+import { nemesisRival, tickNemesis } from './game/systems/Nemesis';
 import { tickQuests } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
 import { MacroEvent, postDealToFeed } from './game/api';
@@ -359,6 +361,22 @@ class TheFoundersApp {
 
   /** Missões cumpridas: paga, anuncia e salva (systems/Quests.ts). */
   private processQuests(): void {
+    const dt = 0.35;
+    const arrived = tickDilemmas(this.state, dt);
+    if (arrived) {
+      this.pushToast(`Mensagem: ${arrived.from}`, 'Uma decisão espera por você. Celular [TAB] → Mensagens.', 'bell', 'info');
+      this.sfx.playGoodChoice();
+      saveState(this.state);
+    }
+    for (const ev of tickNemesis(this.state, dt)) {
+      const tone = ev.kind === 'attack' ? 'error' : ev.kind === 'overtaken' ? 'success' : ev.kind === 'passedYou' ? 'warn' : 'info';
+      this.pushToast(ev.title, ev.text, ev.kind === 'attack' ? 'skull' : 'swords', tone);
+      if (ev.kind === 'taunt' || ev.kind === 'intro') {
+        const r = nemesisRival(this.state);
+        if (r) void postDealToFeed(`${r.handle}: ${ev.text.replace(/^"|"$/g, '')}`, this.state.currentZone);
+      }
+      if (ev.kind !== 'taunt') saveState(this.state);
+    }
     const feats = checkAchievements(this.state);
     for (const f of feats) {
       const extra = [f.title ? `Título: ${f.title}` : '', f.cosmetic ? `Cosmético: ${cosmeticById(f.cosmetic)?.name ?? ''}` : '']

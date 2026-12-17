@@ -24,6 +24,9 @@ import { TEAM_ROLES, AI_PRODUCTS, OFFICE_TIERS, HOMES, CARS, VERTICALS, VC_AUCTI
 import { flowTier } from '../src/game/systems/Flow';
 import { DEAL_NPCS } from '../src/game/puzzles';
 import { canTrainModels, startModelTraining } from '../src/game/systems/FoundationModel';
+import { resolveDilemma, tickDilemmas } from '../src/game/systems/Dilemmas';
+import { tickNemesis } from '../src/game/systems/Nemesis';
+import { checkAchievements } from '../src/game/systems/Achievements';
 import { overridePacing, setExploring } from '../src/game/systems/Pacing';
 if (process.env.PACING) overridePacing(JSON.parse(process.env.PACING));
 import type { GameState, StatKey } from '../src/game/types';
@@ -76,6 +79,9 @@ function run(p: Profile, seed: number) {
   let dealTimer = 240;
   let restSeconds = 0;
   const questLog: [number, string][] = [];
+  let dilemmas = 0;
+  let nemesisAttacks = 0;
+  let feats = 0;
   let pauseSeconds = 0;
   let pausing = false;
   let exhaustedClicks = 0;
@@ -132,6 +138,9 @@ function run(p: Profile, seed: number) {
     if (buyTimer <= 0) {
       buyTimer = 2;
       for (const c of S.tickQuests(st).completions) if (c.main) questLog.push([t, c.quest.title]);
+      if (tickDilemmas(st, 2, rng)) { dilemmas++; resolveDilemma(st, rng() < 0.5 ? 0 : 1, S.computeEconomy(st).totalCashPerSec); }
+      for (const ev of tickNemesis(st, 2, rng)) if (ev.kind === 'attack') { nemesisAttacks++; st.activeThreat = null; }
+      feats += checkAchievements(st).length;
       while (st.skillPoints > 0) S.investSkillPoint(st, statKeys[statIdx++ % statKeys.length]);
       for (const round of VC_AUCTIONS) {
         if (!st.completedAuctions.includes(round.id) && st.valuation >= round.minValuation) {
@@ -215,6 +224,9 @@ function run(p: Profile, seed: number) {
       compras: purchases,
       'maior intervalo sem compra': fmt(longestGapNoPurchase),
       despejos: evictions,
+      dilemas: dilemmas,
+      'ataques do nêmesis': nemesisAttacks,
+      conquistas: feats,
     },
   };
 }

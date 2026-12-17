@@ -1,3 +1,5 @@
+import { renderInboxApp } from './InboxApp';
+import { resolveDilemma } from '../game/systems/Dilemmas';
 import { renderFeatsApp } from './FeatsApp';
 import { equipCosmetic, equipTitle } from '../game/systems/Achievements';
 import { renderQuestsApp } from './QuestsApp';
@@ -1951,6 +1953,8 @@ export class LocationModals {
         return renderQuestsApp(state, computeEconomy(state).totalCashPerSec);
       case 'feats':
         return renderFeatsApp(state);
+      case 'inbox':
+        return renderInboxApp(state, computeEconomy(state).totalCashPerSec);
       case 'dossier': {
         const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
         return renderDossier(state, starter.name, starter.element);
@@ -2142,6 +2146,19 @@ export class LocationModals {
         if (next) {
           this.mode = next;
           this.lastClubOutcome = null;
+          this.render();
+        }
+      });
+    });
+
+    // Dilemas (systems/Dilemmas.ts)
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-dilemma-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const choice = btn.dataset.dilemmaChoice === '1' ? 1 : 0;
+        const res = resolveDilemma(state, choice, computeEconomy(state).totalCashPerSec);
+        if (res.ok && res.option) {
+          this.toast(res.option.label, res.option.outcome, { icon: 'check' });
+          this.callbacks?.onStateMutated();
           this.render();
         }
       });

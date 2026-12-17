@@ -18,7 +18,7 @@ import { icon, IconName, stripEmoji } from './icons';
  * atalhos externos usam `data-action="open-travel|open-rank|open-cyber"`.
  */
 
-export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests' | 'feats';
+export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests' | 'feats' | 'inbox';
 
 interface AppTile {
   /** App interno (tela própria) ou atalho para outro painel do jogo. */
@@ -44,6 +44,7 @@ export const PHONE_APP_TITLES: Record<Exclude<PhoneApp, 'home'>, string> = {
   dossier: 'Dossiê',
   quests: 'Missões',
   feats: 'Conquistas',
+  inbox: 'Mensagens',
 };
 
 const GRID: AppTile[] = [
@@ -57,6 +58,14 @@ const GRID: AppTile[] = [
       const n = activeSide(s).length;
       return n > 0 ? String(n) : null;
     },
+  },
+  {
+    app: 'inbox',
+    label: 'Mensagens',
+    title: 'Dilemas, decisões e seu Nêmesis',
+    icon: 'bell',
+    tint: ['#1e3a8a', '#93c5fd'],
+    badge: (s) => (s.dilemmas?.pending ? '1' : null),
   },
   { app: 'products', label: 'IA Stack', title: 'Produtos de IA', icon: 'robot', tint: ['#0f766e', '#2dd4bf'] },
   { app: 'office', label: 'Prédio HQ', title: 'Evoluir o prédio da empresa', icon: 'office', tint: ['#1e3a8a', '#60a5fa'] },
