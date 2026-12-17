@@ -14,6 +14,7 @@ import {
   ZONES,
 } from './data';
 import { DEAL_NPCS } from './puzzles';
+import { applyMonthlyRent, clearRentAlertIfSafe } from './systems/Rent';
 import { getMacroMultipliers } from './systems/WorldSync';
 import {
   ActiveThreat,
@@ -748,25 +749,18 @@ export function tickState(state: GameState, dt: number): TickEvents {
       state.year += 1;
     }
 
-    rentAmount = eco.monthlyRent;
-    if (state.cash >= rentAmount) {
-      state.cash -= rentAmount;
-      rentPaid = true;
-      state.rentDueAlert = state.cash < rentAmount * 1.5;
-    } else {
-      state.cash = Math.max(0, state.cash - rentAmount);
-      rentFailed = true;
-      state.rentDueAlert = true;
-      state.stress = Math.min(100, state.stress + 8);
-    }
+    const rent = applyMonthlyRent(state, eco.monthlyRent);
+    rentAmount = rent.rentAmount;
+    rentPaid = rent.rentPaid;
+    rentFailed = rent.rentFailed;
 
     const curSeason = getSeasonFromMonth(state.month);
     if (curSeason !== prevSeason) {
       seasonChanged = true;
       newSeason = curSeason;
     }
-  } else if (state.rentDueAlert && state.cash >= eco.monthlyRent * 2) {
-    state.rentDueAlert = false;
+  } else {
+    clearRentAlertIfSafe(state, eco.monthlyRent);
   }
 
   // Automatic Singularity progression once Projeto Singularidade is active
