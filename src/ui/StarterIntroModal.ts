@@ -415,9 +415,6 @@ export class StarterIntroModal {
     const overlay = document.createElement('div');
     overlay.id = 'starter-intro-modal';
     overlay.className = 'si-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Escolha seu Starter');
     overlay.addEventListener('keydown', this.stopKeyBubble);
     overlay.addEventListener('keyup', this.stopKeyBubble);
 

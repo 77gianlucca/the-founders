@@ -505,9 +505,6 @@ export class TravelAndRankModal {
     const overlay = document.createElement('div');
     overlay.id = 'travel-rank-modal';
     overlay.className = 'tr-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Mapa, Rank e Habilidades');
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();

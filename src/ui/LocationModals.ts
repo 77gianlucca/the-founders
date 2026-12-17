@@ -1,3 +1,4 @@
+import { patchInPlace } from './domPatch';
 import {
   AI_PRODUCTS,
   CARS,
@@ -708,7 +709,7 @@ export class LocationModals {
     if (!this.isOpen() || !this.overlay) return;
     this.state = state;
     const prevScroll = this.overlay.querySelector<HTMLElement>('.lm-body')?.scrollTop ?? 0;
-    this.render();
+    this.render(true);
     const body = this.overlay.querySelector<HTMLElement>('.lm-body');
     if (body) {
       body.scrollTop = prevScroll;
@@ -743,8 +744,6 @@ export class LocationModals {
     const overlay = document.createElement('div');
     overlay.id = 'location-modal';
     overlay.className = 'lm-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();
@@ -1726,7 +1725,11 @@ export class LocationModals {
     `;
   }
 
-  private render(): void {
+  /**
+   * @param patch true no refresh periódico: tenta atualizar o DOM no lugar (domPatch) para não
+   *              recriar botões a cada 350 ms. Ações do jogador usam render completo.
+   */
+  private render(patch = false): void {
     if (!this.overlay || !this.state || !this.mode) return;
 
     const state = this.state;
@@ -1782,7 +1785,7 @@ export class LocationModals {
         break;
     }
 
-    this.overlay.innerHTML = `
+    const html = `
       <div class="lm-card ${meta.themeClass}" role="dialog" aria-modal="true" aria-label="${escapeHtml(meta.title)}">
         <div class="lm-header">
           <div class="lm-title-group">
@@ -1802,6 +1805,8 @@ export class LocationModals {
       </div>
     `;
 
+    if (patch && patchInPlace(this.overlay, html)) return;
+    this.overlay.innerHTML = html;
     this.bindEvents();
   }
 

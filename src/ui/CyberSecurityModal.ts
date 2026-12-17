@@ -1,4 +1,5 @@
 import { ALIGNMENT_INFO, RIVAL_FOUNDERS, SECURITY_ITEMS, ZONES } from '../game/data';
+import { patchInPlace } from './domPatch';
 import {
   buySecurity,
   formatMoney,
@@ -1477,9 +1478,6 @@ export class CyberSecurityModal {
     const overlay = document.createElement('div');
     overlay.id = 'cyber-security-modal';
     overlay.className = 'cs-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', 'Cyber & Escolta');
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();
@@ -1497,7 +1495,7 @@ export class CyberSecurityModal {
     this.state = state;
     const prevBodyScroll = this.overlay.querySelector<HTMLElement>('.cs-body')?.scrollTop ?? 0;
     const prevRivalsScroll = this.overlay.querySelector<HTMLElement>('.cs-rivals-list')?.scrollTop ?? 0;
-    this.render();
+    this.render(true);
     const body = this.overlay.querySelector<HTMLElement>('.cs-body');
     if (body) body.scrollTop = prevBodyScroll;
     const rivalsList = this.overlay.querySelector<HTMLElement>('.cs-rivals-list');
@@ -1981,7 +1979,8 @@ export class CyberSecurityModal {
     `;
   }
 
-  private render(): void {
+  /** @param patch true no refresh periódico: atualiza o DOM no lugar quando possível (domPatch). */
+  private render(patch = false): void {
     if (!this.overlay || !this.state) return;
     const state = this.state;
 
@@ -1998,7 +1997,7 @@ export class CyberSecurityModal {
       bodyHtml = this.renderRaidsTab(state);
     }
 
-    this.overlay.innerHTML = `
+    const html = `
       <div class="cs-card align-${state.alignment}" role="dialog" aria-modal="true" aria-label="Central Cyber, Segurança e Invasões">
         <div class="cs-header">
           <div class="cs-title-group">
@@ -2062,6 +2061,8 @@ export class CyberSecurityModal {
       </div>
     `;
 
+    if (patch && patchInPlace(this.overlay, html)) return;
+    this.overlay.innerHTML = html;
     this.bindEvents();
   }
 
