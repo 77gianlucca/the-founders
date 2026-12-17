@@ -4,6 +4,8 @@ import { formatMoney, getExposureRisk } from '../game/state';
 import { GameState, HatAlignment, LandmarkId } from '../game/types';
 import { WorldTelemetry } from '../world/World3D';
 import { icon, IconName, stripEmoji } from './icons';
+import { flowTier } from '../game/systems/Flow';
+
 
 /**
  * HUD PRINCIPAL — direção de arte "hacker urbano + IA" (design system v2, src/styles/theme.css).
@@ -175,6 +177,7 @@ export class Hud {
   private carBtnLabel = el('span');
   private claudeBtn = el('button', 'hx-claude');
   private comboBadge = el('span', 'hx-combo');
+  private soundHint = el('span', '');
 
   // Prompt central
   private promptBtn = el('button', 'hx-prompt-btn');
@@ -391,10 +394,13 @@ export class Hud {
       ['TAB', 'celular'],
       ['C', 'cyber'],
       ['M', 'mapa'],
+      ['N', 'som'],
     ];
     for (const [k, label] of hints) {
       const item = el('span', 'hx-hint-item');
-      item.append(kbd(k), el('span', '', label));
+      const labelEl = k === 'N' ? this.soundHint : el('span', '', label);
+      if (k === 'N') labelEl.textContent = label;
+      item.append(kbd(k), labelEl);
       hint.append(item);
     }
     wrap.append(this.promptBtn, hint);
@@ -482,7 +488,14 @@ export class Hud {
     if (this.demo30Btn) show(this.demo30Btn, state.level < 30);
     if (this.demoAgiBtn) show(this.demoAgiBtn, !state.singularityAchieved);
 
-    setText(this.comboBadge, `+${formatMoney(eco.clickCash)} · ${(1 + state.comboCount * 0.04).toFixed(2)}x`);
+    const tier = flowTier(state.comboCount);
+    setText(
+      this.comboBadge,
+      tier.id === 'warmup'
+        ? `+${formatMoney(eco.clickCash)} · ${tier.mult.toFixed(2)}x`
+        : `${tier.label} · ${tier.mult.toFixed(1)}x`
+    );
+    if (this.comboBadge.dataset.tier !== tier.id) this.comboBadge.dataset.tier = tier.id;
     this.updateDynamic(state, t);
   }
 
@@ -599,6 +612,11 @@ export class Hud {
    * Chip de rede: OFFLINE (solo) ou REDE + efeito do evento macro global. Só reescreve o DOM
    * quando algo muda.
    */
+  /** Reflete o estado do som (tecla [N]) na dica de atalhos. */
+  setSound(enabled: boolean): void {
+    setText(this.soundHint, enabled ? 'som' : 'mudo');
+  }
+
   setNetwork(
     online: boolean,
     macro: { id: string; title: string; desc: string; mrrMult: number; gpuCostMult: number; valuationMult?: number } | null

@@ -24,6 +24,7 @@ import {
   sanitizeLegacyState,
 } from './systems/Legacy';
 import { hatDealEffect } from './systems/Hats';
+import { COMBO_MAX, CRIT_MULT, flowTier, rollCriticalCommit, sanitizeCritPity, type FlowTier } from './systems/Flow';
 import { managementOverheadFraction } from './systems/Payroll';
 import { applyMonthlyRent, clearRentAlertIfSafe } from './systems/Rent';
 import {
@@ -158,6 +159,7 @@ export function createInitialState(): GameState {
 
     claudeCommits: 0,
     comboCount: 0,
+    critPity: 0,
     soundEnabled: true,
     tutorialDismissed: false,
   };
@@ -238,6 +240,8 @@ export function loadState(): GameState {
       trust: sanitizeTrustLedger(parsed.trust),
       growth: sanitizeGrowthState(parsed.growth),
       legacy: sanitizeLegacyState(parsed.legacy, Number(parsed.prestigeCount) || 0),
+      critPity: sanitizeCritPity(parsed.critPity),
+      comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
         ? clampNum(Math.floor(Number(parsed.rentStrikes)), 0, 2)
         : 0,
@@ -1544,6 +1548,11 @@ export interface SprintResult {
   leveledUp: boolean;
   unlockedWorld: boolean;
   exhausted: boolean;
+  /** Commit crítico (×5 cash, ×2 XP). */
+  critical: boolean;
+  tier: FlowTier;
+  /** Entrou numa faixa de flow nova neste clique. */
+  tierUp: boolean;
   warning?: string;
 }
 
@@ -1555,13 +1564,17 @@ export function runClaudeCodeSprint(state: GameState): SprintResult {
   state.energy = Math.max(0, state.energy - 3);
   state.stress = Math.min(100, state.stress + 2);
   state.claudeCommits += 1;
-  state.comboCount = exhausted ? 1 : Math.min(20, state.comboCount + 1);
+  const prevTier = flowTier(state.comboCount).id;
+  state.comboCount = exhausted ? 1 : Math.min(COMBO_MAX, state.comboCount + 1);
 
-  const comboMult = 1 + state.comboCount * 0.04;
+  const tier = flowTier(state.comboCount);
+  const critical = rollCriticalCommit(state, exhausted);
+  const comboMult = tier.mult;
   const fatigueMult = exhausted ? 0.35 : 1.0;
+  const critMult = critical ? CRIT_MULT : 1;
 
-  const cashGained = Math.max(1, Math.round(eco.clickCash * comboMult * fatigueMult));
-  const xpGained = Math.max(1, Math.round(eco.clickXp * comboMult * fatigueMult));
+  const cashGained = Math.max(1, Math.round(eco.clickCash * comboMult * fatigueMult * critMult));
+  const xpGained = Math.max(1, Math.round(eco.clickXp * comboMult * fatigueMult * (critical ? 2 : 1)));
 
   state.cash += cashGained;
   state.totalEarned += cashGained;
@@ -1577,6 +1590,9 @@ export function runClaudeCodeSprint(state: GameState): SprintResult {
     leveledUp: xpRes.leveledUp,
     unlockedWorld: xpRes.unlockedWorld,
     exhausted,
+    critical,
+    tier,
+    tierUp: tier.id !== prevTier && !exhausted && tier.id !== 'warmup',
     warning: exhausted
       ? 'Burnout! Produção reduzida — descanse em Casa ou curta a Balada Club Zero!'
       : undefined,

@@ -386,6 +386,23 @@ textarea {
   font-size: 16px;
 }
 
+.float-pop.crit {
+  color: var(--gold);
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 14px rgba(251, 191, 36, 0.75), 0 2px 10px rgba(2, 6, 23, 0.95);
+  animation-duration: 1.3s;
+}
+
+.float-pop.flow {
+  color: var(--hx-accent, #3dfcc4);
+  font-family: var(--hx-font-title, var(--font-mono));
+  font-size: 22px;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0 16px currentColor, 0 2px 10px rgba(2, 6, 23, 0.95);
+  animation-duration: 1.3s;
+}
+
 .float-pop.violet {
   color: #c084fc;
   font-size: 15px;

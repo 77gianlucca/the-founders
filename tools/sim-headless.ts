@@ -29,3 +29,17 @@ console.log('old save ->', old.cash, old.rentStrikes, old.trust.score, JSON.stri
 st.singularityAchieved = true; S.computeEconomy(st);
 const before = st.legacy.points; S.triggerPrestigeCycle(st);
 console.log('prestige: LP', before, '->', st.legacy.points, 'count', st.prestigeCount, 'trust kept', st.trust.rounds, 'cash', st.cash);
+// micro-loop: 400 cliques em sequência (energia infinita) → faixas e críticos com pity
+{
+  const f = S.createInitialState(); S.startGameWithStarter(f, 'Bia', 'Flow', f.starterId);
+  let crits = 0, maxGap = 0, gap = 0; const tiers: Record<string, number> = {};
+  for (let i = 0; i < 400; i++) {
+    f.energy = 100; f.stress = 0;
+    const r = S.runClaudeCodeSprint(f);
+    tiers[r.tier.id] = (tiers[r.tier.id] || 0) + 1;
+    if (r.critical) { crits++; maxGap = Math.max(maxGap, gap); gap = 0; } else gap++;
+  }
+  console.log('flow: crits', crits, '/400 maxGap', maxGap, 'tiers', JSON.stringify(tiers), 'pity', f.critPity);
+  store['the_founders_save_v2'] = JSON.stringify({ started: true, critPity: 999, comboCount: 17 });
+  const l = S.loadState(); console.log('flow save sanitize -> critPity', l.critPity, 'combo', l.comboCount);
+}

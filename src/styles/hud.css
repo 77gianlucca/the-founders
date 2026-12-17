@@ -1081,3 +1081,27 @@
   box-shadow: inset 0 0 0 1px rgba(var(--hx-accent-rgb), 0.45);
   background: rgba(var(--hx-accent-rgb), 0.08);
 }
+
+/* ---------- Micro-loop: faixas de flow no botão Claude Code ---------- */
+.hx-combo[data-tier='flow'] {
+  color: var(--hx-accent);
+}
+.hx-combo[data-tier='hyper'] {
+  color: var(--hx-warn);
+  text-shadow: 0 0 8px rgba(255, 194, 61, 0.45);
+}
+.hx-combo[data-tier='tenx'] {
+  color: #ff5ad1;
+  text-shadow: 0 0 10px rgba(255, 90, 209, 0.6);
+  animation: hxTenxPulse 0.9s ease-in-out infinite;
+}
+@keyframes hxTenxPulse {
+  50% {
+    opacity: 0.72;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-combo[data-tier='tenx'] {
+    animation: none;
+  }
+}

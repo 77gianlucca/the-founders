@@ -27,6 +27,7 @@ import { MacroEvent, postDealToFeed } from './game/api';
 import { buyPerk, LEGACY_PERKS } from './game/systems/Legacy';
 import { EVICTION_STRIKES } from './game/systems/Rent';
 import { WorldSync } from './game/systems/WorldSync';
+import { SoundFX } from './audio/SoundFX';
 import {
   CyberSecurityModal,
   renderJailOverlay,
@@ -91,6 +92,7 @@ class TheFoundersApp {
   private labelEls = new Map<string, HTMLElement>();
 
   private hud!: Hud;
+  private sfx = new SoundFX();
   /** Camada online (evento macro, ranking global, feed). Funciona offline sem efeito. */
   private net = new WorldSync({
     onMacroChange: (next, prev) => this.handleMacroChange(next, prev),
@@ -127,6 +129,7 @@ class TheFoundersApp {
 
   constructor() {
     this.state = loadState();
+    this.sfx.setEnabled(this.state.soundEnabled);
 
     const canvasContainer = document.getElementById('game-canvas-container')!;
     this.world = new World3D(canvasContainer, {
@@ -205,6 +208,7 @@ class TheFoundersApp {
       onClaude: () => this.handleClaudeSprint(),
       onInteract: () => this.world.interactNearest(this.state),
     });
+    this.hud.setSound(this.state.soundEnabled);
     this.minimapZoneEl = document.getElementById('minimap-zone')!;
     this.minimapCoordsEl = document.getElementById('minimap-coords')!;
     this.toasts = new ToastManager(document.getElementById('toast-stack')!);
@@ -266,8 +270,23 @@ class TheFoundersApp {
         this.openTravelModal('rank');
       } else if (k === 'c') {
         this.openCyberModal('alignment');
+      } else if (k === 'n') {
+        this.toggleSound();
       }
     });
+  }
+
+  private toggleSound(): void {
+    this.state.soundEnabled = !this.state.soundEnabled;
+    this.sfx.setEnabled(this.state.soundEnabled);
+    this.hud.setSound(this.state.soundEnabled);
+    saveState(this.state);
+    this.pushToast(
+      this.state.soundEnabled ? 'Som ligado' : 'Som desligado',
+      'Aperte [N] para alternar os efeitos sonoros.',
+      this.state.soundEnabled ? 'volume' : 'mute',
+      'info'
+    );
   }
 
   private openStarterIntro(): void {
@@ -296,8 +315,23 @@ class TheFoundersApp {
     const snippet = CLAUDE_COMMIT_SNIPPETS[this.state.claudeCommits % CLAUDE_COMMIT_SNIPPETS.length];
     const cx = window.innerWidth * 0.5 + (Math.random() - 0.5) * 140;
     const cy = window.innerHeight * 0.56 + (Math.random() - 0.5) * 60;
-    this.spawnFloatingFX(`+${formatMoney(res.cashGained)}`, cx, cy, '');
-    this.spawnFloatingFX(`+${res.xpGained} XP • ${snippet}`, cx, cy - 26, 'code');
+    if (res.critical) {
+      this.spawnFloatingFX(`COMMIT CRÍTICO ×5  +${formatMoney(res.cashGained)}`, cx, cy - 10, 'crit');
+      this.sfx.playCritical();
+    } else {
+      this.spawnFloatingFX(`+${formatMoney(res.cashGained)}`, cx, cy, '');
+      this.sfx.playCodeClick(this.state.comboCount);
+    }
+    this.spawnFloatingFX(`+${res.xpGained} XP • ${snippet}`, cx, cy - 36, 'code');
+
+    if (res.tierUp) {
+      const level = res.tier.id === 'tenx' ? 3 : res.tier.id === 'hyper' ? 2 : 1;
+      this.spawnFloatingFX(`${res.tier.label.toUpperCase()} · ${res.tier.mult.toFixed(1)}x`, window.innerWidth * 0.5, window.innerHeight * 0.42, 'flow');
+      this.sfx.playFlowUp(level);
+      if (res.tier.id === 'tenx') {
+        this.pushToast('Modo 10x Engineer!', 'Combo máximo: cada commit rende 3x. Não pare de codar ou o flow esfria em 3 s.', 'bolt', 'success');
+      }
+    }
 
     if (res.exhausted) {
       this.pushToast(
@@ -314,6 +348,7 @@ class TheFoundersApp {
   }
 
   private onLevelUp(unlockedWorld: boolean): void {
+    this.sfx.playLevelUp();
     this.spawnFloatingFX(
       `★ LEVEL UP! NÍVEL ${this.state.level} ★`,
       window.innerWidth * 0.5,
@@ -459,6 +494,7 @@ class TheFoundersApp {
           return;
         }
         this.travelModal.close();
+        this.sfx.playTravel();
         const z = ZONES.find((item) => item.id === zoneId);
         // Cortina + glide de câmera escondem o travamento da montagem síncrona do hub.
         playZoneTransition(z?.name ?? 'Novo destino', z?.tagline ?? '', () => {
@@ -672,14 +708,15 @@ class TheFoundersApp {
     return `${bubble}<div class="wl wl-rival"><span class="wl-tag">${t(l.badge)}</span><span class="wl-name">${t(l.title)}</span><span class="wl-sub">${t(l.subtitle)}</span></div>`;
   }
 
-  private spawnFloatingFX(text: string, x: number, y: number, variant: '' | 'xp' | 'code' | 'gold'): void {
+  private spawnFloatingFX(text: string, x: number, y: number, variant: '' | 'xp' | 'code' | 'gold' | 'crit' | 'flow'): void {
     const el = document.createElement('div');
     el.className = `float-pop ${variant}`;
     el.textContent = stripEmoji(text);
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
     this.fxRoot.appendChild(el);
-    setTimeout(() => el.remove(), 1050);
+    el.addEventListener('animationend', () => el.remove(), { once: true });
+    setTimeout(() => el.remove(), 1500);
   }
 
   /** Evento macro global mudou (ou a rede caiu): recalcula a economia e avisa o jogador. */

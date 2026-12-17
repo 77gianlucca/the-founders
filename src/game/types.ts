@@ -309,6 +309,8 @@ export interface GameState {
 
   claudeCommits: number;
   comboCount: number;
+  /** Commits seguidos sem crítico (pity timer do micro-loop). */
+  critPity: number;
   soundEnabled: boolean;
   tutorialDismissed: boolean;
 }

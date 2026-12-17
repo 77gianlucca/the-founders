@@ -105,14 +105,18 @@ export class SoundFX {
   }
 
   /** Crisp mechanical keystroke + subtle terminal blip */
-  public playCodeClick(): void {
+  public playCodeClick(combo = 0): void {
     const audio = this.ensureContext();
     if (!audio) return;
     const { ctx, out } = audio;
     const now = ctx.currentTime;
 
     // Slight pitch jitter for natural typing feel
-    const jitter = 0.94 + Math.random() * 0.14;
+    const jitter = 0.97 + Math.random() * 0.06;
+    // Combo sobe numa escala pentatônica (2 oitavas): o flow "soa" cada vez mais agudo.
+    const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    const idx = Math.max(0, Math.min(PENTA.length - 1, Math.floor(combo / 2)));
+    const step = Math.pow(2, PENTA[idx] / 12) * 0.85;
 
     // Short filtered noise transient (mechanical switch tactile click)
     const noise = ctx.createBufferSource();
@@ -136,12 +140,41 @@ export class SoundFX {
     // Crisp terminal blip harmonic
     this.playTone(ctx, out, {
       type: 'triangle',
-      freq: 760 * jitter,
-      endFreq: 1120 * jitter,
+      freq: 760 * jitter * step,
+      endFreq: 1120 * jitter * step,
       startTime: now,
       duration: 0.045,
       peakGain: 0.14,
       attack: 0.003,
+    });
+  }
+
+  /** Commit crítico: "moeda" brilhante em duas notas + shimmer. */
+  public playCritical(): void {
+    const audio = this.ensureContext();
+    if (!audio) return;
+    const { ctx, out } = audio;
+    const now = ctx.currentTime;
+    this.playTone(ctx, out, { type: 'square', freq: 987.77, startTime: now, duration: 0.07, peakGain: 0.07, attack: 0.002 });
+    this.playTone(ctx, out, { type: 'square', freq: 1318.5, startTime: now + 0.065, duration: 0.26, peakGain: 0.08, attack: 0.002 });
+    this.playTone(ctx, out, { type: 'sine', freq: 2637, endFreq: 3520, startTime: now + 0.07, duration: 0.3, peakGain: 0.05 });
+  }
+
+  /** Entrou numa faixa nova de flow: sweep ascendente curto. */
+  public playFlowUp(level: number): void {
+    const audio = this.ensureContext();
+    if (!audio) return;
+    const { ctx, out } = audio;
+    const now = ctx.currentTime;
+    const base = 392 * Math.pow(2, Math.max(0, level - 1) * 4 / 12);
+    [0, 4, 7, 12].forEach((semi, i) => {
+      this.playTone(ctx, out, {
+        type: 'triangle',
+        freq: base * Math.pow(2, semi / 12),
+        startTime: now + i * 0.05,
+        duration: i === 3 ? 0.3 : 0.1,
+        peakGain: 0.12,
+      });
     });
   }
 
