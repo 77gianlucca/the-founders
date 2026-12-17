@@ -324,6 +324,10 @@ class TheFoundersApp {
         this.locationModals.close();
         this.openTravelModal('rank');
       },
+      onOpenCyber: () => {
+        this.locationModals.close();
+        this.openCyberModal('alignment');
+      },
       onCarEquipped: () => {
         this.world.syncZone(this.state, false);
         saveState(this.state);

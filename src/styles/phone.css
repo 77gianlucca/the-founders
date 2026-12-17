@@ -1,0 +1,626 @@
+/* ==========================================================================
+   SMARTPHONE [TAB] (src/ui/PhoneShell.ts + LocationModals modo 'phone')
+   Aparelho 360×(até 760) px, sobe da parte de baixo da tela, à direita do centro.
+   O conteúdo dos apps reaproveita as classes .lm-* (LocationModals) com ajustes
+   para tela estreita no fim deste arquivo.
+   ========================================================================== */
+
+#location-modal.lm-overlay.ph-overlay {
+  justify-content: flex-end;
+  align-items: center;
+  padding: 14px max(24px, 9vw) 14px 14px;
+  background: radial-gradient(ellipse at 75% 60%, rgba(2, 4, 8, 0.35), rgba(2, 4, 8, 0.62));
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: phFade var(--hx-dur) ease-out both;
+}
+@keyframes phFade {
+  from {
+    opacity: 0;
+  }
+}
+/* Fantasma animando a saída (o modal real já foi desmontado). */
+.ph-overlay-leaving {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 14px max(24px, 9vw) 14px 14px;
+  pointer-events: none;
+  animation: phFadeOut 240ms ease-in both;
+}
+.ph-overlay-leaving .ph-device {
+  animation: phDown 240ms cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+@keyframes phFadeOut {
+  to {
+    background: transparent;
+  }
+}
+
+.ph-device {
+  position: relative;
+  flex-shrink: 0;
+  width: 360px;
+  height: min(760px, calc(100dvh - 28px));
+  padding: 10px;
+  border-radius: 48px;
+  background: linear-gradient(150deg, #262d36 0%, #0d1116 45%, #1a2029 100%);
+  box-shadow:
+    0 0 0 1.5px #39424e,
+    0 0 0 3.5px #06080b,
+    0 40px 90px rgba(0, 0, 0, 0.72),
+    0 0 40px rgba(var(--hx-accent-rgb), 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  font-family: var(--hx-font-ui);
+  color: var(--hx-text);
+}
+.ph-device.opening {
+  animation: phUp 300ms var(--hx-ease) both;
+}
+@keyframes phUp {
+  from {
+    transform: translateY(60%) rotate(4deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes phDown {
+  to {
+    transform: translateY(70%) rotate(4deg);
+    opacity: 0;
+  }
+}
+.ph-btn-side {
+  position: absolute;
+  width: 3px;
+  border-radius: 2px;
+  background: #2b333d;
+}
+.ph-btn-power {
+  right: -4.5px;
+  top: 170px;
+  height: 74px;
+}
+.ph-btn-vol {
+  left: -4.5px;
+  top: 140px;
+  height: 104px;
+  background: linear-gradient(#2b333d 0 44%, transparent 44% 56%, #2b333d 56%);
+}
+
+.ph-screen {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 38px;
+  isolation: isolate;
+  /* Papel de parede: era "raw" (terminal verde) por padrão. */
+  --ph-wall:
+    repeating-linear-gradient(0deg, rgba(61, 252, 138, 0.05) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, rgba(61, 252, 138, 0.05) 0 1px, transparent 1px 22px),
+    radial-gradient(ellipse at 30% 10%, rgba(61, 252, 138, 0.22), transparent 55%),
+    linear-gradient(180deg, #04110b, #020604);
+  background: var(--ph-wall);
+}
+.ph-screen[data-era='product'] {
+  --ph-wall:
+    radial-gradient(ellipse at 15% 0%, rgba(56, 232, 240, 0.42), transparent 50%),
+    radial-gradient(ellipse at 100% 45%, rgba(139, 156, 255, 0.38), transparent 55%),
+    radial-gradient(ellipse at 20% 100%, rgba(45, 212, 191, 0.25), transparent 50%),
+    linear-gradient(180deg, #06121c, #060914);
+}
+.ph-screen[data-era='singularity'] {
+  --ph-wall:
+    radial-gradient(circle at 50% 30%, rgba(255, 122, 217, 0.35), transparent 35%),
+    radial-gradient(circle at 50% 30%, rgba(209, 139, 255, 0.4), transparent 60%),
+    repeating-conic-gradient(from 0deg at 50% 30%, rgba(209, 139, 255, 0.06) 0 4deg, transparent 4deg 14deg),
+    linear-gradient(180deg, #12051f, #05020a);
+}
+/* Dentro de um app o fundo escurece para leitura. */
+.ph-screen:not([data-app='home'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(3, 5, 9, 0.86);
+}
+
+/* Barra de status */
+.ph-status {
+  position: relative;
+  flex-shrink: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 26px 0 30px;
+  font: 700 13px/1 var(--hx-font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.ph-island {
+  position: absolute;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 28px;
+  border-radius: 20px;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 10px;
+}
+.ph-cam {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #3b4a6b, #0b0f18 65%);
+  box-shadow: 0 0 0 1.5px #111722;
+}
+.ph-status-r {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ph-si {
+  display: inline-flex;
+  font-size: 13px;
+}
+.ph-si .ic {
+  stroke-width: 2;
+}
+.ph-batt {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.ph-batt-pct {
+  font-size: 10.5px;
+}
+.ph-batt-body {
+  position: relative;
+  width: 22px;
+  height: 11px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, 0.6);
+  padding: 2px;
+}
+.ph-batt-body::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  top: 3.5px;
+  width: 1.5px;
+  height: 4px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.6);
+}
+.ph-batt-fill {
+  display: block;
+  height: 100%;
+  border-radius: 1.5px;
+  background: #fff;
+}
+.ph-batt.low .ph-batt-fill {
+  background: var(--hx-alert);
+}
+
+.ph-content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ph-content.anim-in {
+  animation: phAppIn var(--hx-dur) var(--hx-ease) both;
+}
+.ph-content.anim-back {
+  animation: phAppBack var(--hx-dur) var(--hx-ease) both;
+}
+@keyframes phAppIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+@keyframes phAppBack {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+.ph-homebar {
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  transform: translateX(-50%);
+  width: 118px;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.55);
+  pointer-events: none;
+}
+
+/* Tela inicial */
+.ph-home {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 8px 18px 22px;
+  overflow-y: auto;
+}
+.ph-widget {
+  padding: 13px 15px 12px;
+  border-radius: 22px;
+  background: rgba(8, 12, 18, 0.5);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ph-widget-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 700 10.5px/1 var(--hx-font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hx-text-dim);
+}
+.ph-widget-kicker {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--hx-accent);
+}
+.ph-widget-cash {
+  font: 800 28px/1.05 var(--hx-font-mono);
+  color: var(--hx-money);
+  font-variant-numeric: tabular-nums;
+}
+.ph-widget-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font: 600 11.5px/1.2 var(--hx-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ph-widget-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.ph-widget-row.dim {
+  color: var(--hx-text-dim);
+}
+.ph-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 6px;
+}
+.ph-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hx-text);
+  cursor: pointer;
+  font: inherit;
+}
+.ph-app-ic {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 27px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.28), transparent 55%),
+    linear-gradient(150deg, var(--ph-b), var(--ph-a));
+  box-shadow:
+    0 6px 14px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  transition: transform var(--hx-dur-fast) var(--hx-ease), filter var(--hx-dur-fast) ease;
+}
+.ph-app-ic .ic {
+  stroke-width: 1.7;
+}
+.ph-app:hover .ph-app-ic {
+  transform: translateY(-2px);
+  filter: brightness(1.12);
+}
+.ph-app:active .ph-app-ic {
+  transform: scale(0.92);
+}
+.ph-app:focus-visible {
+  outline: none;
+}
+.ph-app:focus-visible .ph-app-ic {
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.8),
+    0 0 0 4px var(--hx-accent);
+}
+.ph-app-label {
+  font: 600 11px/1.15 var(--hx-font-ui);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  white-space: nowrap;
+}
+.ph-app-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 10.5px/1 var(--hx-font-ui);
+  color: #fff;
+  background: #ff3b30;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
+}
+.ph-dock {
+  margin-top: auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 11px 8px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.ph-dock .ph-app-label {
+  display: none;
+}
+
+/* Barra de app */
+.ph-appbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 8px 8px;
+  border-bottom: 1px solid var(--hx-line);
+}
+.ph-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--hx-accent);
+  font: 600 13px/1 var(--hx-font-ui);
+  cursor: pointer;
+}
+.ph-back .ic {
+  font-size: 18px;
+  stroke-width: 2;
+}
+.ph-back:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.ph-back:focus-visible {
+  outline: 2px solid var(--hx-accent);
+  outline-offset: 1px;
+}
+.ph-appbar-title {
+  flex: 1;
+  font: 700 14px/1 var(--hx-font-title);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ph-appbar-cash {
+  font: 700 12px/1 var(--hx-font-mono);
+  color: var(--hx-money);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Notificação que cai do topo da tela */
+.ph-notif {
+  position: fixed;
+  z-index: 1300;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: rgba(22, 28, 36, 0.92);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  color: var(--hx-text);
+  font: 500 12px/1.35 var(--hx-font-ui);
+  cursor: pointer;
+  transform: translateY(-140%);
+  opacity: 0;
+}
+.ph-notif.show {
+  animation: phNotif 3.2s var(--hx-ease) both;
+}
+@keyframes phNotif {
+  0% {
+    transform: translateY(-140%);
+    opacity: 0;
+  }
+  8%,
+  88% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-140%);
+    opacity: 0;
+  }
+}
+.ph-notif-ic {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--hx-void);
+  background: var(--hx-accent);
+}
+.ph-notif-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ph-notif-txt b {
+  font-weight: 700;
+}
+.ph-notif-txt span {
+  color: var(--hx-text-dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Dossiê */
+.ph-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ph-dos-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+.ph-dos-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  color: var(--hx-accent);
+  background: rgba(var(--hx-accent-rgb), 0.12);
+  box-shadow: inset 0 0 0 1px rgba(var(--hx-accent-rgb), 0.4);
+}
+.ph-dos-name {
+  font: 700 17px/1.2 var(--hx-font-title);
+}
+.ph-dos-sub {
+  font: 500 12px/1.3 var(--hx-font-ui);
+  color: var(--hx-text-dim);
+}
+.ph-dos-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--hx-line);
+  font: 500 13px/1 var(--hx-font-ui);
+}
+.ph-dos-row span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--hx-text-dim);
+}
+.ph-dos-row span .ic {
+  color: var(--hx-accent);
+}
+.ph-dos-row b {
+  font: 700 13px/1 var(--hx-font-mono);
+}
+
+/* --- Conteúdo .lm-* dentro da tela estreita --- */
+#location-modal .ph-screen .ph-app-body {
+  padding: 12px 12px 26px;
+  gap: 12px;
+  font-size: 13px;
+}
+#location-modal .ph-screen .lm-grid-2,
+#location-modal .ph-screen .lm-grid-3,
+#location-modal .ph-screen .lm-victory-stats {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+#location-modal .ph-screen .lm-item-card {
+  padding: 12px;
+  border-radius: 14px;
+}
+#location-modal .ph-screen .lm-item-head {
+  flex-wrap: wrap;
+}
+#location-modal .ph-screen .lm-banner {
+  padding: 10px 12px;
+}
+#location-modal .ph-screen .lm-btn {
+  max-width: 100%;
+  white-space: normal;
+}
+#location-modal .ph-screen .lm-section-heading {
+  font-size: 0.92rem;
+}
+
+/* Telas baixas (1366×768): aparelho um pouco menor */
+@media (max-height: 800px) {
+  .ph-device {
+    width: 340px;
+    border-radius: 44px;
+  }
+  .ph-screen {
+    border-radius: 34px;
+  }
+  .ph-app-ic {
+    width: 50px;
+    height: 50px;
+    font-size: 24px;
+    border-radius: 14px;
+  }
+  .ph-grid {
+    gap: 12px 6px;
+  }
+  .ph-home {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-device.opening,
+  .ph-content.anim-in,
+  .ph-content.anim-back,
+  .ph-overlay-leaving .ph-device,
+  .ph-notif.show {
+    animation-duration: 1ms;
+  }
+}

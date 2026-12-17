@@ -1,4 +1,5 @@
 import { patchInPlace } from './domPatch';
+import { iconizeHtml } from './icons';
 import {
   AI_PRODUCTS,
   CARS,
@@ -34,11 +35,24 @@ import {
   upgradeProduct,
 } from '../game/state';
 import { CarDef, GameState, LandmarkId } from '../game/types';
+import {
+  hidePhoneNotification,
+  PhoneApp,
+  renderDossier,
+  renderPhoneFrame,
+  showPhoneNotification,
+} from './PhoneShell';
+
+/** Teclas de movimento/ação do mundo 3D que o celular "engole" enquanto está aberto. */
+const PHONE_SWALLOWED_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'z', 'e', 'f', 'shift', ' ', 'c', 'm', 'r']);
+const PHONE_ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 export interface LocationCallbacks {
   onStateMutated: () => void;
   onOpenTravel: () => void;
   onOpenRank: () => void;
+  /** Atalho do app "Cyber" do celular. Opcional: sem ele o app não faz nada. */
+  onOpenCyber?: () => void;
   onCarEquipped: () => void;
   onSingularityVictory: () => void;
   onPrestige: () => void;
@@ -48,7 +62,6 @@ export interface LocationCallbacks {
 
 type ModalMode = LandmarkId | 'phone' | 'victory';
 type HQSubTab = 'team' | 'products' | 'office' | 'vc';
-type PhoneTab = 'empresa' | 'imperio' | 'lifestyle' | 'atalhos';
 
 function escapeHtml(value: string): string {
   return value
@@ -654,18 +667,89 @@ export class LocationModals {
   private callbacks: LocationCallbacks | null = null;
 
   private hqTab: HQSubTab = 'team';
-  private phoneTab: PhoneTab = 'empresa';
+  /** Celular: app aberto ('home' = tela inicial) e animação a tocar no próximo render. */
+  private phoneApp: PhoneApp = 'home';
+  private phoneAnim: 'in' | 'back' | 'open' | null = null;
   private lastClubOutcome: ClubOutcome | null = null;
 
   // Victory modal direct callbacks
   private victoryOnPrestige: (() => void) | null = null;
   private victoryOnContinue: (() => void) | null = null;
 
+  /**
+   * Registrado em fase de CAPTURA no window: roda antes do main.ts e do World3D.
+   * - Esc: no celular, dentro de um app, volta para a tela inicial; senão fecha.
+   * - Celular aberto: setas navegam pela grade de apps e as teclas de movimento/ação não chegam
+   *   ao mundo 3D (o personagem não anda enquanto você mexe no celular). Tab segue para o main.ts
+   *   (que fecha o celular).
+   */
   private readonly handleKeyDown = (e: KeyboardEvent): void => {
-    if (e.key === 'Escape' && this.isOpen()) {
-      this.close();
+    if (!this.isOpen()) return;
+    if (e.key === 'Escape') {
+      e.stopImmediatePropagation();
+      if (this.mode === 'phone' && this.phoneApp !== 'home') {
+        this.navigatePhone('home');
+      } else {
+        this.close();
+      }
+      return;
+    }
+    if (this.mode !== 'phone') return;
+    if (PHONE_ARROWS.has(e.key)) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.moveAppFocus(e.key);
+      return;
+    }
+    if (PHONE_SWALLOWED_KEYS.has(e.key.toLowerCase())) {
+      const tag = (document.activeElement as HTMLElement | null)?.tagName;
+      // Espaço/Enter continuam ativando o botão focado; só não chegam ao jogo.
+      if (e.key === ' ' && tag === 'BUTTON') {
+        e.stopImmediatePropagation();
+        return;
+      }
+      e.preventDefault();
+      e.stopImmediatePropagation();
     }
   };
+
+  /** Notificações de ações feitas pelo celular caem do topo da tela do aparelho. */
+  private toast(title: string, msg: string): void {
+    if (this.mode === 'phone' && this.overlay) {
+      showPhoneNotification(this.overlay.querySelector<HTMLElement>('.ph-device'), title, msg);
+      return;
+    }
+    this.callbacks?.onToast(title, msg);
+  }
+
+  private navigatePhone(app: PhoneApp): void {
+    if (app === this.phoneApp) return;
+    this.setPhoneAnim(app === 'home' ? 'back' : 'in');
+    this.phoneApp = app;
+    if (app === 'team' || app === 'products' || app === 'office' || app === 'vc') this.hqTab = app;
+    if (app !== 'club') this.lastClubOutcome = null;
+    this.render();
+    // Foco inicial: primeiro app (home) ou botão Voltar (dentro de um app) — navegação por teclado.
+    const target = this.overlay?.querySelector<HTMLElement>(app === 'home' ? '.ph-app' : '.ph-back');
+    target?.focus({ preventScroll: true });
+  }
+
+  private moveAppFocus(key: string): void {
+    if (!this.overlay || this.phoneApp !== 'home') return;
+    const tiles = Array.from(this.overlay.querySelectorAll<HTMLElement>('.ph-app'));
+    if (tiles.length === 0) return;
+    const cur = tiles.indexOf(document.activeElement as HTMLElement);
+    const cols = 4;
+    let next = cur < 0 ? 0 : cur;
+    if (cur >= 0) {
+      if (key === 'ArrowRight') next = cur + 1;
+      else if (key === 'ArrowLeft') next = cur - 1;
+      else if (key === 'ArrowDown') next = cur + cols;
+      else if (key === 'ArrowUp') next = cur - cols;
+    }
+    next = Math.max(0, Math.min(tiles.length - 1, next));
+    tiles[next].focus();
+  }
 
   public open(
     landmark: LandmarkId | 'phone',
@@ -683,9 +767,23 @@ export class LocationModals {
     if (landmark !== 'club') {
       this.lastClubOutcome = null;
     }
+    if (landmark === 'phone') {
+      this.phoneApp = 'home';
+      this.setPhoneAnim('open');
+    }
 
     this.mountOverlay();
     this.render();
+    if (landmark === 'phone') {
+      this.overlay?.querySelector<HTMLElement>('.ph-app')?.focus({ preventScroll: true });
+    }
+  }
+
+  private phoneAnimUntil = 0;
+  /** A classe de animação sobrevive aos refreshes até a animação terminar (senão o patch a cortaria). */
+  private setPhoneAnim(anim: 'in' | 'back' | 'open'): void {
+    this.phoneAnim = anim;
+    this.phoneAnimUntil = performance.now() + 450;
   }
 
   public openSingularityVictory(
@@ -719,10 +817,31 @@ export class LocationModals {
   public close(): void {
     if (!this.overlay) return;
     const wasVictory = this.mode === 'victory';
+    const wasPhone = this.mode === 'phone';
     const onClose = this.callbacks?.onClose;
     const onContinue = this.victoryOnContinue;
 
+    let ghost: HTMLDivElement | null = null;
+    if (wasPhone && this.overlay) {
+      // Animação de descida: um "fantasma" sem eventos anima a saída; o modal real some na hora
+      // (isOpen() já fica false, então o jogo volta a receber input imediatamente).
+      const device = this.overlay.querySelector('.ph-device');
+      if (device) {
+        const g = document.createElement('div');
+        g.className = 'ph-overlay-leaving';
+        g.setAttribute('aria-hidden', 'true');
+        device.classList.remove('opening');
+        g.appendChild(device);
+        document.body.appendChild(g);
+        window.setTimeout(() => g.remove(), 260);
+        ghost = g;
+      }
+      hidePhoneNotification();
+    }
+
     this.teardownDom();
+    // Mesmo id do overlay para os estilos #location-modal .lm-* continuarem valendo na saída.
+    if (ghost) ghost.id = 'location-modal';
     this.mode = null;
     this.state = null;
     this.callbacks = null;
@@ -743,7 +862,7 @@ export class LocationModals {
   private mountOverlay(): void {
     const overlay = document.createElement('div');
     overlay.id = 'location-modal';
-    overlay.className = 'lm-overlay';
+    overlay.className = this.mode === 'phone' ? 'lm-overlay ph-overlay' : 'lm-overlay';
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();
@@ -752,11 +871,11 @@ export class LocationModals {
 
     this.overlay = overlay;
     document.body.appendChild(overlay);
-    window.addEventListener('keydown', this.handleKeyDown);
+    window.addEventListener('keydown', this.handleKeyDown, true);
   }
 
   private teardownDom(): void {
-    window.removeEventListener('keydown', this.handleKeyDown);
+    window.removeEventListener('keydown', this.handleKeyDown, true);
     if (this.overlay) {
       this.overlay.remove();
       this.overlay = null;
@@ -1581,98 +1700,29 @@ export class LocationModals {
     `;
   }
 
-  private renderPhoneContent(state: GameState): string {
-    const eco = computeEconomy(state);
-    const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
-
-    const statusStrip = `
-      <div class="lm-banner" style="padding:10px 14px;">
-        <div class="lm-tags">
-          <span class="lm-pill pos">💵 ${escapeHtml(formatMoney(state.cash))}</span>
-          <span class="lm-pill cyan">📈 +${escapeHtml(formatMoney(eco.totalCashPerSec))}/s</span>
-          <span class="lm-pill amber">🏛️ Val: ${escapeHtml(formatMoney(state.valuation))}</span>
-          <span class="lm-pill violet">⚡ MMR: ${Math.round(state.mmrScore)}</span>
-          <span class="lm-pill">⚡ Energia: ${Math.round(state.energy)}/${state.maxEnergy}</span>
-          <span class="lm-pill ${state.stress >= 75 ? 'rose' : 'cyan'}">🧠 Estresse: ${Math.round(state.stress)}%</span>
-        </div>
-      </div>
-    `;
-
-    if (this.phoneTab === 'empresa') {
-      return `
-        ${statusStrip}
-        ${this.renderHQSubTabsBar()}
-        ${this.renderHQActiveBody(state)}
-      `;
+  /** Corpo do app aberto no celular (reaproveita os renderers dos locais). */
+  private renderPhoneApp(state: GameState): string {
+    switch (this.phoneApp) {
+      case 'home':
+        return '';
+      case 'team':
+      case 'products':
+      case 'office':
+      case 'vc':
+        return this.renderHQActiveBody(state);
+      case 'empire':
+        return this.renderDataCenterContent(state);
+      case 'house':
+        return this.renderHomeContent(state);
+      case 'garage':
+        return this.renderDealershipContent(state);
+      case 'club':
+        return this.renderClubContent(state);
+      case 'dossier': {
+        const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
+        return renderDossier(state, starter.name, starter.element);
+      }
     }
-    if (this.phoneTab === 'imperio') {
-      return `
-        ${statusStrip}
-        ${this.renderDataCenterContent(state)}
-      `;
-    }
-    if (this.phoneTab === 'lifestyle') {
-      return `
-        ${statusStrip}
-        ${this.renderHomeContent(state)}
-        <div class="lm-section-heading" style="margin-top:8px;">
-          <span>🚗 Concessionária &amp; Garagem</span>
-        </div>
-        ${this.renderDealershipContent(state)}
-      `;
-    }
-
-    // 'atalhos'
-    return `
-      ${statusStrip}
-      <div class="lm-grid-2">
-        <div class="lm-item-card">
-          <div>
-            <h4 class="lm-item-title">🌍 Mapa Mundial &amp; Viagens</h4>
-            <p class="lm-item-desc" style="margin-top:6px;">
-              Voe para Trancoso, Courchevel, Vale do Silício, Shenzhen e os outros destinos globais.
-            </p>
-          </div>
-          <button type="button" class="lm-btn primary" data-action="open-travel">✈️ Abrir Mapa Mundial</button>
-        </div>
-
-        <div class="lm-item-card">
-          <div>
-            <h4 class="lm-item-title">🏆 Ranking Global &amp; Skills</h4>
-            <p class="lm-item-desc" style="margin-top:6px;">
-              Acompanhe seu MMR (${Math.round(state.mmrScore)}), valuation global e gaste ${state.skillPoints} ponto(s) de skill.
-            </p>
-          </div>
-          <button type="button" class="lm-btn success" data-action="open-rank">🏆 Abrir Ranking &amp; Skills</button>
-        </div>
-
-        <div class="lm-item-card">
-          <div>
-            <h4 class="lm-item-title">🪩 Balada Club Zero</h4>
-            <p class="lm-item-desc" style="margin-top:6px;">
-              Alivie o estresse (${Math.round(state.stress)}%), faça networking VIP ou jogue o Dilema do Prisioneiro!
-            </p>
-          </div>
-          <button type="button" class="lm-btn neon" data-switch-mode="club">🪩 Entrar na Club Zero</button>
-        </div>
-
-        <div class="lm-item-card">
-          <div>
-            <h4 class="lm-item-title">${escapeHtml(starter.icon)} Dossiê do Founder</h4>
-            <p class="lm-item-desc" style="margin-top:6px;">
-              Arquétipo: <strong>${escapeHtml(starter.name)}</strong> (${escapeHtml(starter.element)}).
-            </p>
-            <div class="lm-tags" style="margin-top:8px;">
-              <span class="lm-pill amber">Equity: ${state.equity.toFixed(1)}%</span>
-              <span class="lm-pill cyan">Guanxi: ${Math.round(state.guanxi)}/100</span>
-              <span class="lm-pill violet">Clout: ${state.clout}</span>
-              <span class="lm-pill pos">Prestige: x${eco.prestigeMult}</span>
-            </div>
-          </div>
-          <span class="lm-pill">${state.completedDeals.length} Deals • ${state.completedAuctions.length}/3 Rodadas VC</span>
-        </div>
-      </div>
-    `;
   }
 
   private renderVictoryContent(state: GameState): string {
@@ -1746,15 +1796,19 @@ export class LocationModals {
           <button type="button" class="lm-tab-btn${this.hqTab === 'vc' ? ' active' : ''}" data-hq-tab="vc">💰 Leilões de VC</button>
         </div>
       `;
-    } else if (mode === 'phone') {
-      topTabsHtml = `
-        <div class="lm-tabs">
-          <button type="button" class="lm-tab-btn${this.phoneTab === 'empresa' ? ' active' : ''}" data-phone-tab="empresa">🏢 Empresa (Time/IA/VC)</button>
-          <button type="button" class="lm-tab-btn${this.phoneTab === 'imperio' ? ' active' : ''}" data-phone-tab="imperio">🌌 Império &amp; Singularidade</button>
-          <button type="button" class="lm-tab-btn${this.phoneTab === 'lifestyle' ? ' active' : ''}" data-phone-tab="lifestyle">🚗 Carros &amp; Casas</button>
-          <button type="button" class="lm-tab-btn${this.phoneTab === 'atalhos' ? ' active' : ''}" data-phone-tab="atalhos">🗺️ Mapa / Ranking / Club</button>
-        </div>
-      `;
+    }
+
+    // Celular: moldura própria (PhoneShell); o conteúdo dos apps vem dos mesmos renderers.
+    if (mode === 'phone') {
+      const anim = this.phoneAnim && performance.now() < this.phoneAnimUntil ? this.phoneAnim : null;
+      if (!anim) this.phoneAnim = null;
+      const phoneHtml = iconizeHtml(
+        renderPhoneFrame({ state, app: this.phoneApp, bodyHtml: this.renderPhoneApp(state), anim })
+      );
+      if (patch && patchInPlace(this.overlay, phoneHtml)) return;
+      this.overlay.innerHTML = phoneHtml;
+      this.bindEvents();
+      return;
     }
 
     let bodyHtml = '';
@@ -1776,9 +1830,6 @@ export class LocationModals {
         break;
       case 'airport':
         bodyHtml = this.renderAirportContent(state);
-        break;
-      case 'phone':
-        bodyHtml = this.renderPhoneContent(state);
         break;
       case 'victory':
         bodyHtml = this.renderVictoryContent(state);
@@ -1805,8 +1856,9 @@ export class LocationModals {
       </div>
     `;
 
-    if (patch && patchInPlace(this.overlay, html)) return;
-    this.overlay.innerHTML = html;
+    const finalHtml = iconizeHtml(html);
+    if (patch && patchInPlace(this.overlay, finalHtml)) return;
+    this.overlay.innerHTML = finalHtml;
     this.bindEvents();
   }
 
@@ -1829,13 +1881,21 @@ export class LocationModals {
       });
     });
 
-    this.overlay.querySelectorAll<HTMLButtonElement>('[data-phone-tab]').forEach((btn) => {
+    // Celular: abrir app / voltar / atalho do Cyber
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-phone-app]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const next = btn.dataset.phoneTab as PhoneTab | undefined;
-        if (next && next !== this.phoneTab) {
-          this.phoneTab = next;
-          this.render();
-        }
+        const next = btn.dataset.phoneApp as PhoneApp | undefined;
+        if (next) this.navigatePhone(next);
+      });
+    });
+    this.overlay.querySelector<HTMLButtonElement>('[data-phone-back]')?.addEventListener('click', () => {
+      this.navigatePhone('home');
+    });
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-action="open-cyber"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cb = this.callbacks;
+        this.close();
+        cb?.onOpenCyber?.();
       });
     });
 
@@ -1853,7 +1913,7 @@ export class LocationModals {
     // Home actions
     this.overlay.querySelector<HTMLButtonElement>('[data-action="rest-home"]')?.addEventListener('click', () => {
       const res = restAtHome(state);
-      this.callbacks?.onToast(
+      this.toast(
         '🛌 Descanso Revigorante!',
         `Energia +${res.energyRestored} • Estresse -${res.stressReduced}% (${res.homeName}).`
       );
@@ -1864,7 +1924,7 @@ export class LocationModals {
     this.overlay.querySelector<HTMLButtonElement>('[data-action="upgrade-home"]')?.addEventListener('click', () => {
       if (upgradeHome(state)) {
         const home = HOMES[state.homeTier] ?? HOMES[0];
-        this.callbacks?.onToast('🏠 Nova Residência!', `Você se mudou para ${home.name}!`);
+        this.toast('🏠 Nova Residência!', `Você se mudou para ${home.name}!`);
         this.callbacks?.onStateMutated();
         this.render();
       }
@@ -1878,14 +1938,14 @@ export class LocationModals {
         const res = buyOrEquipCar(state, carId);
         if (res.ok) {
           this.callbacks?.onCarEquipped();
-          this.callbacks?.onToast(
+          this.toast(
             res.action === 'bought' ? '🚗 Carro Comprado!' : '🔑 Carro Equipado!',
             `${res.carName ?? carId} pronto na rua! Pressione [F] perto dele para dirigir.`
           );
           this.callbacks?.onStateMutated();
           this.render();
         } else if (res.reason) {
-          this.callbacks?.onToast('🚗 Concessionária', res.reason);
+          this.toast('🚗 Concessionária', res.reason);
         }
       });
     });
@@ -1897,7 +1957,7 @@ export class LocationModals {
         if (!act) return;
         const outcome = resolveClubActivity(state, act);
         this.lastClubOutcome = outcome;
-        this.callbacks?.onToast(outcome.title, outcome.detail);
+        this.toast(outcome.title, outcome.detail);
         this.callbacks?.onStateMutated();
         this.render();
       });
@@ -1909,7 +1969,7 @@ export class LocationModals {
         const roleId = btn.dataset.hireRole;
         if (roleId && hireRole(state, roleId)) {
           const role = TEAM_ROLES.find((r) => r.id === roleId);
-          this.callbacks?.onToast('👥 Novo Talento!', `${role?.name ?? roleId} entrou para o time.`);
+          this.toast('👥 Novo Talento!', `${role?.name ?? roleId} entrou para o time.`);
           this.callbacks?.onStateMutated();
           this.render();
         }
@@ -1921,7 +1981,7 @@ export class LocationModals {
         const prodId = btn.dataset.upgradeProduct;
         if (prodId && upgradeProduct(state, prodId)) {
           const prod = AI_PRODUCTS.find((p) => p.id === prodId);
-          this.callbacks?.onToast('🤖 IA Stack Evoluída!', `${prod?.name ?? prodId} atualizado.`);
+          this.toast('🤖 IA Stack Evoluída!', `${prod?.name ?? prodId} atualizado.`);
           this.callbacks?.onStateMutated();
           this.render();
         }
@@ -1931,7 +1991,7 @@ export class LocationModals {
     this.overlay.querySelector<HTMLButtonElement>('[data-action="upgrade-office"]')?.addEventListener('click', () => {
       if (upgradeOffice(state)) {
         const office = OFFICE_TIERS[state.officeTier] ?? OFFICE_TIERS[0];
-        this.callbacks?.onToast('🏢 Novo Prédio HQ!', `Sua empresa agora opera em ${office.name}!`);
+        this.toast('🏢 Novo Prédio HQ!', `Sua empresa agora opera em ${office.name}!`);
         this.callbacks?.onStateMutated();
         this.render();
       }
@@ -1944,14 +2004,14 @@ export class LocationModals {
         if (!roundId || Number.isNaN(offerIdx)) return;
         const res = acceptVCOffer(state, roundId, offerIdx);
         if (res.ok) {
-          this.callbacks?.onToast(
+          this.toast(
             `💰 Term Sheet Assinado — ${res.vcName ?? 'VC'}`,
             `+${formatMoney(res.cash ?? 0)} • -${res.equityCost ?? 0}% Equity • +${res.distBonus ?? 0}x Distribuição!`
           );
           this.callbacks?.onStateMutated();
           this.render();
         } else if (res.reason) {
-          this.callbacks?.onToast('💰 Leilão VC', res.reason);
+          this.toast('💰 Leilão VC', res.reason);
         }
       });
     });
@@ -1963,14 +2023,14 @@ export class LocationModals {
         if (!vId) return;
         const res = openVertical(state, vId);
         if (res.ok) {
-          this.callbacks?.onToast(
+          this.toast(
             '🏛️ Vertical Expandida!',
             `${res.verticalName ?? vId} agora está no Nível ${res.level ?? 1}!`
           );
           this.callbacks?.onStateMutated();
           this.render();
         } else if (res.reason) {
-          this.callbacks?.onToast('🏛️ Império', res.reason);
+          this.toast('🏛️ Império', res.reason);
         }
       });
     });
@@ -1980,20 +2040,20 @@ export class LocationModals {
       if (res.ok) {
         this.callbacks?.onStateMutated();
         if (res.singularityCompleted) {
-          this.callbacks?.onToast(
+          this.toast(
             '🌌 SINGULARIDADE ALCANÇADA!',
             'Todas as startups rivais foram absorvidas! Você venceu o Ranking Global #1!'
           );
           this.callbacks?.onSingularityVictory();
         } else {
-          this.callbacks?.onToast(
+          this.toast(
             '⚡ Convergência Acelerada!',
             `Projeto Singularidade avançou para ${res.progress.toFixed(0)}%!`
           );
           this.render();
         }
       } else if (res.reason) {
-        this.callbacks?.onToast('🌌 Singularidade', res.reason);
+        this.toast('🌌 Singularidade', res.reason);
       }
     });
 
