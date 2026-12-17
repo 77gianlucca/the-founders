@@ -179,6 +179,7 @@ export class Hud {
   private sparkLine = document.createElementNS(SVG_NS, 'path');
   private sparkArea = document.createElementNS(SVG_NS, 'path');
   private sparkSamples: number[] = [];
+  private sparkLastAt = 0;
 
   private lastCash: number | null = null;
   private lastExposureHigh = false;
@@ -543,8 +544,16 @@ export class Hud {
   /** Acrescenta uma amostra e redesenha o sparkline (2 atributos `d`; custo desprezível). */
   private pushSpark(cash: number): void {
     const s = this.sparkSamples;
-    s.push(cash);
-    if (s.length > SPARK_SAMPLES) s.shift();
+    // renderHUD também roda a cada ação (Espaço, compra…): sem este limite, spam de cliques
+    // encurtaria a janela de ~30 s. Entre amostras, só atualiza o ponto mais recente.
+    const now = performance.now();
+    if (s.length > 0 && now - this.sparkLastAt < 300) {
+      s[s.length - 1] = cash;
+    } else {
+      this.sparkLastAt = now;
+      s.push(cash);
+      if (s.length > SPARK_SAMPLES) s.shift();
+    }
     if (s.length < 2) return;
     let min = Infinity;
     let max = -Infinity;
