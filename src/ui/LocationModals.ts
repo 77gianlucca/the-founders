@@ -1,0 +1,2038 @@
+import {
+  AI_PRODUCTS,
+  CARS,
+  getSeasonFromMonth,
+  HOMES,
+  MONTH_NAMES,
+  OFFICE_TIERS,
+  STARTERS,
+  TEAM_ROLES,
+  VC_AUCTIONS,
+  VERTICALS,
+  ZONES,
+} from '../game/data';
+import {
+  acceptVCOffer,
+  boostSingularity,
+  buyOrEquipCar,
+  ClubAction,
+  ClubOutcome,
+  computeEconomy,
+  formatMoney,
+  getProductCost,
+  getRoleCost,
+  getSingularityBoostCost,
+  getVerticalCost,
+  hireRole,
+  openVertical,
+  resolveClubActivity,
+  restAtHome,
+  triggerPrestigeCycle,
+  upgradeHome,
+  upgradeOffice,
+  upgradeProduct,
+} from '../game/state';
+import { CarDef, GameState, LandmarkId } from '../game/types';
+
+export interface LocationCallbacks {
+  onStateMutated: () => void;
+  onOpenTravel: () => void;
+  onOpenRank: () => void;
+  onCarEquipped: () => void;
+  onSingularityVictory: () => void;
+  onPrestige: () => void;
+  onToast: (title: string, msg: string) => void;
+  onClose: () => void;
+}
+
+type ModalMode = LandmarkId | 'phone' | 'victory';
+type HQSubTab = 'team' | 'products' | 'office' | 'vc';
+type PhoneTab = 'empresa' | 'imperio' | 'lifestyle' | 'atalhos';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function hexNumberToCss(hex: number): string {
+  return `#${Math.max(0, hex).toString(16).padStart(6, '0')}`;
+}
+
+function getCarStyleLabel(style: CarDef['style']): string {
+  switch (style) {
+    case 'beater':
+      return 'Raiz / Street';
+    case 'sedan':
+      return 'Esportivo Turbo';
+    case 'sports':
+      return 'Grand Tourer';
+    case 'cyber':
+      return 'Elétrico Neural';
+    case 'hyper':
+      return 'Hipercarro V12';
+  }
+}
+
+function ensureLocationModalStyles(): void {
+  if (document.getElementById('founders-location-modals-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'founders-location-modals-styles';
+  style.textContent = `
+    #location-modal.lm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1250;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(4, 8, 19, 0.8);
+      backdrop-filter: blur(11px);
+      -webkit-backdrop-filter: blur(11px);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      animation: lmFadeIn 0.2s ease-out;
+    }
+    @keyframes lmFadeIn {
+      from { opacity: 0; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes lmNeonPulse {
+      0%, 100% {
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 28px rgba(236, 72, 153, 0.28), 0 0 0 1px rgba(236, 72, 153, 0.5) inset;
+      }
+      50% {
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72), 0 0 46px rgba(34, 211, 238, 0.34), 0 0 0 1px rgba(34, 211, 238, 0.55) inset;
+      }
+    }
+    @keyframes lmCosmicGlow {
+      0%, 100% {
+        box-shadow: 0 28px 86px rgba(0, 0, 0, 0.78), 0 0 38px rgba(168, 85, 247, 0.32), 0 0 0 1px rgba(168, 85, 247, 0.52) inset;
+      }
+      50% {
+        box-shadow: 0 28px 86px rgba(0, 0, 0, 0.78), 0 0 58px rgba(56, 189, 248, 0.36), 0 0 0 1px rgba(250, 204, 21, 0.55) inset;
+      }
+    }
+    @keyframes lmShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    #location-modal .lm-card {
+      width: 100%;
+      max-width: 960px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(160deg, rgba(14, 22, 40, 0.98) 0%, rgba(7, 12, 24, 0.99) 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 20px;
+      box-shadow: 0 28px 84px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.12) inset;
+      overflow: hidden;
+    }
+    #location-modal .lm-card.theme-club {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(236, 72, 153, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 88% 12%, rgba(34, 211, 238, 0.14) 0%, transparent 42%),
+        linear-gradient(160deg, rgba(17, 12, 34, 0.98) 0%, rgba(8, 7, 20, 0.99) 100%);
+      border-color: rgba(236, 72, 153, 0.55);
+      animation: lmNeonPulse 3.4s ease-in-out infinite;
+    }
+    #location-modal .lm-card.theme-singularity,
+    #location-modal .lm-card.theme-victory {
+      background:
+        radial-gradient(circle at 20% 10%, rgba(168, 85, 247, 0.2) 0%, transparent 45%),
+        radial-gradient(circle at 82% 20%, rgba(14, 165, 233, 0.16) 0%, transparent 45%),
+        linear-gradient(165deg, rgba(13, 14, 34, 0.98) 0%, rgba(5, 8, 20, 0.99) 100%);
+      border-color: rgba(168, 85, 247, 0.55);
+      animation: lmCosmicGlow 4s ease-in-out infinite;
+    }
+    #location-modal .lm-card.theme-victory {
+      max-width: 780px;
+    }
+    #location-modal .lm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 22px;
+      background: rgba(15, 23, 42, 0.88);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      flex-wrap: wrap;
+    }
+    #location-modal .lm-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #location-modal .lm-title-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.45rem;
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+    }
+    #location-modal .lm-title {
+      margin: 0;
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      font-size: 1.24rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    #location-modal .lm-subtitle {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    #location-modal .lm-header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #location-modal .lm-cash-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      border: 1px solid rgba(52, 211, 153, 0.42);
+      color: #6ee7b7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+    #location-modal .lm-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.88);
+      color: #cbd5e1;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    #location-modal .lm-close-btn:hover {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+    }
+    #location-modal .lm-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px 22px;
+      background: rgba(11, 17, 32, 0.9);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    #location-modal .lm-tab-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.65);
+      color: #cbd5e1;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    #location-modal .lm-tab-btn:hover {
+      background: rgba(51, 65, 85, 0.85);
+      color: #ffffff;
+    }
+    #location-modal .lm-tab-btn.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(14, 165, 233, 0.32));
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #ffffff;
+    }
+    #location-modal .lm-body {
+      padding: 20px 22px 24px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    #location-modal .lm-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    #location-modal .lm-banner.warn {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(251, 191, 36, 0.45);
+      color: #fef3c7;
+    }
+    #location-modal .lm-banner.neon {
+      background: linear-gradient(135deg, rgba(236, 72, 153, 0.16), rgba(34, 211, 238, 0.14));
+      border-color: rgba(236, 72, 153, 0.48);
+    }
+    #location-modal .lm-banner.cosmic {
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(14, 165, 233, 0.16));
+      border-color: rgba(168, 85, 247, 0.5);
+    }
+    #location-modal .lm-meters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    #location-modal .lm-meter-card {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    #location-modal .lm-meter-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 7px;
+    }
+    #location-modal .lm-meter-val {
+      font-family: 'JetBrains Mono', monospace;
+      color: #ffffff;
+      font-weight: 800;
+    }
+    #location-modal .lm-bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.95);
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    #location-modal .lm-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    #location-modal .lm-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    #location-modal .lm-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 13px;
+    }
+    #location-modal .lm-item-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 11px;
+      padding: 15px 16px;
+      border-radius: 14px;
+      background: rgba(24, 34, 56, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      transition: border-color 0.16s, transform 0.16s;
+    }
+    #location-modal .lm-item-card:hover {
+      border-color: rgba(148, 163, 184, 0.38);
+    }
+    #location-modal .lm-item-card.active-owned {
+      border-color: rgba(52, 211, 153, 0.65);
+      background: linear-gradient(155deg, rgba(16, 185, 129, 0.14), rgba(24, 34, 56, 0.8));
+    }
+    #location-modal .lm-item-card.equipped {
+      border-color: rgba(56, 189, 248, 0.78);
+      background: linear-gradient(155deg, rgba(14, 165, 233, 0.18), rgba(24, 34, 56, 0.85));
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.16);
+    }
+    #location-modal .lm-item-card.locked {
+      opacity: 0.7;
+    }
+    #location-modal .lm-item-card.singularity-card {
+      border-color: rgba(168, 85, 247, 0.65);
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.2), rgba(14, 165, 233, 0.12), rgba(15, 23, 42, 0.9));
+    }
+    #location-modal .lm-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    #location-modal .lm-item-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    #location-modal .lm-item-sub {
+      font-size: 0.76rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    #location-modal .lm-item-desc {
+      margin: 0;
+      font-size: 0.8rem;
+      line-height: 1.44;
+      color: #cbd5e1;
+    }
+    #location-modal .lm-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    #location-modal .lm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+    #location-modal .lm-pill.pos {
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.42);
+      background: rgba(16, 185, 129, 0.14);
+    }
+    #location-modal .lm-pill.amber {
+      color: #fde68a;
+      border-color: rgba(251, 191, 36, 0.45);
+      background: rgba(245, 158, 11, 0.14);
+    }
+    #location-modal .lm-pill.cyan {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.45);
+      background: rgba(14, 165, 233, 0.14);
+    }
+    #location-modal .lm-pill.violet {
+      color: #d8b4fe;
+      border-color: rgba(168, 85, 247, 0.48);
+      background: rgba(139, 92, 246, 0.18);
+    }
+    #location-modal .lm-pill.rose {
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.14);
+    }
+    #location-modal .lm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 15px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.14s, filter 0.14s, box-shadow 0.14s;
+    }
+    #location-modal .lm-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+    #location-modal .lm-btn:disabled {
+      opacity: 0.44;
+      cursor: not-allowed;
+    }
+    #location-modal .lm-btn.primary {
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+    }
+    #location-modal .lm-btn.success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+    }
+    #location-modal .lm-btn.amber {
+      background: linear-gradient(135deg, #f59e0b, #ea580c);
+      color: #ffffff;
+    }
+    #location-modal .lm-btn.neon {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.3);
+    }
+    #location-modal .lm-btn.danger {
+      background: linear-gradient(135deg, #f43f5e, #be123c);
+      color: #ffffff;
+    }
+    #location-modal .lm-btn.cosmic {
+      background: linear-gradient(120deg, #8b5cf6, #ec4899, #06b6d4, #eab308);
+      background-size: 240% 240%;
+      animation: lmShimmer 5s ease infinite;
+      color: #ffffff;
+      box-shadow: 0 8px 30px rgba(139, 92, 246, 0.45);
+    }
+    #location-modal .lm-btn.ghost {
+      background: rgba(30, 41, 59, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+    #location-modal .lm-btn.full {
+      width: 100%;
+      justify-content: space-between;
+    }
+    #location-modal .lm-car-swatch {
+      height: 10px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    #location-modal .lm-payoff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.77rem;
+      margin: 10px 0 12px;
+      overflow: hidden;
+      border-radius: 10px;
+    }
+    #location-modal .lm-payoff-table th,
+    #location-modal .lm-payoff-table td {
+      padding: 8px 10px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      text-align: left;
+      vertical-align: top;
+    }
+    #location-modal .lm-payoff-table th {
+      background: rgba(15, 23, 42, 0.9);
+      color: #cbd5e1;
+      font-weight: 800;
+    }
+    #location-modal .lm-payoff-table td {
+      background: rgba(15, 23, 42, 0.58);
+      color: #e2e8f0;
+    }
+    #location-modal .lm-club-result {
+      padding: 14px 16px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(99, 102, 241, 0.18));
+      border: 1px solid rgba(56, 189, 248, 0.5);
+    }
+    #location-modal .lm-club-result.negative {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), rgba(15, 23, 42, 0.85));
+      border-color: rgba(244, 63, 94, 0.55);
+    }
+    #location-modal .lm-singularity-box {
+      padding: 18px 20px;
+      border-radius: 16px;
+      background:
+        radial-gradient(circle at 80% 20%, rgba(168, 85, 247, 0.25) 0%, transparent 50%),
+        linear-gradient(135deg, rgba(17, 24, 48, 0.95), rgba(12, 10, 32, 0.98));
+      border: 1px solid rgba(168, 85, 247, 0.6);
+      box-shadow: 0 0 36px rgba(139, 92, 246, 0.22);
+    }
+    #location-modal .lm-singularity-track {
+      width: 100%;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      overflow: hidden;
+      margin: 12px 0;
+      position: relative;
+    }
+    #location-modal .lm-singularity-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #8b5cf6, #ec4899, #facc15);
+      background-size: 220% 220%;
+      animation: lmShimmer 3.2s linear infinite;
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.75);
+      transition: width 0.3s ease;
+    }
+    #location-modal .lm-vc-round {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    #location-modal .lm-vc-offer {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 9px;
+      padding: 13px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    #location-modal .lm-section-heading {
+      margin: 2px 0 0;
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    #location-modal .lm-victory-hero {
+      text-align: center;
+      padding: 10px 8px 6px;
+    }
+    #location-modal .lm-victory-title {
+      margin: 10px 0 8px;
+      font-family: 'Space Grotesk', 'Inter', sans-serif;
+      font-size: clamp(1.6rem, 3.2vw, 2.25rem);
+      font-weight: 900;
+      line-height: 1.12;
+      background: linear-gradient(95deg, #fef08a 0%, #c084fc 45%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    #location-modal .lm-victory-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    #location-modal .lm-victory-stat {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(168, 85, 247, 0.34);
+      text-align: center;
+    }
+    #location-modal .lm-victory-stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    #location-modal .lm-victory-stat-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+    #location-modal .lm-victory-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    @media (max-width: 780px) {
+      #location-modal .lm-grid-2,
+      #location-modal .lm-grid-3,
+      #location-modal .lm-victory-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
+
+export class LocationModals {
+  private overlay: HTMLDivElement | null = null;
+  private mode: ModalMode | null = null;
+  private state: GameState | null = null;
+  private callbacks: LocationCallbacks | null = null;
+
+  private hqTab: HQSubTab = 'team';
+  private phoneTab: PhoneTab = 'empresa';
+  private lastClubOutcome: ClubOutcome | null = null;
+
+  // Victory modal direct callbacks
+  private victoryOnPrestige: (() => void) | null = null;
+  private victoryOnContinue: (() => void) | null = null;
+
+  private readonly handleKeyDown = (e: KeyboardEvent): void => {
+    if (e.key === 'Escape' && this.isOpen()) {
+      this.close();
+    }
+  };
+
+  public open(
+    landmark: LandmarkId | 'phone',
+    state: GameState,
+    callbacks: LocationCallbacks
+  ): void {
+    ensureLocationModalStyles();
+    this.teardownDom();
+
+    this.mode = landmark;
+    this.state = state;
+    this.callbacks = callbacks;
+    this.victoryOnPrestige = null;
+    this.victoryOnContinue = null;
+    if (landmark !== 'club') {
+      this.lastClubOutcome = null;
+    }
+
+    this.mountOverlay();
+    this.render();
+  }
+
+  public openSingularityVictory(
+    state: GameState,
+    onPrestige: () => void,
+    onContinue: () => void
+  ): void {
+    ensureLocationModalStyles();
+    this.teardownDom();
+
+    this.mode = 'victory';
+    this.state = state;
+    this.victoryOnPrestige = onPrestige;
+    this.victoryOnContinue = onContinue;
+
+    this.mountOverlay();
+    this.render();
+  }
+
+  public refresh(state: GameState): void {
+    if (!this.isOpen() || !this.overlay) return;
+    this.state = state;
+    const prevScroll = this.overlay.querySelector<HTMLElement>('.lm-body')?.scrollTop ?? 0;
+    this.render();
+    const body = this.overlay.querySelector<HTMLElement>('.lm-body');
+    if (body) {
+      body.scrollTop = prevScroll;
+    }
+  }
+
+  public close(): void {
+    if (!this.overlay) return;
+    const wasVictory = this.mode === 'victory';
+    const onClose = this.callbacks?.onClose;
+    const onContinue = this.victoryOnContinue;
+
+    this.teardownDom();
+    this.mode = null;
+    this.state = null;
+    this.callbacks = null;
+    this.victoryOnPrestige = null;
+    this.victoryOnContinue = null;
+
+    if (wasVictory) {
+      onContinue?.();
+    } else {
+      onClose?.();
+    }
+  }
+
+  public isOpen(): boolean {
+    return this.overlay !== null;
+  }
+
+  private mountOverlay(): void {
+    const overlay = document.createElement('div');
+    overlay.id = 'location-modal';
+    overlay.className = 'lm-overlay';
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) {
+        this.close();
+      }
+    });
+
+    this.overlay = overlay;
+    document.body.appendChild(overlay);
+    window.addEventListener('keydown', this.handleKeyDown);
+  }
+
+  private teardownDom(): void {
+    window.removeEventListener('keydown', this.handleKeyDown);
+    if (this.overlay) {
+      this.overlay.remove();
+      this.overlay = null;
+    }
+  }
+
+  private getHeaderMeta(mode: ModalMode, state: GameState): {
+    icon: string;
+    title: string;
+    subtitle: string;
+    themeClass: string;
+  } {
+    switch (mode) {
+      case 'home': {
+        const home = HOMES[state.homeTier] ?? HOMES[0];
+        return {
+          icon: '🏠',
+          title: 'Sua Casa / Residência',
+          subtitle: `${home.name} • Aluguel: ${formatMoney(home.monthlyRent)}/mês`,
+          themeClass: '',
+        };
+      }
+      case 'dealership':
+        return {
+          icon: '🚗',
+          title: 'Concessionária Founders Motors',
+          subtitle: 'Compre, equipe e dirija por Founders City pressionando [F] perto do carro!',
+          themeClass: '',
+        };
+      case 'club':
+        return {
+          icon: '🪩',
+          title: 'Balada Club Zero — Networking & Teoria dos Jogos',
+          subtitle: 'Recupere estresse, faça Clout VIP e jogue o Dilema do Prisioneiro com rivais!',
+          themeClass: 'theme-club',
+        };
+      case 'hq':
+        return {
+          icon: '🏢',
+          title: `HQ — ${state.startupName}`,
+          subtitle: `Time, IA Stack, Prédio 3D & Leilões de VC • Equity do Founder: ${state.equity.toFixed(1)}%`,
+          themeClass: '',
+        };
+      case 'datacenter':
+        return {
+          icon: '🌌',
+          title: 'Império, Fintech & Projeto Singularidade',
+          subtitle: 'Verticais bilionárias, Compute em PetaFLOPS e convergência AGI',
+          themeClass: 'theme-singularity',
+        };
+      case 'airport':
+        return {
+          icon: '✈️',
+          title: 'Hangar Executivo — Viagens Globais',
+          subtitle: 'Courchevel (Alpes), Vale do Silício e Shenzhen Tech Hub',
+          themeClass: '',
+        };
+      case 'phone':
+        return {
+          icon: '📱',
+          title: `Smartphone de ${state.founderName}`,
+          subtitle: `${state.startupName} • Nv.${state.level} • MMR ${Math.round(state.mmrScore)} • [TAB]`,
+          themeClass: '',
+        };
+      case 'victory':
+        return {
+          icon: '👑',
+          title: 'PROJETO SINGULARIDADE — CONVERGÊNCIA COMPLETA',
+          subtitle: `${state.startupName} atingiu o topo absoluto da civilização humana`,
+          themeClass: 'theme-victory',
+        };
+    }
+  }
+
+  private renderHomeContent(state: GameState): string {
+    const currentHome = HOMES[state.homeTier] ?? HOMES[0];
+    const energyPct = Math.min(100, Math.round((state.energy / Math.max(1, state.maxEnergy)) * 100));
+    const stressPct = Math.min(100, Math.round(state.stress));
+    const stressColor =
+      stressPct >= 85 ? '#f43f5e' : stressPct >= 60 ? '#f59e0b' : '#22d3ee';
+
+    const rentBanner = state.rentDueAlert
+      ? `
+        <div class="lm-banner warn">
+          <div>⚠️ <strong>Aluguel apertado!</strong> Sua residência custa <strong>${escapeHtml(formatMoney(currentHome.monthlyRent))}/mês</strong>. Faça sprints no Claude Code ou escale sua receita!</div>
+        </div>
+      `
+      : '';
+
+    const homesHtml = HOMES.map((h) => {
+      const isCurrent = state.homeTier === h.tier;
+      const isPassed = state.homeTier > h.tier;
+      const isNext = state.homeTier + 1 === h.tier;
+      const locked = state.level < h.unlockLevel;
+      const canBuy = isNext && !locked && state.cash >= h.cost;
+
+      let buttonHtml = '';
+      if (isCurrent) {
+        buttonHtml = `<span class="lm-pill pos">🏠 Residência Atual</span>`;
+      } else if (isPassed) {
+        buttonHtml = `<span class="lm-pill cyan">✓ Superada</span>`;
+      } else if (!isNext) {
+        buttonHtml = `<button type="button" class="lm-btn ghost full" disabled><span>Mude para o nível anterior primeiro</span><span>${escapeHtml(formatMoney(h.cost))}</span></button>`;
+      } else {
+        buttonHtml = `
+          <button type="button" class="lm-btn primary full" data-action="upgrade-home" ${canBuy ? '' : 'disabled'}>
+            <span>${locked ? `🔒 Requer Nível ${h.unlockLevel}` : '🔑 Mudar de Casa Agora'}</span>
+            <span>${escapeHtml(formatMoney(h.cost))}</span>
+          </button>
+        `;
+      }
+
+      return `
+        <div class="lm-item-card${isCurrent ? ' active-owned' : locked && !isPassed ? ' locked' : ''}">
+          <div>
+            <div class="lm-item-head">
+              <div>
+                <h4 class="lm-item-title">${h.tier === 0 ? '🏚️' : h.tier === 1 ? '🛋️' : h.tier === 2 ? '🏙️' : h.tier === 3 ? '🌆' : '🏰'} ${escapeHtml(h.name)}</h4>
+                <div class="lm-item-sub">Tier ${h.tier + 1} • Aluguel: ${escapeHtml(formatMoney(h.monthlyRent))}/mês</div>
+              </div>
+              <span class="lm-pill">Nv.${h.unlockLevel}+</span>
+            </div>
+            <p class="lm-item-desc" style="margin-top:8px;">${escapeHtml(h.description)}</p>
+            <div class="lm-tags" style="margin-top:10px;">
+              <span class="lm-pill cyan">⚡ +${h.maxEnergyBonus} Energia Máx</span>
+              <span class="lm-pill amber">✨ +${h.cloutBonus} Clout</span>
+            </div>
+          </div>
+          <div>${buttonHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      ${rentBanner}
+      <div class="lm-banner">
+        <div>
+          <div style="font-size:1rem; font-weight:800; color:#ffffff;">🏠 ${escapeHtml(currentHome.name)}</div>
+          <div style="font-size:0.8rem; color:#94a3b8; margin-top:3px;">
+            Aluguel mensal: <strong style="color:#fde68a;">${escapeHtml(formatMoney(currentHome.monthlyRent))}</strong> •
+            Energia Máx: <strong style="color:#7dd3fc;">${state.maxEnergy}</strong> •
+            Clout: <strong style="color:#c4b5fd;">${state.clout}</strong>
+          </div>
+        </div>
+        <button type="button" class="lm-btn success" data-action="rest-home">
+          🛌 Dormir &amp; Recuperar Energia
+        </button>
+      </div>
+
+      <div class="lm-meters-grid">
+        <div class="lm-meter-card">
+          <div class="lm-meter-head">
+            <span>⚡ Energia do Founder</span>
+            <span class="lm-meter-val">${Math.round(state.energy)} / ${state.maxEnergy}</span>
+          </div>
+          <div class="lm-bar-track">
+            <div class="lm-bar-fill" style="width:${energyPct}%; background:linear-gradient(90deg, #0ea5e9, #34d399);"></div>
+          </div>
+        </div>
+        <div class="lm-meter-card">
+          <div class="lm-meter-head">
+            <span>🧠 Estresse / Burnout</span>
+            <span class="lm-meter-val">${stressPct}%</span>
+          </div>
+          <div class="lm-bar-track">
+            <div class="lm-bar-fill" style="width:${stressPct}%; background:${stressColor};"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lm-section-heading">
+        <span>🔑 Evolução Imobiliária (Da Kitnet à Mansão Inteligente)</span>
+      </div>
+      <div class="lm-grid-2">${homesHtml}</div>
+    `;
+  }
+
+  private renderDealershipContent(state: GameState): string {
+    const eco = computeEconomy(state);
+    const equippedDef = CARS.find((c) => c.id === state.equippedCar);
+
+    const carsHtml = CARS.map((car) => {
+      const owned = state.ownedCars.includes(car.id);
+      const equipped = state.equippedCar === car.id;
+      const locked = !owned && state.level < car.unlockLevel;
+      const canBuy = !owned && !locked && state.cash >= car.cost;
+      const bodyCss = hexNumberToCss(car.bodyColor);
+      const accentCss = hexNumberToCss(car.accentColor);
+      const displayKmh = Math.round(car.maxSpeed * 8.5);
+
+      let btnHtml = '';
+      if (equipped) {
+        btnHtml = `<button type="button" class="lm-btn ghost full" disabled><span>✅ Equipado na Rua (Pressione [F])</span><span>ATIVO</span></button>`;
+      } else if (owned) {
+        btnHtml = `<button type="button" class="lm-btn primary full" data-car-id="${escapeHtml(car.id)}"><span>🔑 Dirigir Agora (Equipar)</span><span>NA GARAGEM</span></button>`;
+      } else {
+        btnHtml = `
+          <button type="button" class="lm-btn amber full" data-car-id="${escapeHtml(car.id)}" ${canBuy ? '' : 'disabled'}>
+            <span>${locked ? `🔒 Requer Nível ${car.unlockLevel}` : '🚗 Comprar &amp; Equipar'}</span>
+            <span>${escapeHtml(formatMoney(car.cost))}</span>
+          </button>
+        `;
+      }
+
+      return `
+        <div class="lm-item-card${equipped ? ' equipped' : owned ? ' active-owned' : locked ? ' locked' : ''}">
+          <div>
+            <div class="lm-car-swatch" style="background:linear-gradient(90deg, ${bodyCss} 0%, ${bodyCss} 68%, ${accentCss} 68%, ${accentCss} 100%);"></div>
+            <div class="lm-item-head">
+              <div>
+                <h4 class="lm-item-title">${escapeHtml(car.name)}</h4>
+                <div class="lm-item-sub">Tier ${car.tier} • ${escapeHtml(getCarStyleLabel(car.style))}</div>
+              </div>
+              <span class="lm-pill">${owned ? '✓ SEU' : `Nv.${car.unlockLevel}+`}</span>
+            </div>
+            <p class="lm-item-desc" style="margin-top:8px;">${escapeHtml(car.description)}</p>
+            <div class="lm-tags" style="margin-top:10px;">
+              <span class="lm-pill cyan">🏎️ ${displayKmh} km/h</span>
+              <span class="lm-pill pos">⚡ Acel ${car.accel}</span>
+              <span class="lm-pill amber">✨ +${car.cloutBonus} Clout</span>
+            </div>
+          </div>
+          <div>${btnHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="lm-banner">
+        <div>
+          <div style="font-size:0.95rem; font-weight:800; color:#ffffff;">
+            🚘 Garagem Atual: <span style="color:#7dd3fc;">${equippedDef ? escapeHtml(equippedDef.name) : 'A pé (Nenhum carro equipado)'}</span>
+          </div>
+          <div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">
+            💡 <strong>Dica:</strong> Aproxime-se do seu carro estacionado em Founders City e pressione <strong>[F]</strong> para entrar e dirigir pela cidade!
+          </div>
+        </div>
+        <div class="lm-tags">
+          <span class="lm-pill amber">✨ Clout: ${state.clout}</span>
+          <span class="lm-pill pos">Mult. Clout: ${eco.cloutMult.toFixed(2)}x</span>
+        </div>
+      </div>
+
+      <div class="lm-grid-2">${carsHtml}</div>
+    `;
+  }
+
+  private renderClubContent(state: GameState): string {
+    const stressPct = Math.min(100, Math.round(state.stress));
+    const energyPct = Math.min(100, Math.round((state.energy / Math.max(1, state.maxEnergy)) * 100));
+    const guanxiPct = Math.min(100, Math.round(state.guanxi));
+    const coopChance = state.guanxi >= 50 ? 75 : 30;
+    const stake = Math.max(600, Math.round(state.mrr * 0.45 + state.level * 180));
+
+    let outcomeHtml = '';
+    if (this.lastClubOutcome) {
+      const o = this.lastClubOutcome;
+      const isNeg = !o.ok || o.cashDelta < 0 || o.guanxiDelta < 0;
+      const rivalBadge = o.rivalChoice
+        ? `<span class="lm-pill ${o.rivalChoice === 'cooperate' ? 'pos' : 'rose'}">${
+            o.rivalChoice === 'cooperate' ? '🤝 Rival Cooperou' : '🗡️ Rival Traiu'
+          }</span>`
+        : '';
+
+      const deltas: string[] = [];
+      if (o.cashDelta !== 0) {
+        deltas.push(
+          `<span class="lm-pill ${o.cashDelta > 0 ? 'pos' : 'rose'}">${o.cashDelta > 0 ? '+' : ''}${escapeHtml(formatMoney(o.cashDelta))}</span>`
+        );
+      }
+      if (o.cloutDelta !== 0) {
+        deltas.push(
+          `<span class="lm-pill ${o.cloutDelta > 0 ? 'amber' : 'rose'}">${o.cloutDelta > 0 ? '+' : ''}${o.cloutDelta} Clout</span>`
+        );
+      }
+      if (o.guanxiDelta !== 0) {
+        deltas.push(
+          `<span class="lm-pill ${o.guanxiDelta > 0 ? 'cyan' : 'rose'}">${o.guanxiDelta > 0 ? '+' : ''}${o.guanxiDelta} Guanxi</span>`
+        );
+      }
+      if (o.stressDelta !== 0) {
+        deltas.push(
+          `<span class="lm-pill ${o.stressDelta < 0 ? 'pos' : 'rose'}">${o.stressDelta > 0 ? '+' : ''}${o.stressDelta} Estresse</span>`
+        );
+      }
+      if (o.energyDelta !== 0) {
+        deltas.push(`<span class="lm-pill cyan">+${o.energyDelta} Energia</span>`);
+      }
+      if (o.xpDelta > 0) {
+        deltas.push(`<span class="lm-pill violet">+${o.xpDelta} XP</span>`);
+      }
+
+      outcomeHtml = `
+        <div class="lm-club-result${isNeg ? ' negative' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:0.98rem; color:#ffffff;">${escapeHtml(o.title)}</strong>
+            ${rivalBadge}
+          </div>
+          <p style="margin:6px 0 9px; font-size:0.84rem; color:#e2e8f0; line-height:1.45;">${escapeHtml(o.detail)}</p>
+          <div class="lm-tags">${deltas.join('')}</div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="lm-meters-grid">
+        <div class="lm-meter-card">
+          <div class="lm-meter-head">
+            <span>🔥 Estresse</span>
+            <span class="lm-meter-val">${stressPct}%</span>
+          </div>
+          <div class="lm-bar-track">
+            <div class="lm-bar-fill" style="width:${stressPct}%; background:linear-gradient(90deg, #ec4899, #f43f5e);"></div>
+          </div>
+        </div>
+        <div class="lm-meter-card">
+          <div class="lm-meter-head">
+            <span>🤝 Guanxi (Reputação)</span>
+            <span class="lm-meter-val">${guanxiPct}/100</span>
+          </div>
+          <div class="lm-bar-track">
+            <div class="lm-bar-fill" style="width:${guanxiPct}%; background:linear-gradient(90deg, #06b6d4, #10b981);"></div>
+          </div>
+        </div>
+        <div class="lm-meter-card">
+          <div class="lm-meter-head">
+            <span>⚡ Energia • ✨ Clout</span>
+            <span class="lm-meter-val">${Math.round(state.energy)}/${state.maxEnergy} • ${state.clout}</span>
+          </div>
+          <div class="lm-bar-track">
+            <div class="lm-bar-fill" style="width:${energyPct}%; background:linear-gradient(90deg, #8b5cf6, #38bdf8);"></div>
+          </div>
+        </div>
+      </div>
+
+      ${outcomeHtml}
+
+      <div class="lm-grid-2">
+        <div class="lm-item-card">
+          <div>
+            <div class="lm-item-head">
+              <h4 class="lm-item-title">🪩 1. Curtir a Pista</h4>
+              <span class="lm-pill cyan">${state.cash >= 120 ? '$120' : 'Grátis (Kitnet)'}</span>
+            </div>
+            <p class="lm-item-desc" style="margin-top:8px;">
+              Limpe a mente do burnout, troque ideia com devs na pista e volte zerado pro Claude Code.
+            </p>
+            <div class="lm-tags" style="margin-top:10px;">
+              <span class="lm-pill pos">-45 Estresse</span>
+              <span class="lm-pill cyan">+25 Energia</span>
+              <span class="lm-pill amber">+2 Clout</span>
+            </div>
+          </div>
+          <button type="button" class="lm-btn neon full" data-club-action="dance">
+            <span>🎧 Curtir a Pista</span>
+            <span>${state.cash >= 120 ? '$120' : 'Lista Amiga'}</span>
+          </button>
+        </div>
+
+        <div class="lm-item-card">
+          <div>
+            <div class="lm-item-head">
+              <h4 class="lm-item-title">🥂 2. Camarote VIP + Garrafa</h4>
+              <span class="lm-pill amber">$1.5K</span>
+            </div>
+            <p class="lm-item-desc" style="margin-top:8px;">
+              Sente ao lado de sócios de VC e unicórnios. 40% de chance de Hot VC Tip (+0.08x Distribuição)!
+            </p>
+            <div class="lm-tags" style="margin-top:10px;">
+              <span class="lm-pill amber">+25 Clout</span>
+              <span class="lm-pill pos">-70 Estresse</span>
+              <span class="lm-pill violet">+150 XP</span>
+              <span class="lm-pill cyan">+3 Guanxi</span>
+            </div>
+          </div>
+          <button type="button" class="lm-btn amber full" data-club-action="vip_table" ${state.cash >= 1500 ? '' : 'disabled'}>
+            <span>🍾 Fechar Camarote VIP</span>
+            <span>$1.5K</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="lm-banner neon" style="flex-direction:column; align-items:stretch;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h4 class="lm-item-title" style="font-size:1.05rem;">♟️ 3. Mesa Secreta — Dilema do Prisioneiro (Teoria dos Jogos)</h4>
+            <div style="font-size:0.81rem; color:#e2e8f0; margin-top:3px;">
+              Um founder rival na Club Zero propõe um pacto de mercado / co-selling valendo <strong>~${escapeHtml(formatMoney(stake))}</strong>!
+            </div>
+          </div>
+          <span class="lm-pill ${coopChance >= 50 ? 'pos' : 'amber'}">
+            Chance de Cooperação do Rival: ${coopChance}% (Guanxi ${guanxiPct >= 50 ? '≥ 50' : '< 50'})
+          </span>
+        </div>
+
+        <table class="lm-payoff-table">
+          <thead>
+            <tr>
+              <th>Sua Jogada \\ Jogada do Rival</th>
+              <th>🤝 Rival Coopera</th>
+              <th>🗡️ Rival Trai (Dumping)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>🤝 Você Coopera</strong></td>
+              <td><strong style="color:#6ee7b7;">Win-Win:</strong> +${escapeHtml(formatMoney(Math.round(stake * 1.45)))} • +15 Clout • +10 Guanxi • -15 Estresse</td>
+              <td><strong style="color:#fde68a;">Honrado:</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.5)))} • +5 Clout • +8 Guanxi</td>
+            </tr>
+            <tr>
+              <td><strong>🗡️ Você Trai / Dumping</strong></td>
+              <td><strong style="color:#fbbf24;">Golpe:</strong> +${escapeHtml(formatMoney(Math.round(stake * 2.5)))} • -25 Guanxi • -4 Clout</td>
+              <td><strong style="color:#fda4af;">Guerra (Nash):</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.85)))} • -10 Guanxi • +22 Estresse</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="lm-grid-2">
+          <button type="button" class="lm-btn success" data-club-action="prisoner_cooperate">
+            🤝 Cooperar (Dividir Margem &amp; Ganhar Guanxi)
+          </button>
+          <button type="button" class="lm-btn danger" data-club-action="prisoner_betray">
+            🗡️ Trair / Fazer Dumping (Roubar Caixa Agora)
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderHQTeamTab(state: GameState): string {
+    const eco = computeEconomy(state);
+    const rolesHtml = TEAM_ROLES.map((r) => {
+      const count = state.team[r.id] || 0;
+      const cost = getRoleCost(state, r.id);
+      const locked = state.level < r.unlockLevel;
+      const canAfford = !locked && state.cash >= cost;
+      return `
+        <div class="lm-item-card${locked ? ' locked' : ''}">
+          <div>
+            <div class="lm-item-head">
+              <div>
+                <h4 class="lm-item-title">${escapeHtml(r.icon)} ${escapeHtml(r.name)}</h4>
+                <div class="lm-item-sub">${locked ? `🔒 Requer Nível ${r.unlockLevel}` : `No time: ${count}`}</div>
+              </div>
+              <span class="lm-pill cyan">x${count}</span>
+            </div>
+            <p class="lm-item-desc" style="margin-top:8px;">${escapeHtml(r.description)}</p>
+            <div class="lm-tags" style="margin-top:10px;">
+              ${r.leadsPerSec > 0 ? `<span class="lm-pill amber">+${r.leadsPerSec} leads/s</span>` : ''}
+              ${r.closeCapacityPerSec > 0 ? `<span class="lm-pill pos">Fecha ${r.closeCapacityPerSec}/s ($${r.dealValue})</span>` : ''}
+              <span class="lm-pill violet">+${r.xpPerSec} XP/s</span>
+              ${r.distBonus > 0 ? `<span class="lm-pill cyan">+${Math.round(r.distBonus * 100)}% Dist</span>` : ''}
+            </div>
+          </div>
+          <button type="button" class="lm-btn primary full" data-hire-role="${escapeHtml(r.id)}" ${canAfford ? '' : 'disabled'}>
+            <span>${locked ? `Bloqueado (Nv.${r.unlockLevel})` : 'Contratar'}</span>
+            <span>${escapeHtml(formatMoney(cost))}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="lm-banner">
+        <div>
+          <strong>Pipeline Comercial:</strong> ${eco.leadsPerSec.toFixed(1)} leads/s • Capacidade de fechamento: ${eco.closeCapacityPerSec.toFixed(1)}/s
+        </div>
+        <div class="lm-tags">
+          <span class="lm-pill pos">Vendas: +${escapeHtml(formatMoney(eco.salesMrrPerSec))}/s</span>
+          <span class="lm-pill cyan">Staff: ${eco.totalStaff}</span>
+        </div>
+      </div>
+      <div class="lm-grid-2">${rolesHtml}</div>
+    `;
+  }
+
+  private renderHQProductsTab(state: GameState): string {
+    const eco = computeEconomy(state);
+    const productsHtml = AI_PRODUCTS.map((p) => {
+      const lvl = state.products[p.id] || 0;
+      const cost = getProductCost(state, p.id);
+      const locked = state.level < p.unlockLevel;
+      const canAfford = !locked && state.cash >= cost;
+      return `
+        <div class="lm-item-card${locked ? ' locked' : lvl > 0 ? ' active-owned' : ''}">
+          <div>
+            <div class="lm-item-head">
+              <div>
+                <h4 class="lm-item-title">${escapeHtml(p.icon)} ${escapeHtml(p.name)}</h4>
+                <div class="lm-item-sub">${locked ? `🔒 Requer Nível ${p.unlockLevel}` : `Versão v${lvl}.0`}</div>
+              </div>
+              <span class="lm-pill violet">v${lvl}</span>
+            </div>
+            <p class="lm-item-desc" style="margin-top:8px;">${escapeHtml(p.description)}</p>
+            <div class="lm-tags" style="margin-top:10px;">
+              <span class="lm-pill pos">+${escapeHtml(formatMoney(p.mrrBonus))} MRR base</span>
+              <span class="lm-pill amber">+${escapeHtml(formatMoney(p.clickBonus))}/code</span>
+              <span class="lm-pill cyan">+${Math.round(p.valuationMult * 100)}% Val</span>
+            </div>
+          </div>
+          <button type="button" class="lm-btn success full" data-upgrade-product="${escapeHtml(p.id)}" ${canAfford ? '' : 'disabled'}>
+            <span>${locked ? `Bloqueado (Nv.${p.unlockLevel})` : lvl === 0 ? 'Lançar Produto IA' : 'Evoluir Produto'}</span>
+            <span>${escapeHtml(formatMoney(cost))}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="lm-banner">
+        <div>
+          <strong>IA Stack &amp; Produtos:</strong> Ganho por Claude Code: <strong style="color:#fde68a;">+${escapeHtml(formatMoney(eco.clickCash))}</strong>
+        </div>
+        <span class="lm-pill pos">Produtos: +${escapeHtml(formatMoney(eco.productMrrPerSec))}/s</span>
+      </div>
+      <div class="lm-grid-2">${productsHtml}</div>
+    `;
+  }
+
+  private renderHQOfficeTab(state: GameState): string {
+    const officesHtml = OFFICE_TIERS.map((o) => {
+      const owned = state.officeTier >= o.tier;
+      const isNext = state.officeTier + 1 === o.tier;
+      const locked = state.level < o.unlockLevel;
+      const canBuy = isNext && !locked && state.cash >= o.cost;
+      const icon = o.tier === 0 ? '💻' : o.tier === 1 ? '🏢' : o.tier === 2 ? '🏙️' : '👑';
+
+      return `
+        <div class="lm-item-card${owned ? ' active-owned' : locked ? ' locked' : ''}">
+          <div>
+            <div class="lm-item-head">
+              <div>
+                <h4 class="lm-item-title">${icon} ${escapeHtml(o.name)}</h4>
+                <div class="lm-item-sub">${escapeHtml(o.subtitle)}</div>
+              </div>
+              <span class="lm-pill ${owned ? 'pos' : 'cyan'}">${owned ? 'ATIVO' : `Nv.${o.unlockLevel}+`}</span>
+            </div>
+            <div class="lm-tags" style="margin-top:10px;">
+              <span class="lm-pill pos">${o.mrrMult}x Receita Global</span>
+              <span class="lm-pill cyan">Até ${o.maxVisibleStaff} mesas 3D</span>
+              ${o.tier > 0 ? `<span class="lm-pill amber">+${15 * o.tier} Clout</span>` : ''}
+            </div>
+          </div>
+          ${
+            owned
+              ? `<span class="lm-pill pos">✓ Sede Conquistada</span>`
+              : `<button type="button" class="lm-btn primary full" data-action="upgrade-office" ${canBuy ? '' : 'disabled'}>
+                  <span>${!isNext ? 'Evolua o anterior primeiro' : locked ? `Requer Nível ${o.unlockLevel}` : 'Expandir Prédio HQ'}</span>
+                  <span>${escapeHtml(formatMoney(o.cost))}</span>
+                </button>`
+          }
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="lm-banner">
+        <div>🏢 <strong>Sede Corporativa em Founders City</strong> — Cada upgrade multiplica toda a receita da empresa!</div>
+        <span class="lm-pill cyan">Tier Atual: ${state.officeTier + 1}/${OFFICE_TIERS.length}</span>
+      </div>
+      <div class="lm-grid-2">${officesHtml}</div>
+    `;
+  }
+
+  private renderHQVCAuctionsTab(state: GameState): string {
+    const roundsHtml = VC_AUCTIONS.map((round) => {
+      const completed = state.completedAuctions.includes(round.id);
+      const unlocked = state.valuation >= round.minValuation;
+
+      const statusBadge = completed
+        ? `<span class="lm-pill pos">✅ Rodada Captada</span>`
+        : unlocked
+          ? `<span class="lm-pill amber">🔥 Leilão Aberto • 3 VCs Disputando!</span>`
+          : `<span class="lm-pill">🔒 Requer Valuation ${escapeHtml(formatMoney(round.minValuation))}</span>`;
+
+      const offersHtml = round.offers
+        .map((offer, idx) => {
+          const tooDilutive = state.equity - offer.equityCost < 10;
+          const canSign = !completed && unlocked && !tooDilutive;
+          const impliedPostMoney = offer.cash / (offer.equityCost / 100);
+          return `
+            <div class="lm-vc-offer">
+              <div>
+                <div style="font-weight:800; font-size:0.93rem; color:#ffffff;">🏦 ${escapeHtml(offer.vcName)}</div>
+                <div class="lm-tags" style="margin:8px 0;">
+                  <span class="lm-pill pos">+${escapeHtml(formatMoney(offer.cash))}</span>
+                  <span class="lm-pill rose">-${offer.equityCost}% Equity</span>
+                  <span class="lm-pill cyan">+${offer.distBonus}x Dist</span>
+                </div>
+                <div style="font-size:0.74rem; color:#94a3b8; margin-bottom:6px;">
+                  Post-Money implícito: <strong style="color:#e2e8f0;">${escapeHtml(formatMoney(impliedPostMoney))}</strong>
+                </div>
+                <div style="font-size:0.77rem; color:#6ee7b7; margin-bottom:4px;">✓ ${escapeHtml(offer.perk)}</div>
+                <div style="font-size:0.76rem; color:#fda4af;">⚠ ${escapeHtml(offer.risk)}</div>
+              </div>
+              <button
+                type="button"
+                class="lm-btn ${idx === 0 ? 'success' : idx === 1 ? 'primary' : 'amber'}"
+                data-vc-round="${escapeHtml(round.id)}"
+                data-vc-offer="${idx}"
+                ${canSign ? '' : 'disabled'}
+              >
+                ${
+                  completed
+                    ? 'Rodada Encerrada'
+                    : !unlocked
+                      ? 'Valuation Insuficiente'
+                      : tooDilutive
+                        ? 'Equity Mínimo (10%)'
+                        : '✍️ Assinar Term Sheet'
+                }
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      return `
+        <div class="lm-vc-round">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h4 class="lm-item-title">💰 ${escapeHtml(round.name)}</h4>
+              <div class="lm-item-sub">Teoria dos Leilões: compare diluição vs cheque imediato vs Smart Money (Distribuição)</div>
+            </div>
+            ${statusBadge}
+          </div>
+          <div class="lm-grid-3">${offersHtml}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="lm-banner">
+        <div>
+          📊 <strong>Leilões de Venture Capital</strong> — Use a concorrência entre fundos a seu favor sem perder controle acionário!
+        </div>
+        <div class="lm-tags">
+          <span class="lm-pill pos">Valuation: ${escapeHtml(formatMoney(state.valuation))}</span>
+          <span class="lm-pill amber">Seu Equity: ${state.equity.toFixed(1)}%</span>
+        </div>
+      </div>
+      ${roundsHtml}
+    `;
+  }
+
+  private renderHQSubTabsBar(): string {
+    return `
+      <div class="lm-tabs" style="padding:0 0 12px; background:transparent;">
+        <button type="button" class="lm-tab-btn${this.hqTab === 'team' ? ' active' : ''}" data-hq-tab="team">👥 Time (SDRs &amp; Closers)</button>
+        <button type="button" class="lm-tab-btn${this.hqTab === 'products' ? ' active' : ''}" data-hq-tab="products">🤖 IA Stack (Produtos)</button>
+        <button type="button" class="lm-tab-btn${this.hqTab === 'office' ? ' active' : ''}" data-hq-tab="office">🏢 Evoluir Prédio HQ</button>
+        <button type="button" class="lm-tab-btn${this.hqTab === 'vc' ? ' active' : ''}" data-hq-tab="vc">💰 Leilões de VC</button>
+      </div>
+    `;
+  }
+
+  private renderHQActiveBody(state: GameState): string {
+    if (this.hqTab === 'team') return this.renderHQTeamTab(state);
+    if (this.hqTab === 'products') return this.renderHQProductsTab(state);
+    if (this.hqTab === 'office') return this.renderHQOfficeTab(state);
+    return this.renderHQVCAuctionsTab(state);
+  }
+
+  private renderDataCenterContent(state: GameState): string {
+    const eco = computeEconomy(state);
+    const hasSingularityCore = (state.verticals['singularity_core'] || 0) > 0;
+    const progress = Math.min(100, Math.max(0, state.singularityProgress));
+    const boostCost = getSingularityBoostCost(state);
+    const canBoost =
+      hasSingularityCore &&
+      !state.singularityAchieved &&
+      state.computePetaflops >= boostCost.computeCost &&
+      state.cash >= boostCost.cashCost;
+
+    let singularityActionHtml = '';
+    if (state.singularityAchieved) {
+      singularityActionHtml = `
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <span class="lm-pill amber">👑🌌 SINGULARIDADE ALCANÇADA — RANKING GLOBAL #1!</span>
+          <button type="button" class="lm-btn cosmic" data-action="open-victory">
+            🏆 Abrir Tela da Singularidade / Prestige 2x
+          </button>
+        </div>
+      `;
+    } else if (hasSingularityCore) {
+      singularityActionHtml = `
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:0.8rem; color:#cbd5e1;">
+            A convergência avança automaticamente — ou injete Compute &amp; Capital para saltar <strong>+20%</strong> agora!
+          </div>
+          <button type="button" class="lm-btn cosmic" data-action="boost-singularity" ${canBoost ? '' : 'disabled'}>
+            ⚡ Acelerar Convergência da Singularidade (${boostCost.computeCost} PF + ${escapeHtml(formatMoney(boostCost.cashCost))})
+          </button>
+        </div>
+      `;
+    } else {
+      singularityActionHtml = `
+        <div style="font-size:0.81rem; color:#c4b5fd;">
+          🧭 <strong>Rota End-Game:</strong> Mega Data Center Próprio → Criar IA do Zero (Foundation Model) → <strong>PROJETO SINGULARIDADE (AGI)</strong>.
+        </div>
+      `;
+    }
+
+    const verticalsHtml = VERTICALS.map((v) => {
+      const lvl = state.verticals[v.id] || 0;
+      const cost = getVerticalCost(state, v.id);
+      const reqDef = v.requires ? VERTICALS.find((x) => x.id === v.requires) : undefined;
+      const reqMet = !v.requires || (state.verticals[v.requires] || 0) > 0;
+      const levelMet = state.level >= v.unlockLevel;
+      const canAfford = reqMet && levelMet && state.cash >= cost;
+      const isSingularity = v.category === 'singularity';
+
+      let btnLabel = lvl === 0 ? '🚀 Lançar Vertical' : `⬆️ Expandir (Nv.${lvl + 1})`;
+      if (!reqMet) {
+        btnLabel = `🔒 Requer ${reqDef ? reqDef.name : v.requires}`;
+      } else if (!levelMet) {
+        btnLabel = `🔒 Requer Nível ${v.unlockLevel}`;
+      } else if (isSingularity && lvl === 0) {
+        btnLabel = '🌌 INICIAR PROJETO SINGULARIDADE';
+      }
+
+      return `
+        <div class="lm-item-card${isSingularity ? ' singularity-card' : lvl > 0 ? ' active-owned' : !reqMet || !levelMet ? ' locked' : ''}">
+          <div>
+            <div class="lm-item-head">
+              <div>
+                <h4 class="lm-item-title">${escapeHtml(v.icon)} ${escapeHtml(v.name)}</h4>
+                <div class="lm-item-sub">${lvl > 0 ? `Operacional • Nível ${lvl}` : `Requer Nível ${v.unlockLevel}`}</div>
+              </div>
+              <span class="lm-pill ${lvl > 0 ? 'pos' : 'violet'}">${lvl > 0 ? `Nv.${lvl}` : 'NOVO'}</span>
+            </div>
+            <p class="lm-item-desc" style="margin-top:8px;">${escapeHtml(v.description)}</p>
+            <div class="lm-tags" style="margin-top:10px;">
+              <span class="lm-pill pos">+${escapeHtml(formatMoney(v.mrrPerSec))} MRR base/s</span>
+              ${v.computePerSec > 0 ? `<span class="lm-pill cyan">+${v.computePerSec} PF/s</span>` : ''}
+              <span class="lm-pill amber">+${escapeHtml(formatMoney(v.valuationBonus))} Val</span>
+              ${reqDef ? `<span class="lm-pill ${reqMet ? 'pos' : 'rose'}">${reqMet ? '✓' : '🔒'} ${escapeHtml(reqDef.name)}</span>` : ''}
+            </div>
+          </div>
+          <button
+            type="button"
+            class="lm-btn ${isSingularity ? 'cosmic' : 'primary'} full"
+            data-vertical-id="${escapeHtml(v.id)}"
+            ${canAfford ? '' : 'disabled'}
+          >
+            <span>${escapeHtml(btnLabel)}</span>
+            <span>${escapeHtml(formatMoney(cost))}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="lm-singularity-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#c4b5fd;">
+              PROJETO SINGULARIDADE • CONVERGÊNCIA AGI
+            </div>
+            <div style="font-family:'Space Grotesk', sans-serif; font-size:1.3rem; font-weight:900; color:#ffffff; margin-top:2px;">
+              🌌 SINGULARIDADE: ${progress.toFixed(1)}%
+            </div>
+          </div>
+          <div class="lm-tags">
+            <span class="lm-pill cyan">⚡ Compute: ${state.computePetaflops.toFixed(1)} PetaFLOPS (+${eco.computePerSec.toFixed(2)}/s)</span>
+            <span class="lm-pill pos">Verticais: +${escapeHtml(formatMoney(eco.verticalMrrPerSec))}/s</span>
+          </div>
+        </div>
+
+        <div class="lm-singularity-track">
+          <div class="lm-singularity-fill" style="width:${progress}%;"></div>
+        </div>
+
+        ${singularityActionHtml}
+      </div>
+
+      <div class="lm-section-heading">
+        <span>🏛️ Verticais do Império (Fintech, Chips, Data Center, Foundation Model &amp; AGI)</span>
+      </div>
+      <div class="lm-grid-2">${verticalsHtml}</div>
+    `;
+  }
+
+  private renderAirportContent(state: GameState): string {
+    const season = getSeasonFromMonth(state.month);
+    const monthName = MONTH_NAMES[state.month - 1] ?? `Mês ${state.month}`;
+    const zoneDef = ZONES.find((z) => z.id === state.currentZone) ?? ZONES[0];
+
+    return `
+      <div class="lm-banner cosmic">
+        <div>
+          <h4 class="lm-item-title" style="font-size:1.08rem;">✈️ Terminal do Jato Executivo — ${escapeHtml(zoneDef.name)}</h4>
+          <p class="lm-item-desc" style="margin-top:6px;">
+            Estação atual: <strong>${escapeHtml(monthName)} ${state.year} (${escapeHtml(season)})</strong>.
+            No Nível 30+, voe direto para <strong>Courchevel 1850</strong> (Alpes), <strong>Vale do Silício</strong> (Nv.35) e <strong>Shenzhen</strong> (Nv.40) para negociações milionárias!
+          </p>
+        </div>
+        <button type="button" class="lm-btn primary" data-action="open-travel">
+          🌍 Abrir Mapa Mundial
+        </button>
+      </div>
+      <div class="lm-grid-2">
+        <div class="lm-item-card">
+          <div>
+            <h4 class="lm-item-title">🌍 Destinos Internacionais</h4>
+            <p class="lm-item-desc" style="margin-top:6px;">
+              Acesse o Mapa Mundial completo, avance estações para o Inverno em Courchevel (+80% retorno) ou use atalhos de demonstração.
+            </p>
+          </div>
+          <button type="button" class="lm-btn primary" data-action="open-travel">✈️ Escolher Destino</button>
+        </div>
+        <div class="lm-item-card">
+          <div>
+            <h4 class="lm-item-title">🏆 Ranking Global &amp; Skills</h4>
+            <p class="lm-item-desc" style="margin-top:6px;">
+              Veja sua posição no leaderboard mundial (MMR ${Math.round(state.mmrScore)}) e distribua pontos de skill antes das mesas VIP.
+            </p>
+          </div>
+          <button type="button" class="lm-btn success" data-action="open-rank">🏆 Ver Ranking &amp; Skills</button>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderPhoneContent(state: GameState): string {
+    const eco = computeEconomy(state);
+    const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
+
+    const statusStrip = `
+      <div class="lm-banner" style="padding:10px 14px;">
+        <div class="lm-tags">
+          <span class="lm-pill pos">💵 ${escapeHtml(formatMoney(state.cash))}</span>
+          <span class="lm-pill cyan">📈 +${escapeHtml(formatMoney(eco.totalCashPerSec))}/s</span>
+          <span class="lm-pill amber">🏛️ Val: ${escapeHtml(formatMoney(state.valuation))}</span>
+          <span class="lm-pill violet">⚡ MMR: ${Math.round(state.mmrScore)}</span>
+          <span class="lm-pill">⚡ Energia: ${Math.round(state.energy)}/${state.maxEnergy}</span>
+          <span class="lm-pill ${state.stress >= 75 ? 'rose' : 'cyan'}">🧠 Estresse: ${Math.round(state.stress)}%</span>
+        </div>
+      </div>
+    `;
+
+    if (this.phoneTab === 'empresa') {
+      return `
+        ${statusStrip}
+        ${this.renderHQSubTabsBar()}
+        ${this.renderHQActiveBody(state)}
+      `;
+    }
+    if (this.phoneTab === 'imperio') {
+      return `
+        ${statusStrip}
+        ${this.renderDataCenterContent(state)}
+      `;
+    }
+    if (this.phoneTab === 'lifestyle') {
+      return `
+        ${statusStrip}
+        ${this.renderHomeContent(state)}
+        <div class="lm-section-heading" style="margin-top:8px;">
+          <span>🚗 Concessionária &amp; Garagem</span>
+        </div>
+        ${this.renderDealershipContent(state)}
+      `;
+    }
+
+    // 'atalhos'
+    return `
+      ${statusStrip}
+      <div class="lm-grid-2">
+        <div class="lm-item-card">
+          <div>
+            <h4 class="lm-item-title">🌍 Mapa Mundial &amp; Viagens</h4>
+            <p class="lm-item-desc" style="margin-top:6px;">
+              Voe para Courchevel, Vale do Silício e Shenzhen ou teste o modo demo.
+            </p>
+          </div>
+          <button type="button" class="lm-btn primary" data-action="open-travel">✈️ Abrir Mapa Mundial</button>
+        </div>
+
+        <div class="lm-item-card">
+          <div>
+            <h4 class="lm-item-title">🏆 Ranking Global &amp; Skills</h4>
+            <p class="lm-item-desc" style="margin-top:6px;">
+              Acompanhe seu MMR (${Math.round(state.mmrScore)}), valuation global e gaste ${state.skillPoints} ponto(s) de skill.
+            </p>
+          </div>
+          <button type="button" class="lm-btn success" data-action="open-rank">🏆 Abrir Ranking &amp; Skills</button>
+        </div>
+
+        <div class="lm-item-card">
+          <div>
+            <h4 class="lm-item-title">🪩 Balada Club Zero</h4>
+            <p class="lm-item-desc" style="margin-top:6px;">
+              Alivie o estresse (${Math.round(state.stress)}%), faça networking VIP ou jogue o Dilema do Prisioneiro!
+            </p>
+          </div>
+          <button type="button" class="lm-btn neon" data-switch-mode="club">🪩 Entrar na Club Zero</button>
+        </div>
+
+        <div class="lm-item-card">
+          <div>
+            <h4 class="lm-item-title">${escapeHtml(starter.icon)} Dossiê do Founder</h4>
+            <p class="lm-item-desc" style="margin-top:6px;">
+              Arquétipo: <strong>${escapeHtml(starter.name)}</strong> (${escapeHtml(starter.element)}).
+            </p>
+            <div class="lm-tags" style="margin-top:8px;">
+              <span class="lm-pill amber">Equity: ${state.equity.toFixed(1)}%</span>
+              <span class="lm-pill cyan">Guanxi: ${Math.round(state.guanxi)}/100</span>
+              <span class="lm-pill violet">Clout: ${state.clout}</span>
+              <span class="lm-pill pos">Prestige: x${eco.prestigeMult}</span>
+            </div>
+          </div>
+          <span class="lm-pill">${state.completedDeals.length} Deals • ${state.completedAuctions.length}/3 Rodadas VC</span>
+        </div>
+      </div>
+    `;
+  }
+
+  private renderVictoryContent(state: GameState): string {
+    const nextPrestigeMult = Math.pow(2, state.prestigeCount + 1);
+    return `
+      <div class="lm-victory-hero">
+        <div style="font-size:3.2rem; line-height:1;">👑🌌</div>
+        <h2 class="lm-victory-title">🌌 A SINGULARIDADE FOI ALCANÇADA</h2>
+        <p style="margin:0 auto; max-width:620px; font-size:0.98rem; line-height:1.55; color:#e2e8f0;">
+          <strong>Todas as startups rivais foram absorvidas! Você venceu o Ranking Global #1!</strong><br/>
+          Da kitnet com $150 e o Claude Code aberto até comandar uma inteligência artificial geral de escala trilionária com a <strong>${escapeHtml(state.startupName)}</strong>.
+        </p>
+
+        <div class="lm-victory-stats">
+          <div class="lm-victory-stat">
+            <div class="lm-victory-stat-label">Valuation Final</div>
+            <div class="lm-victory-stat-val" style="color:#4ade80;">${escapeHtml(formatMoney(state.valuation))}</div>
+          </div>
+          <div class="lm-victory-stat">
+            <div class="lm-victory-stat-label">MMR Competitivo</div>
+            <div class="lm-victory-stat-val" style="color:#c4b5fd;">⚡ ${Math.round(state.mmrScore)}</div>
+          </div>
+          <div class="lm-victory-stat">
+            <div class="lm-victory-stat-label">Compute Acumulado</div>
+            <div class="lm-victory-stat-val" style="color:#7dd3fc;">${state.computePetaflops.toFixed(0)} PF</div>
+          </div>
+          <div class="lm-victory-stat">
+            <div class="lm-victory-stat-label">Nível do Founder</div>
+            <div class="lm-victory-stat-val">Nv. ${state.level}</div>
+          </div>
+          <div class="lm-victory-stat">
+            <div class="lm-victory-stat-label">Equity Preservado</div>
+            <div class="lm-victory-stat-val" style="color:#fde68a;">${state.equity.toFixed(1)}%</div>
+          </div>
+          <div class="lm-victory-stat">
+            <div class="lm-victory-stat-label">Próximo Prestige</div>
+            <div class="lm-victory-stat-val" style="color:#f472b6;">${nextPrestigeMult}x Global</div>
+          </div>
+        </div>
+
+        <div class="lm-victory-actions">
+          <button type="button" class="lm-btn cosmic" style="padding:13px 22px; font-size:0.95rem;" data-action="victory-prestige">
+            🔄 Novo Ciclo Serial Founder (Prestige ${nextPrestigeMult}x)
+          </button>
+          <button type="button" class="lm-btn ghost" style="padding:13px 22px; font-size:0.92rem;" data-action="victory-continue">
+            🚗 Continuar Explorando a Cidade
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  private render(): void {
+    if (!this.overlay || !this.state || !this.mode) return;
+
+    const state = this.state;
+    const mode = this.mode;
+    const meta = this.getHeaderMeta(mode, state);
+
+    let topTabsHtml = '';
+    if (mode === 'hq') {
+      topTabsHtml = `
+        <div class="lm-tabs">
+          <button type="button" class="lm-tab-btn${this.hqTab === 'team' ? ' active' : ''}" data-hq-tab="team">👥 Time (SDRs &amp; Closers)</button>
+          <button type="button" class="lm-tab-btn${this.hqTab === 'products' ? ' active' : ''}" data-hq-tab="products">🤖 IA Stack (Produtos)</button>
+          <button type="button" class="lm-tab-btn${this.hqTab === 'office' ? ' active' : ''}" data-hq-tab="office">🏢 Evoluir Prédio HQ</button>
+          <button type="button" class="lm-tab-btn${this.hqTab === 'vc' ? ' active' : ''}" data-hq-tab="vc">💰 Leilões de VC</button>
+        </div>
+      `;
+    } else if (mode === 'phone') {
+      topTabsHtml = `
+        <div class="lm-tabs">
+          <button type="button" class="lm-tab-btn${this.phoneTab === 'empresa' ? ' active' : ''}" data-phone-tab="empresa">🏢 Empresa (Time/IA/VC)</button>
+          <button type="button" class="lm-tab-btn${this.phoneTab === 'imperio' ? ' active' : ''}" data-phone-tab="imperio">🌌 Império &amp; Singularidade</button>
+          <button type="button" class="lm-tab-btn${this.phoneTab === 'lifestyle' ? ' active' : ''}" data-phone-tab="lifestyle">🚗 Carros &amp; Casas</button>
+          <button type="button" class="lm-tab-btn${this.phoneTab === 'atalhos' ? ' active' : ''}" data-phone-tab="atalhos">🗺️ Mapa / Ranking / Club</button>
+        </div>
+      `;
+    }
+
+    let bodyHtml = '';
+    switch (mode) {
+      case 'home':
+        bodyHtml = this.renderHomeContent(state);
+        break;
+      case 'dealership':
+        bodyHtml = this.renderDealershipContent(state);
+        break;
+      case 'club':
+        bodyHtml = this.renderClubContent(state);
+        break;
+      case 'hq':
+        bodyHtml = this.renderHQActiveBody(state);
+        break;
+      case 'datacenter':
+        bodyHtml = this.renderDataCenterContent(state);
+        break;
+      case 'airport':
+        bodyHtml = this.renderAirportContent(state);
+        break;
+      case 'phone':
+        bodyHtml = this.renderPhoneContent(state);
+        break;
+      case 'victory':
+        bodyHtml = this.renderVictoryContent(state);
+        break;
+    }
+
+    this.overlay.innerHTML = `
+      <div class="lm-card ${meta.themeClass}" role="dialog" aria-modal="true" aria-label="${escapeHtml(meta.title)}">
+        <div class="lm-header">
+          <div class="lm-title-group">
+            <div class="lm-title-icon">${meta.icon}</div>
+            <div>
+              <h3 class="lm-title">${escapeHtml(meta.title)}</h3>
+              <div class="lm-subtitle">${escapeHtml(meta.subtitle)}</div>
+            </div>
+          </div>
+          <div class="lm-header-right">
+            <span class="lm-cash-pill">💵 ${escapeHtml(formatMoney(state.cash))}</span>
+            <button type="button" class="lm-close-btn" data-action="close" aria-label="Fechar">✕</button>
+          </div>
+        </div>
+        ${topTabsHtml}
+        <div class="lm-body">${bodyHtml}</div>
+      </div>
+    `;
+
+    this.bindEvents();
+  }
+
+  private bindEvents(): void {
+    if (!this.overlay || !this.state) return;
+    const state = this.state;
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-action="close"]').forEach((btn) => {
+      btn.addEventListener('click', () => this.close());
+    });
+
+    // Sub-tabs
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-hq-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.hqTab as HQSubTab | undefined;
+        if (next && next !== this.hqTab) {
+          this.hqTab = next;
+          this.render();
+        }
+      });
+    });
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-phone-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.phoneTab as PhoneTab | undefined;
+        if (next && next !== this.phoneTab) {
+          this.phoneTab = next;
+          this.render();
+        }
+      });
+    });
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-switch-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.switchMode as LandmarkId | undefined;
+        if (next) {
+          this.mode = next;
+          this.lastClubOutcome = null;
+          this.render();
+        }
+      });
+    });
+
+    // Home actions
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="rest-home"]')?.addEventListener('click', () => {
+      const res = restAtHome(state);
+      this.callbacks?.onToast(
+        '🛌 Descanso Revigorante!',
+        `Energia +${res.energyRestored} • Estresse -${res.stressReduced}% (${res.homeName}).`
+      );
+      this.callbacks?.onStateMutated();
+      this.render();
+    });
+
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="upgrade-home"]')?.addEventListener('click', () => {
+      if (upgradeHome(state)) {
+        const home = HOMES[state.homeTier] ?? HOMES[0];
+        this.callbacks?.onToast('🏠 Nova Residência!', `Você se mudou para ${home.name}!`);
+        this.callbacks?.onStateMutated();
+        this.render();
+      }
+    });
+
+    // Dealership actions
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-car-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const carId = btn.dataset.carId;
+        if (!carId) return;
+        const res = buyOrEquipCar(state, carId);
+        if (res.ok) {
+          this.callbacks?.onCarEquipped();
+          this.callbacks?.onToast(
+            res.action === 'bought' ? '🚗 Carro Comprado!' : '🔑 Carro Equipado!',
+            `${res.carName ?? carId} pronto na rua! Pressione [F] perto dele para dirigir.`
+          );
+          this.callbacks?.onStateMutated();
+          this.render();
+        } else if (res.reason) {
+          this.callbacks?.onToast('🚗 Concessionária', res.reason);
+        }
+      });
+    });
+
+    // Club Zero actions
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-club-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.clubAction as ClubAction | undefined;
+        if (!act) return;
+        const outcome = resolveClubActivity(state, act);
+        this.lastClubOutcome = outcome;
+        this.callbacks?.onToast(outcome.title, outcome.detail);
+        this.callbacks?.onStateMutated();
+        this.render();
+      });
+    });
+
+    // HQ actions
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-hire-role]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const roleId = btn.dataset.hireRole;
+        if (roleId && hireRole(state, roleId)) {
+          const role = TEAM_ROLES.find((r) => r.id === roleId);
+          this.callbacks?.onToast('👥 Novo Talento!', `${role?.name ?? roleId} entrou para o time.`);
+          this.callbacks?.onStateMutated();
+          this.render();
+        }
+      });
+    });
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-upgrade-product]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const prodId = btn.dataset.upgradeProduct;
+        if (prodId && upgradeProduct(state, prodId)) {
+          const prod = AI_PRODUCTS.find((p) => p.id === prodId);
+          this.callbacks?.onToast('🤖 IA Stack Evoluída!', `${prod?.name ?? prodId} atualizado.`);
+          this.callbacks?.onStateMutated();
+          this.render();
+        }
+      });
+    });
+
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="upgrade-office"]')?.addEventListener('click', () => {
+      if (upgradeOffice(state)) {
+        const office = OFFICE_TIERS[state.officeTier] ?? OFFICE_TIERS[0];
+        this.callbacks?.onToast('🏢 Novo Prédio HQ!', `Sua empresa agora opera em ${office.name}!`);
+        this.callbacks?.onStateMutated();
+        this.render();
+      }
+    });
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-vc-round]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const roundId = btn.dataset.vcRound;
+        const offerIdx = Number(btn.dataset.vcOffer);
+        if (!roundId || Number.isNaN(offerIdx)) return;
+        const res = acceptVCOffer(state, roundId, offerIdx);
+        if (res.ok) {
+          this.callbacks?.onToast(
+            `💰 Term Sheet Assinado — ${res.vcName ?? 'VC'}`,
+            `+${formatMoney(res.cash ?? 0)} • -${res.equityCost ?? 0}% Equity • +${res.distBonus ?? 0}x Distribuição!`
+          );
+          this.callbacks?.onStateMutated();
+          this.render();
+        } else if (res.reason) {
+          this.callbacks?.onToast('💰 Leilão VC', res.reason);
+        }
+      });
+    });
+
+    // Data Center / Verticals / Singularity
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-vertical-id]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const vId = btn.dataset.verticalId;
+        if (!vId) return;
+        const res = openVertical(state, vId);
+        if (res.ok) {
+          this.callbacks?.onToast(
+            '🏛️ Vertical Expandida!',
+            `${res.verticalName ?? vId} agora está no Nível ${res.level ?? 1}!`
+          );
+          this.callbacks?.onStateMutated();
+          this.render();
+        } else if (res.reason) {
+          this.callbacks?.onToast('🏛️ Império', res.reason);
+        }
+      });
+    });
+
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="boost-singularity"]')?.addEventListener('click', () => {
+      const res = boostSingularity(state);
+      if (res.ok) {
+        this.callbacks?.onStateMutated();
+        if (res.singularityCompleted) {
+          this.callbacks?.onToast(
+            '🌌 SINGULARIDADE ALCANÇADA!',
+            'Todas as startups rivais foram absorvidas! Você venceu o Ranking Global #1!'
+          );
+          this.callbacks?.onSingularityVictory();
+        } else {
+          this.callbacks?.onToast(
+            '⚡ Convergência Acelerada!',
+            `Projeto Singularidade avançou para ${res.progress.toFixed(0)}%!`
+          );
+          this.render();
+        }
+      } else if (res.reason) {
+        this.callbacks?.onToast('🌌 Singularidade', res.reason);
+      }
+    });
+
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="open-victory"]')?.addEventListener('click', () => {
+      const cb = this.callbacks;
+      if (cb) {
+        this.openSingularityVictory(
+          state,
+          () => cb.onPrestige(),
+          () => cb.onClose()
+        );
+      }
+    });
+
+    // Travel / Rank quick launchers
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-action="open-travel"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cb = this.callbacks;
+        this.close();
+        cb?.onOpenTravel();
+      });
+    });
+
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-action="open-rank"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cb = this.callbacks;
+        this.close();
+        cb?.onOpenRank();
+      });
+    });
+
+    // Victory screen actions
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="victory-prestige"]')?.addEventListener('click', () => {
+      const onPrestige = this.victoryOnPrestige ?? this.callbacks?.onPrestige ?? null;
+      triggerPrestigeCycle(state);
+      this.teardownDom();
+      this.mode = null;
+      this.state = null;
+      this.callbacks = null;
+      this.victoryOnPrestige = null;
+      this.victoryOnContinue = null;
+      onPrestige?.();
+    });
+
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="victory-continue"]')?.addEventListener('click', () => {
+      this.close();
+    });
+  }
+}
