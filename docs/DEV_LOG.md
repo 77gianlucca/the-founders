@@ -64,7 +64,15 @@ descartada; `rentFailed` calculado e ignorado.
   a camada de harmonização em main.css usa `html body …` para ganhar especificidade.
 - **Toasts:** `src/ui/Toasts.ts` (`ToastManager`). Tom inferido do emoji/título (`TONE_RULES`,
   ordem importa); máx. 4; dedupe por título em 2,5 s. Sempre texto puro (textContent).
-- **Sistemas de jogo** extraídos de `World3D.ts`/`state.ts` vão para `src/game/systems/` (ainda não existe).
+- **Sistemas de jogo** ficam em `src/game/systems/`: `WorldSync` (rede/evento macro, estado de sessão,
+  NÃO vai para o save), `Rent` (aluguel + strikes), `TrustLedger` (PD repetido), `Payroll` (burn + funil).
+  `state.ts` continua sendo a fachada (tickState/computeEconomy chamam os sistemas).
+- **Economia líquida x bruta:** `ComputedEconomy.totalCashPerSec` = bruto (base de MRR/valuation);
+  `netCashPerSec` = bruto − `burnPerSec` é o que entra no caixa (tick e HUD).
+- **Notificações do jogo:** resultados de `state.ts` trazem `title` em texto puro + `NoticeMeta`
+  (`icon` = nome de ícone, `tone`). Nunca emoji em texto novo.
+- **Saves:** `loadState` faz `{...base, ...parsed}` + sanitização campo a campo. Campo novo = default em
+  `createInitialState` + sanitizar no load (ver `rentStrikes`, `trust`).
 - **Geração procedural do mundo:** `src/world/BuildKit.ts` (BoxBatch = caixas mescladas com UV em
   unidades de mundo; `makeInstanced`; `mergePainted` = props multi-cor com cor por vértice; PRNG
   `mulberry32` com seed fixa). `CityDistricts.ts` = cidade (lotes, anel externo, props);
@@ -149,6 +157,12 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `3a3605c` | **perf:** `BuildKit.mergeStaticByMaterial` — carros (~59 → ~26 draw calls), SUVs e iates mesclados por material, visual idêntico. |
 | 2026-12-17 | `7f2a35f` | **fix(ui):** revisão de estabilidade (data-action no patch, blur do celular ao fechar, rAF da negociação, timer do Espaço, foco no banner de invasão). |
 | 2026-12-17 | `8c947a5` | **fix:** com modal aberto, WASD/E/F não agem no mundo (`World3D.setInputBlocked`, chamado por main.ts todo frame). |
+| 2026-12-17 | `031832c` | **visual:** carroceria/cabine dos carros com arestas chanfradas e tumblehome (`BuildKit.chamferBoxGeometry`, mesmas dimensões externas). |
+| 2026-12-17 | `5afd0b0` | **mmo:** `src/game/systems/WorldSync.ts` — evento macro na economia (`mrrMult` no globalMult; `gpuCostMult` nas verticais de compute e no boost), ranking global + Feed da Rede no Rank, chip de rede na HUD, backoff offline. |
+| 2026-12-17 | `1410b43` / `ab129ee` | **sistema:** aluguel extraído para `systems/Rent.ts`; atrasos viram strikes (aviso 1/3, despejo no 3º). Save: `rentStrikes`. |
+| 2026-12-17 | `bbee7f3` | **sistema:** Singularidade absorve rivais (sem invasões de rivais, Central de Invasões bloqueada, rivais violeta "ABSORVIDA"). |
+| 2026-12-17 | `595a070` | **sistema:** `systems/TrustLedger.ts` — Dilema do Prisioneiro repetido com 4 frequentadores (TFT/Grim/Generoso/Oportunista), Trust score, Margem Predatória. Save: `trust`. |
+| 2026-12-17 | `01308be` | **sistema:** `systems/Payroll.ts` — burn superlinear do time (líquido no caixa) + funil SDR→Closer no HQ. |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -194,19 +208,36 @@ descartada; `rentFailed` calculado e ignorado.
 
 ## Fila de próximas tarefas (ordem de prioridade)
 
-> Fase 1 (identidade visual, ícones, HUD, celular, CSS v1, emojis no código) está **concluída**.
-> Itens antigos das filas anteriores foram feitos ou absorvidos (ver histórico).
+> Fase 1 concluída. Fase 2 em andamento (feitos: MMO/WorldSync, aluguel, Singularidade absorve
+> rivais, Trust Ledger/Tit-for-Tat, burn + funil SDR/Closer).
 
-1. Carros: silhuetas melhores (chanfro nas arestas superiores, cabine com "tumblehome").
-2. **Fase 2 — MMORPG:** chamar `fetchWorldState()` (ranking global/feed) e aplicar a resposta de
-   `syncStateToBackend` (eventos macro `mrrMult`/`gpuCostMult` na economia), com fallback offline.
-3. Fase 2 — consequências: aluguel atrasado (`rentFailed`), Singularidade absorvendo rivais.
-4. Fase 2 — Trust Ledger, Hats com efeitos, Tit-for-Tat dos rivais, Valuation/burn superlinear,
-   SDR/Closer, micro-loop, Prestige/Legacy Points, Data Center/Foundation Model, puzzles.
-5. Teclas E/F ouvidas em World3D e main.ts (há debounce) — unificar.
-6. Bundle ~930 kB: code-split dos modais (dynamic import).
+1. Valuation: Φ_macro (evento de mercado) + termo de crescimento MoM (com teto) — bíblia §3.2.
+2. Prestige / Serial Founder com **Legacy Points** permanentes e perks (bíblia §5.2).
+3. Hats: efeitos narrativos/mecânicos extras (ex.: Hat muda confiança em hubs; Black Hat e o Ledger).
+4. Micro-loop: recompensas variáveis no Claude Code (commit crítico), feedback claro.
+5. Data Center / Foundation Model: progressão visível (painel de compute, depreciação de GPU?).
+6. Puzzles de negociação: mais variedade/feedback.
+7. Teclas E/F ouvidas em World3D e main.ts (há debounce) — unificar. Bundle ~950 kB: code-split.
 
 ## Checklist de teste manual no navegador
+
+### Fase 2 (sistemas)
+- [ ] Sem servidor: chip "OFFLINE" na HUD (cinza); Rank mostra aviso "Rede offline"; nada quebra;
+      console não fica cuspindo erro a cada 4 s (backoff de 30 s).
+- [ ] Com `npm run server`: chip "REDE · MRR +25%" (ou GPU +30%) com tooltip do evento; toast
+      "Evento global: …" ao conectar/mudar; Rank lista founders da rede (pílula REDE) e o Feed.
+      Em "Escassez de GPUs", verticais Chips/Data Center/Foundation/Singularidade ficam 30% mais caras.
+- [ ] Aluguel: deixar o caixa < aluguel por 1 mês → toast "Aluguel atrasado (1/3)", HUD "ALUGUEL 1/3";
+      2º mês → "Aviso de despejo (2/3)" (-5 Clout); 3º → "DESPEJADO!" e volta uma residência
+      (na kitnet: energia cai para 15). Pagar um mês zera o contador.
+- [ ] Singularidade (botão AGI em dev): rivais no mundo ficam violeta, etiqueta "AGI" e
+      "… • ABSORVIDA", falas novas; botão de invasão vira "Rivais absorvidos pela sua AGI".
+- [ ] Club › Mesa Secreta: mostra "Na mesa" (@handle), perfil, memória, Trust x/100 e histórico CD/DC;
+      trair alguém que cooperou → "Margem Predatória" e Term Sheets no HQ com "+2 reputação".
+      Voltar ao mesmo rival (a cada 4 rodadas): Tit-for-Tat (@thiago.uno) devolve a sua jogada.
+- [ ] Negociação: com Trust alto aparece "Reputação +N" ao lado de Confiança e a barra começa maior.
+- [ ] HQ › Time: barra do funil; com muitos SDRs e poucos Closers aparece o aviso de gargalo; pílula
+      "Burn do time" vermelha. HUD mostra líquido/s (tooltip com bruto e burn).
 
 ### Revisão de estabilidade / Fase 1 final (execução 2026-12-17, parte 2)
 - [ ] Modais: textos secundários em cinza-esverdeado (não mais azulado); hierarquia de títulos/
