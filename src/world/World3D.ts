@@ -85,7 +85,17 @@ interface RivalEntity {
   chatLines: string[];
   chatTimer: number;
   activeChat: string;
+  /** Absorvido pela Singularidade do jogador (visual violeta, fala diferente). */
+  absorbed?: boolean;
 }
+
+/** Falas de rivais depois de absorvidos pela Singularidade. */
+const ABSORBED_CHAT = [
+  'Meus pesos agora rodam no seu cluster.',
+  'Fui absorvido. Somos um só modelo agora.',
+  'Sincronizando com a Singularidade...',
+  'Minha startup virou um parâmetro da sua AGI.',
+];
 
 interface CarRig {
   group: THREE.Group;
@@ -4550,6 +4560,26 @@ export class World3D {
     });
   }
 
+  /**
+   * Singularidade: o rival vira parte da AGI do jogador. O material de tecido dos personagens usa
+   * cor por vértice, então tingir `material.color` deixa o corpo inteiro violeta ("holograma")
+   * sem reconstruir a malha; um leve emissivo destaca à noite.
+   */
+  private absorbRival(r: RivalEntity): void {
+    r.absorbed = true;
+    r.chatLines = ABSORBED_CHAT;
+    r.activeChat = '';
+    r.rig.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const m = o.material;
+      if (m instanceof THREE.MeshStandardMaterial) {
+        m.color.multiply(new THREE.Color(0xc9b3ff));
+        m.emissive.set(0x6d28d9);
+        m.emissiveIntensity = Math.max(m.emissiveIntensity, 0.32);
+      }
+    });
+  }
+
   private getNearestInteractableNPC(): DealNPCDef | null {
     const activePos = this.inCar ? this.carPos : this.playerPos;
     let best: DealNPCDef | null = null;
@@ -5143,6 +5173,7 @@ export class World3D {
 
     const wanderRange = this.currentZone === 'city' ? 22 : 11;
     for (const r of this.rivals) {
+      if (this.latestState?.singularityAchieved && !r.absorbed) this.absorbRival(r);
       r.waitTimer -= dt;
       const pos = r.rig.group.position;
       this.tmpVecA.copy(r.target).sub(pos);
@@ -5321,8 +5352,8 @@ export class World3D {
         visible: proj.visible,
         kind: 'rival',
         title: r.handle,
-        subtitle: r.startup,
-        badge: `LV.${r.level}`,
+        subtitle: r.absorbed ? `${r.startup} • ABSORVIDA` : r.startup,
+        badge: r.absorbed ? 'AGI' : `LV.${r.level}`,
         chatBubble: r.activeChat || undefined,
         dist: Math.hypot(rp.x - activePos.x, rp.z - activePos.z),
       });

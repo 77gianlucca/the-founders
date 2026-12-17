@@ -1945,6 +1945,8 @@ export class CyberSecurityModal {
 
     const isJailed = state.jailSeconds > 0;
     const lowEnergy = state.energy < 12;
+    // Singularidade: rivais viraram parte da AGI do jogador (launchInvasion também bloqueia).
+    const absorbed = state.singularityAchieved;
 
     return `
       ${reportHtml}
@@ -1982,9 +1984,9 @@ export class CyberSecurityModal {
           type="button"
           class="cs-btn danger"
           data-action="launch-invasion"
-          ${isJailed || lowEnergy ? 'disabled' : ''}
+          ${isJailed || lowEnergy || absorbed ? 'disabled' : ''}
         >
-          ${isJailed ? `${icon('police')} Preso pela PF` : lowEnergy ? `${icon('energy')} Energia Insuficiente` : `${icon('skull')} EXECUTAR INVASÃO`}
+          ${absorbed ? `${icon('singularity')} Rivais absorvidos pela sua AGI` : isJailed ? `${icon('police')} Preso pela PF` : lowEnergy ? `${icon('energy')} Energia Insuficiente` : `${icon('skull')} EXECUTAR INVASÃO`}
         </button>
       </div>
     `;

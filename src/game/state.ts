@@ -856,6 +856,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
 
     if (
       !state.activeThreat &&
+      !state.singularityAchieved &&
       threatCooldown <= 0 &&
       state.valuation > 500_000 &&
       secPower === 0 &&
@@ -892,7 +893,7 @@ export function tickState(state: GameState, dt: number): TickEvents {
         state.activeThreat = audit;
         threatSpawned = audit;
         threatCooldown = 36;
-      } else if (state.valuation > 250_000 && exposure > 15 && state.cash > 2000) {
+      } else if (!state.singularityAchieved && state.valuation > 250_000 && exposure > 15 && state.cash > 2000) {
         const hackProb = (0.008 + (exposure / 100) * 0.016) * clampedDt;
         if (Math.random() < hackProb) {
           const hack: ActiveThreat = {
@@ -929,7 +930,8 @@ export function tickState(state: GameState, dt: number): TickEvents {
         state.activeThreat = raid;
         threatSpawned = raid;
         threatCooldown = 28;
-      } else if (threatCooldown <= 0 && state.cash > 1500) {
+      } else if (!state.singularityAchieved && threatCooldown <= 0 && state.cash > 1500) {
+        // (rivais absorvidos pela Singularidade não atacam mais; a PF continua existindo)
         const blackHackProb = (0.015 + (exposure / 100) * 0.02) * clampedDt;
         if (Math.random() < blackHackProb) {
           const hack: ActiveThreat = {
@@ -1089,6 +1091,22 @@ export function launchInvasion(
       title: 'Operação Bloqueada na Cela',
       detail:
         'Você está detido pela Polícia Federal! Pague a fiança ou aguarde a liberação antes de invadir rivais.',
+      cashStolen: 0,
+      heatAdded: 0,
+      heatGained: 0,
+      xpGained: 0,
+    };
+  }
+
+  // Singularidade: todas as startups rivais foram absorvidas pela sua AGI — não há o que invadir.
+  if (state.singularityAchieved) {
+    return {
+      ok: false,
+      success: false,
+      title: 'Rival já absorvido',
+      icon: 'singularity',
+      tone: 'singularity',
+      detail: 'Depois da Singularidade, os rivais rodam dentro da sua AGI. Não existe mais alvo externo.',
       cashStolen: 0,
       heatAdded: 0,
       heatGained: 0,
