@@ -724,3 +724,17 @@
 .ib-hist li { color: var(--hx-text); line-height: 1.4; }
 .ib-hist li span { color: var(--hx-text-dim); }
 .qa-note { font-size: 10.5px; color: var(--hx-text-dim); line-height: 1.35; }
+
+/* ---------- Responsivo (Fase 3): janelas baixas (~460 px) e estreitas ---------- */
+@media (max-height: 600px) {
+  .ph-device { height: calc(100dvh - 12px); padding: 6px; border-radius: 34px; }
+  .ph-screen { border-radius: 28px; }
+}
+@media (max-height: 600px) and (min-width: 700px) {
+  /* Em janela baixa e larga, o celular fica mais largo para mostrar mais linhas por tela. */
+  .ph-device { width: 380px; }
+}
+@media (max-width: 420px) {
+  .ph-device { width: calc(100vw - 12px); padding: 6px; border-radius: 34px; }
+  .ph-screen { border-radius: 28px; }
+}

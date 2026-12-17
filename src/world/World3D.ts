@@ -4612,6 +4612,62 @@ export class World3D {
 
   // ==================== MAIN UPDATE LOOP (60 FPS) ====================
 
+  // ---------- Qualidade adaptativa (Fase 3: performance) ----------
+  // Mede o FPS em janelas de 2 s. Abaixo de 40 FPS por duas janelas seguidas, desce um degrau:
+  // resolução interna menor e sombras atualizadas a cada 2 frames. Acima de 57 FPS por 5 janelas,
+  // sobe um degrau. Aba em segundo plano (dt enorme) não conta.
+  private static readonly QUALITY_STEPS = [
+    { ratio: 2, shadowEvery: 1 },
+    { ratio: 1.5, shadowEvery: 1 },
+    { ratio: 1.25, shadowEvery: 2 },
+    { ratio: 1, shadowEvery: 2 },
+  ];
+  private qualityLevel = 0;
+  private qWindowTime = 0;
+  private qWindowFrames = 0;
+  private qSlow = 0;
+  private qFast = 0;
+  private qFrame = 0;
+
+  private adaptQuality(dt: number): void {
+    const steps = World3D.QUALITY_STEPS;
+    this.qFrame++;
+    const step = steps[this.qualityLevel];
+    // Sombras: com shadowEvery 2, o mapa de sombra só é refeito em frames pares.
+    this.renderer.shadowMap.autoUpdate = step.shadowEvery === 1;
+    if (step.shadowEvery > 1 && this.qFrame % step.shadowEvery === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (dt > 0.25 || document.hidden) return;
+    this.qWindowTime += dt;
+    this.qWindowFrames++;
+    if (this.qWindowTime < 2) return;
+    const fps = this.qWindowFrames / this.qWindowTime;
+    this.qWindowTime = 0;
+    this.qWindowFrames = 0;
+    if (fps < 40) {
+      this.qSlow++;
+      this.qFast = 0;
+    } else if (fps > 57) {
+      this.qFast++;
+      this.qSlow = 0;
+    } else {
+      this.qSlow = 0;
+      this.qFast = 0;
+    }
+    let next = this.qualityLevel;
+    if (this.qSlow >= 2 && next < steps.length - 1) next++;
+    else if (this.qFast >= 5 && next > 0) next--;
+    if (next === this.qualityLevel) return;
+    this.qualityLevel = next;
+    this.qSlow = 0;
+    this.qFast = 0;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, steps[next].ratio));
+  }
+
+  /** Nível atual de qualidade (0 = máximo). Usado pelo contador de FPS da HUD. */
+  public getQualityLevel(): number {
+    return this.qualityLevel;
+  }
+
   public update(dt: number, elapsed: number, state: GameState): { labels: LabelData[]; telemetry: WorldTelemetry } {
     this.latestState = state;
     const safeDt = Math.min(dt, 0.05);
@@ -4702,6 +4758,7 @@ export class World3D {
     this.updateWindowGlow(singRatioForSky);
 
     // 8. Render Frame
+    this.adaptQuality(dt);
     this.renderer.render(this.scene, this.camera);
 
     // 9. Telemetry & 2D Screen Labels

@@ -151,6 +151,8 @@ class TheFoundersApp {
         this.renderHUD();
       },
     });
+    // Só em dev: alça para inspecionar a cena pelo console (draw calls, contagem de meshes).
+    if (import.meta.env.DEV) (window as unknown as { __world?: unknown }).__world = this.world;
 
     this.buildBaseHUD();
     this.world.syncZone(this.state, true);
