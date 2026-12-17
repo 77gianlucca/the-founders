@@ -2,6 +2,8 @@
 
 > Leia isto PRIMEIRO. Continue da "Fila de próximas tarefas". Atualize ao fim de cada ciclo.
 > Validação: `npm run build` (tsc + vite). Nunca `npm run dev` no agente (não termina).
+> Lógica de jogo sem navegador: `npx esbuild tools/sim-headless.ts --bundle --platform=node --outfile=/tmp/sim.cjs && node /tmp/sim.cjs`
+> (simula jogo novo, ticks, contratações, Dilema do Prisioneiro, save antigo e Prestige).
 > Commits: um por melhoria, mensagem em pt-BR. NÃO commitar `package.json`, `package-lock.json`,
 > `prompts/` e `scripts/` — são alterações do usuário (harness do agente).
 
@@ -163,6 +165,9 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `bbee7f3` | **sistema:** Singularidade absorve rivais (sem invasões de rivais, Central de Invasões bloqueada, rivais violeta "ABSORVIDA"). |
 | 2026-12-17 | `595a070` | **sistema:** `systems/TrustLedger.ts` — Dilema do Prisioneiro repetido com 4 frequentadores (TFT/Grim/Generoso/Oportunista), Trust score, Margem Predatória. Save: `trust`. |
 | 2026-12-17 | `01308be` | **sistema:** `systems/Payroll.ts` — burn superlinear do time (líquido no caixa) + funil SDR→Closer no HQ. |
+| 2026-12-17 | `f2d1ea7` | **sistema:** `systems/Valuation.ts` — múltiplo com crescimento MoM (EMA, teto 8%/mês → +24%) e Φ_macro [0.7, 1.4]. Save: `growth`. |
+| 2026-12-17 | `2af42d8` | **sistema:** `systems/Legacy.ts` — Legacy Points no Prestige + 5 perks permanentes (aba Skills). Ledger e legado sobrevivem ao Prestige. Save: `legacy` (retroativo 500 LP/ciclo). |
+| 2026-12-17 | `8837c5c` | **balance:** carência de aluguel < Nv. 3 e despejo na kitnet sem cortar energia (achado da simulação headless `tools/sim-headless.ts`). |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -211,8 +216,7 @@ descartada; `rentFailed` calculado e ignorado.
 > Fase 1 concluída. Fase 2 em andamento (feitos: MMO/WorldSync, aluguel, Singularidade absorve
 > rivais, Trust Ledger/Tit-for-Tat, burn + funil SDR/Closer).
 
-1. Valuation: Φ_macro (evento de mercado) + termo de crescimento MoM (com teto) — bíblia §3.2.
-2. Prestige / Serial Founder com **Legacy Points** permanentes e perks (bíblia §5.2).
+1. ~~Valuation~~ e ~~Legacy Points~~ (feitos).
 3. Hats: efeitos narrativos/mecânicos extras (ex.: Hat muda confiança em hubs; Black Hat e o Ledger).
 4. Micro-loop: recompensas variáveis no Claude Code (commit crítico), feedback claro.
 5. Data Center / Foundation Model: progressão visível (painel de compute, depreciação de GPU?).
@@ -222,6 +226,14 @@ descartada; `rentFailed` calculado e ignorado.
 ## Checklist de teste manual no navegador
 
 ### Fase 2 (sistemas)
+- [ ] HQ › VC: pílula "Crescimento x%/mês (+y% no múltiplo)" sobe quando o MRR cresce mês a mês;
+      com servidor em "Sand Hill Road Frenzy", pílula "Mercado +20%" e valuation maior.
+- [ ] Singularidade: card "Legacy Points no Exit +N LP". Após o Prestige, aba Skills mostra
+      "Legado do Serial Founder" com 5 perks; comprar debita LP, toast "Legado: …"; Capital Anjo dá
+      +$5K na hora; Rotina de Founder aumenta a energia máxima; Warm Intros aparece como
+      "Reputação +N" na negociação. Trust Ledger continua após o Prestige.
+- [ ] Começo de jogo: deixar o aluguel atrasar antes do Nv. 3 → toast "Aluguel atrasado" (carência),
+      sem contador na HUD.
 - [ ] Sem servidor: chip "OFFLINE" na HUD (cinza); Rank mostra aviso "Rede offline"; nada quebra;
       console não fica cuspindo erro a cada 4 s (backoff de 30 s).
 - [ ] Com `npm run server`: chip "REDE · MRR +25%" (ou GPU +30%) com tooltip do evento; toast

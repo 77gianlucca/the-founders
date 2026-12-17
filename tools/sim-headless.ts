@@ -1,0 +1,31 @@
+/**
+ * Simulação headless da lógica do jogo (sem navegador): cria um jogo, roda ticks, contrata,
+ * joga o Dilema do Prisioneiro, carrega um save antigo e faz Prestige. Pega erros de runtime
+ * (ordem de import circular, campos faltando em saves) que o tsc não pega.
+ *
+ *   npx esbuild tools/sim-headless.ts --bundle --platform=node --outfile=/tmp/sim.cjs && node /tmp/sim.cjs
+ */
+const store: Record<string,string> = {};
+(globalThis as any).localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } };
+import * as S from '../src/game/state';
+import { TEAM_ROLES } from '../src/game/data';
+const st = S.createInitialState();
+S.startGameWithStarter(st, 'Ana', 'Nexus', st.starterId);
+let evictions = 0, rentFails = 0;
+for (let i = 0; i < 14 * 4 * 5; i++) { const ev = S.tickState(st, 0.25); if (ev.rentFailed) rentFails++; if (ev.evicted) evictions++; }
+console.log('after idle: cash', Math.round(st.cash), 'strikes', st.rentStrikes, 'rentFails', rentFails, 'evictions', evictions, 'homeTier', st.homeTier);
+st.cash = 5e6; st.level = 40;
+for (const r of TEAM_ROLES) for (let k = 0; k < 6; k++) S.hireRole(st, r.id);
+const eco = S.computeEconomy(st);
+console.log('staff', eco.totalStaff, 'gross/s', eco.totalCashPerSec.toFixed(1), 'burn/s', eco.burnPerSec.toFixed(1), 'net/s', eco.netCashPerSec.toFixed(1));
+for (let i = 0; i < 14 * 4 * 6; i++) S.tickState(st, 0.25);
+console.log('growth', JSON.stringify(st.growth), 'valuation', st.valuation);
+for (let i = 0; i < 6; i++) S.resolveClubActivity(st, i % 2 ? 'prisoner_cooperate' : 'prisoner_betray');
+console.log('trust', st.trust.score, 'rounds', st.trust.rounds, 'predatory', st.trust.predatoryUntil > Date.now());
+// old save without new fields
+store['the_founders_save_v2'] = JSON.stringify({ started: true, cash: 999, prestigeCount: 2, level: 12 });
+const old = S.loadState();
+console.log('old save ->', old.cash, old.rentStrikes, old.trust.score, JSON.stringify(old.growth), JSON.stringify(old.legacy));
+st.singularityAchieved = true; S.computeEconomy(st);
+const before = st.legacy.points; S.triggerPrestigeCycle(st);
+console.log('prestige: LP', before, '->', st.legacy.points, 'count', st.prestigeCount, 'trust kept', st.trust.rounds, 'cash', st.cash);
