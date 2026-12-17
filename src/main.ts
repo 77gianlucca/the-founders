@@ -259,6 +259,8 @@ class TheFoundersApp {
       if (this.anyModalOpen()) return;
 
       const k = e.key.toLowerCase();
+      // Segurar E/F/M/R/C/N não deve repetir a ação (o ESPAÇO segue com auto-repeat de propósito).
+      if (e.repeat && e.code !== 'Space') return;
       if (e.code === 'Space') {
         e.preventDefault();
         this.handleClaudeSprint();

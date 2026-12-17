@@ -534,15 +534,9 @@ export class World3D {
         return;
       }
       if (this.inputBlocked) return;
-      const k = e.key.toLowerCase();
-      this.keys[k] = true;
-
-      if (e.repeat || e.defaultPrevented) return;
-      if (k === 'e' && this.latestState) {
-        this.interactNearest(this.latestState);
-      } else if (k === 'f' && this.latestState) {
-        this.toggleCar(this.latestState);
-      }
+      // Só movimento aqui; E/F/atalhos são tratados em main.ts (fonte única, com bloqueio de
+      // modal/prisão e filtro de auto-repeat).
+      this.keys[e.key.toLowerCase()] = true;
     });
 
     window.addEventListener('keyup', (e) => {
