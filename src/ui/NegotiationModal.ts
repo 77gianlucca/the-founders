@@ -484,6 +484,9 @@ export class NegotiationModal {
     const overlay = document.createElement('div');
     overlay.id = 'negotiation-modal';
     overlay.className = 'neg-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Negociação');
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();

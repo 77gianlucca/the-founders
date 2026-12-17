@@ -1028,7 +1028,7 @@ function ensureCyberStyles(): void {
       background: rgba(239, 68, 68, 0.34);
       border: 1px solid rgba(252, 165, 165, 0.75);
       color: #fee2e2;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -1477,6 +1477,9 @@ export class CyberSecurityModal {
     const overlay = document.createElement('div');
     overlay.id = 'cyber-security-modal';
     overlay.className = 'cs-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Cyber & Escolta');
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();

@@ -82,7 +82,7 @@ function ensureStarterIntroStyles(): void {
       background: rgba(99, 102, 241, 0.16);
       border: 1px solid rgba(129, 140, 248, 0.42);
       color: #c7d2fe;
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -128,7 +128,7 @@ function ensureStarterIntroStyles(): void {
       gap: 3px;
     }
     #starter-intro-modal .si-field label {
-      font-size: 10.5px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
@@ -209,7 +209,7 @@ function ensureStarterIntroStyles(): void {
       gap: 5px;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 10px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -218,7 +218,7 @@ function ensureStarterIntroStyles(): void {
       border: 1px solid color-mix(in srgb, var(--starter-color, #38bdf8) 70%, transparent);
     }
     #starter-intro-modal .si-selected-badge {
-      font-size: 9.5px;
+      font-size: 11px;
       font-weight: 900;
       padding: 2px 7px;
       border-radius: 999px;
@@ -317,7 +317,7 @@ function ensureStarterIntroStyles(): void {
     }
     #starter-intro-modal .si-stat-label {
       display: block;
-      font-size: 9.5px;
+      font-size: 11px;
       color: #94a3b8;
       text-transform: uppercase;
       font-weight: 700;
@@ -415,6 +415,9 @@ export class StarterIntroModal {
     const overlay = document.createElement('div');
     overlay.id = 'starter-intro-modal';
     overlay.className = 'si-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Escolha seu Starter');
     overlay.addEventListener('keydown', this.stopKeyBubble);
     overlay.addEventListener('keyup', this.stopKeyBubble);
 

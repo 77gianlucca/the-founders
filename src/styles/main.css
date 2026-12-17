@@ -57,6 +57,15 @@
   padding: 0;
 }
 
+/*
+ * Os modais (src/ui/*.ts) dimensionam texto em `rem`; o HUD e este arquivo usam `px`.
+ * Com a raiz em 13px, 0.8rem virava 10.4px (ilegível em 1366×768). A raiz em 15px escala só
+ * os modais (~1.15x) — o corpo continua em 13px, então o HUD não muda.
+ */
+html {
+  font-size: 15px;
+}
+
 html,
 body {
   width: 100%;
@@ -65,6 +74,9 @@ body {
   background: var(--bg-void);
   color: var(--text-primary);
   font-family: var(--font-ui);
+}
+
+body {
   font-size: 13px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
@@ -2642,6 +2654,96 @@ textarea {
   }
   .gta-btn {
     padding: 5px 8px;
+  }
+}
+
+/* ==========================================================================
+   Harmonização dos modais (lm-/cs-/neg-/si-/tr-)
+   Cada modal injeta seu próprio <style> DEPOIS desta folha; por isso os seletores
+   abaixo usam o prefixo `html body` (+especificidade) em vez de !important.
+   Só tocamos estrutura comum: foco, botão fechar, rolagem e altura em telas baixas.
+   ========================================================================== */
+
+html body .lm-overlay,
+html body .cs-overlay,
+html body .neg-overlay,
+html body .tr-overlay,
+html body .si-overlay {
+  overscroll-behavior: contain;
+}
+
+html body .lm-body,
+html body .cs-body,
+html body .tr-body {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* Botões fechar: mesmo tamanho-alvo (36px) e mesmo feedback em todos os modais */
+html body .lm-close-btn,
+html body .cs-close-btn,
+html body .neg-close-btn,
+html body .tr-close-btn {
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  transition:
+    background var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    transform var(--dur-fast) ease;
+}
+
+html body .lm-close-btn:active,
+html body .cs-close-btn:active,
+html body .neg-close-btn:active,
+html body .tr-close-btn:active {
+  transform: scale(0.94);
+}
+
+/* Foco por teclado visível em qualquer botão/campo dentro de modal */
+html body .lm-overlay :is(button, input, select, textarea):focus-visible,
+html body .cs-overlay :is(button, input, select, textarea):focus-visible,
+html body .neg-overlay :is(button, input, select, textarea):focus-visible,
+html body .tr-overlay :is(button, input, select, textarea):focus-visible,
+html body .si-overlay :is(button, input, select, textarea):focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+/* Botões desabilitados: feedback consistente (cursor e opacidade) */
+html body .lm-overlay button:disabled,
+html body .cs-overlay button:disabled,
+html body .neg-overlay button:disabled,
+html body .tr-overlay button:disabled,
+html body .si-overlay button:disabled {
+  cursor: not-allowed;
+}
+
+/* Notebooks 1366×768: aproveitar toda a altura e compactar cabeçalhos */
+@media (max-height: 820px) {
+  html body .lm-overlay,
+  html body .cs-overlay,
+  html body .neg-overlay,
+  html body .tr-overlay,
+  html body .si-overlay {
+    padding: var(--space-2);
+  }
+
+  html body .lm-card,
+  html body .cs-card,
+  html body .neg-card,
+  html body .tr-card,
+  html body .si-shell {
+    max-height: calc(100dvh - 16px);
+  }
+
+  html body .lm-header,
+  html body .cs-header,
+  html body .neg-header,
+  html body .si-header {
+    padding-top: var(--space-3);
+    padding-bottom: var(--space-3);
   }
 }
 

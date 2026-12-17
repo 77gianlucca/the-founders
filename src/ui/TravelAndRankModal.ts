@@ -505,6 +505,9 @@ export class TravelAndRankModal {
     const overlay = document.createElement('div');
     overlay.id = 'travel-rank-modal';
     overlay.className = 'tr-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Mapa, Rank e Habilidades');
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();
@@ -718,7 +721,7 @@ export class TravelAndRankModal {
                 entry.crowned
                   ? '<span class="tr-pill singularity-crown" style="margin-left:6px;">👑🌌 SINGULARIDADE</span>'
                   : state.singularityAchieved && !entry.isMe
-                    ? '<span class="tr-pill" style="margin-left:6px; color:#94a3b8; font-size:0.66rem;">Absorvida</span>'
+                    ? '<span class="tr-pill" style="margin-left:6px; color:#94a3b8; font-size:0.74rem;">Absorvida</span>'
                     : ''
               }
               <div style="font-size:0.78rem; color:#94a3b8;">

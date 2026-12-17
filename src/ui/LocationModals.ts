@@ -743,6 +743,8 @@ export class LocationModals {
     const overlay = document.createElement('div');
     overlay.id = 'location-modal';
     overlay.className = 'lm-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
     overlay.addEventListener('click', (e) => {
       if (e.target === overlay) {
         this.close();
