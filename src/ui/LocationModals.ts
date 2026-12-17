@@ -109,7 +109,7 @@ function ensureLocationModalStyles(): void {
       backdrop-filter: blur(11px);
       -webkit-backdrop-filter: blur(11px);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f8fafc;
+      color: var(--hx-text);
       animation: lmFadeIn 0.2s ease-out;
     }
     @keyframes lmFadeIn {
@@ -144,7 +144,7 @@ function ensureLocationModalStyles(): void {
       display: flex;
       flex-direction: column;
       background: linear-gradient(160deg, rgba(14, 22, 40, 0.98) 0%, rgba(7, 12, 24, 0.99) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.25);
       border-radius: 20px;
       box-shadow: 0 28px 84px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.12) inset;
       overflow: hidden;
@@ -175,8 +175,8 @@ function ensureLocationModalStyles(): void {
       justify-content: space-between;
       gap: 14px;
       padding: 16px 22px;
-      background: rgba(15, 23, 42, 0.88);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(var(--hx-bg-rgb), 0.88);
+      border-bottom: 1px solid rgba(var(--hx-neutral-rgb), 0.18);
       flex-wrap: wrap;
     }
     #location-modal .lm-title-group {
@@ -192,8 +192,8 @@ function ensureLocationModalStyles(): void {
       align-items: center;
       justify-content: center;
       font-size: 1.45rem;
-      background: rgba(30, 41, 59, 0.88);
-      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(var(--hx-raised-rgb), 0.88);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.24);
     }
     #location-modal .lm-title {
       margin: 0;
@@ -201,11 +201,11 @@ function ensureLocationModalStyles(): void {
       font-size: 1.24rem;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #location-modal .lm-subtitle {
       font-size: 0.8rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       margin-top: 2px;
     }
     #location-modal .lm-header-right {
@@ -228,9 +228,9 @@ function ensureLocationModalStyles(): void {
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(30, 41, 59, 0.88);
-      color: #cbd5e1;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.28);
+      background: rgba(var(--hx-raised-rgb), 0.88);
+      color: var(--hx-text-soft);
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
@@ -247,27 +247,27 @@ function ensureLocationModalStyles(): void {
       flex-wrap: wrap;
       padding: 12px 22px;
       background: rgba(11, 17, 32, 0.9);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+      border-bottom: 1px solid rgba(var(--hx-neutral-rgb), 0.15);
     }
     #location-modal .lm-tab-btn {
       padding: 8px 14px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      background: rgba(30, 41, 59, 0.65);
-      color: #cbd5e1;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
+      background: rgba(var(--hx-raised-rgb), 0.65);
+      color: var(--hx-text-soft);
       font-size: 0.84rem;
       font-weight: 700;
       cursor: pointer;
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     #location-modal .lm-tab-btn:hover {
-      background: rgba(51, 65, 85, 0.85);
-      color: #ffffff;
+      background: rgba(var(--hx-hover-rgb), 0.85);
+      color: var(--hx-text);
     }
     #location-modal .lm-tab-btn.active {
       background: linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(var(--hx-accent-rgb), 0.32));
       border-color: rgba(var(--hx-accent-rgb), 0.7);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #location-modal .lm-body {
       padding: 20px 22px 24px;
@@ -285,8 +285,8 @@ function ensureLocationModalStyles(): void {
       gap: 12px;
       padding: 14px 16px;
       border-radius: 14px;
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.6);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
     }
     #location-modal .lm-banner.warn {
       background: rgba(245, 158, 11, 0.14);
@@ -309,8 +309,8 @@ function ensureLocationModalStyles(): void {
     #location-modal .lm-meter-card {
       padding: 12px 14px;
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(var(--hx-bg-rgb), 0.72);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.18);
     }
     #location-modal .lm-meter-head {
       display: flex;
@@ -318,21 +318,21 @@ function ensureLocationModalStyles(): void {
       align-items: center;
       font-size: 0.78rem;
       font-weight: 700;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
       margin-bottom: 7px;
     }
     #location-modal .lm-meter-val {
       font-family: 'JetBrains Mono', monospace;
-      color: #ffffff;
+      color: var(--hx-text);
       font-weight: 800;
     }
     #location-modal .lm-bar-track {
       width: 100%;
       height: 10px;
       border-radius: 999px;
-      background: rgba(30, 41, 59, 0.95);
+      background: rgba(var(--hx-raised-rgb), 0.95);
       overflow: hidden;
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.16);
     }
     #location-modal .lm-bar-fill {
       height: 100%;
@@ -357,11 +357,11 @@ function ensureLocationModalStyles(): void {
       padding: 15px 16px;
       border-radius: 14px;
       background: rgba(24, 34, 56, 0.68);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       transition: border-color 0.16s, transform 0.16s;
     }
     #location-modal .lm-item-card:hover {
-      border-color: rgba(148, 163, 184, 0.38);
+      border-color: rgba(var(--hx-neutral-rgb), 0.38);
     }
     #location-modal .lm-item-card.active-owned {
       border-color: rgba(52, 211, 153, 0.65);
@@ -377,7 +377,7 @@ function ensureLocationModalStyles(): void {
     }
     #location-modal .lm-item-card.singularity-card {
       border-color: rgba(168, 85, 247, 0.65);
-      background: linear-gradient(155deg, rgba(139, 92, 246, 0.2), rgba(var(--hx-accent-rgb), 0.12), rgba(15, 23, 42, 0.9));
+      background: linear-gradient(155deg, rgba(139, 92, 246, 0.2), rgba(var(--hx-accent-rgb), 0.12), rgba(var(--hx-bg-rgb), 0.9));
     }
     #location-modal .lm-item-head {
       display: flex;
@@ -389,18 +389,18 @@ function ensureLocationModalStyles(): void {
       margin: 0;
       font-size: 0.98rem;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #location-modal .lm-item-sub {
       font-size: 0.76rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       margin-top: 2px;
     }
     #location-modal .lm-item-desc {
       margin: 0;
       font-size: 0.8rem;
       line-height: 1.44;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
     }
     #location-modal .lm-tags {
       display: flex;
@@ -415,9 +415,9 @@ function ensureLocationModalStyles(): void {
       border-radius: 999px;
       font-size: 0.72rem;
       font-weight: 800;
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      color: #e2e8f0;
+      background: rgba(var(--hx-bg-rgb), 0.8);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.24);
+      color: var(--hx-text);
       white-space: nowrap;
     }
     #location-modal .lm-pill.pos {
@@ -468,36 +468,36 @@ function ensureLocationModalStyles(): void {
     }
     #location-modal .lm-btn.primary {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #location-modal .lm-btn.success {
       background: linear-gradient(135deg, #10b981, #059669);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #location-modal .lm-btn.amber {
       background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #location-modal .lm-btn.neon {
       background: linear-gradient(135deg, #ec4899, #8b5cf6);
-      color: #ffffff;
+      color: var(--hx-text);
       box-shadow: 0 0 18px rgba(236, 72, 153, 0.3);
     }
     #location-modal .lm-btn.danger {
       background: linear-gradient(135deg, #f43f5e, #be123c);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #location-modal .lm-btn.cosmic {
       background: linear-gradient(120deg, #8b5cf6, #ec4899, #06b6d4, #eab308);
       background-size: 240% 240%;
       animation: lmShimmer 5s ease infinite;
-      color: #ffffff;
+      color: var(--hx-text);
       box-shadow: 0 8px 30px rgba(139, 92, 246, 0.45);
     }
     #location-modal .lm-btn.ghost {
-      background: rgba(30, 41, 59, 0.82);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      color: #e2e8f0;
+      background: rgba(var(--hx-raised-rgb), 0.82);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.28);
+      color: var(--hx-text);
     }
     #location-modal .lm-btn.full {
       width: 100%;
@@ -520,18 +520,18 @@ function ensureLocationModalStyles(): void {
     #location-modal .lm-payoff-table th,
     #location-modal .lm-payoff-table td {
       padding: 8px 10px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       text-align: left;
       vertical-align: top;
     }
     #location-modal .lm-payoff-table th {
-      background: rgba(15, 23, 42, 0.9);
-      color: #cbd5e1;
+      background: rgba(var(--hx-bg-rgb), 0.9);
+      color: var(--hx-text-soft);
       font-weight: 800;
     }
     #location-modal .lm-payoff-table td {
-      background: rgba(15, 23, 42, 0.58);
-      color: #e2e8f0;
+      background: rgba(var(--hx-bg-rgb), 0.58);
+      color: var(--hx-text);
     }
     #location-modal .lm-club-result {
       padding: 14px 16px;
@@ -540,7 +540,7 @@ function ensureLocationModalStyles(): void {
       border: 1px solid rgba(var(--hx-accent-rgb), 0.5);
     }
     #location-modal .lm-club-result.negative {
-      background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), rgba(15, 23, 42, 0.85));
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.18), rgba(var(--hx-bg-rgb), 0.85));
       border-color: rgba(244, 63, 94, 0.55);
     }
     #location-modal .lm-singularity-box {
@@ -556,7 +556,7 @@ function ensureLocationModalStyles(): void {
       width: 100%;
       height: 22px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.95);
+      background: rgba(var(--hx-bg-rgb), 0.95);
       border: 1px solid rgba(168, 85, 247, 0.45);
       overflow: hidden;
       margin: 12px 0;
@@ -574,8 +574,8 @@ function ensureLocationModalStyles(): void {
     #location-modal .lm-vc-round {
       padding: 16px;
       border-radius: 14px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(var(--hx-bg-rgb), 0.72);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -587,15 +587,15 @@ function ensureLocationModalStyles(): void {
       gap: 9px;
       padding: 13px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(var(--hx-raised-rgb), 0.65);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
     }
     #location-modal .lm-section-heading {
       margin: 2px 0 0;
       font-family: 'Space Grotesk', 'Inter', sans-serif;
       font-size: 1rem;
       font-weight: 800;
-      color: #f8fafc;
+      color: var(--hx-text);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -625,7 +625,7 @@ function ensureLocationModalStyles(): void {
     #location-modal .lm-victory-stat {
       padding: 12px;
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(var(--hx-bg-rgb), 0.78);
       border: 1px solid rgba(168, 85, 247, 0.34);
       text-align: center;
     }
@@ -633,14 +633,14 @@ function ensureLocationModalStyles(): void {
       font-size: 0.7rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       font-weight: 700;
     }
     #location-modal .lm-victory-stat-val {
       font-family: 'JetBrains Mono', monospace;
       font-size: 1.05rem;
       font-weight: 900;
-      color: #ffffff;
+      color: var(--hx-text);
       margin-top: 4px;
     }
     #location-modal .lm-victory-actions {
@@ -1014,8 +1014,8 @@ export class LocationModals {
       ${rentBanner}
       <div class="lm-banner">
         <div>
-          <div style="font-size:1rem; font-weight:800; color:#ffffff;">${icon('home')} ${escapeHtml(currentHome.name)}</div>
-          <div style="font-size:0.8rem; color:#94a3b8; margin-top:3px;">
+          <div style="font-size:1rem; font-weight:800; color:var(--hx-text);">${icon('home')} ${escapeHtml(currentHome.name)}</div>
+          <div style="font-size:0.8rem; color:var(--hx-text-dim); margin-top:3px;">
             Aluguel mensal: <strong style="color:#fde68a;">${escapeHtml(formatMoney(currentHome.monthlyRent))}</strong> •
             Energia Máx: <strong style="color:var(--hx-accent);">${state.maxEnergy}</strong> •
             Clout: <strong style="color:#c4b5fd;">${state.clout}</strong>
@@ -1107,10 +1107,10 @@ export class LocationModals {
     return `
       <div class="lm-banner">
         <div>
-          <div style="font-size:0.95rem; font-weight:800; color:#ffffff;">
+          <div style="font-size:0.95rem; font-weight:800; color:var(--hx-text);">
             ${icon('car')} Garagem Atual: <span style="color:var(--hx-accent);">${equippedDef ? escapeHtml(equippedDef.name) : 'A pé (Nenhum carro equipado)'}</span>
           </div>
-          <div style="font-size:0.8rem; color:#cbd5e1; margin-top:4px;">
+          <div style="font-size:0.8rem; color:var(--hx-text-soft); margin-top:4px;">
             ${icon('idea')} <strong>Dica:</strong> Aproxime-se do seu carro estacionado em Founders City e pressione <strong>[F]</strong> para entrar e dirigir pela cidade!
           </div>
         </div>
@@ -1172,10 +1172,10 @@ export class LocationModals {
       outcomeHtml = `
         <div class="lm-club-result${isNeg ? ' negative' : ''}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-            <strong style="font-size:0.98rem; color:#ffffff;">${o.icon ? icon(o.icon) : ''} ${escapeHtml(o.title)}</strong>
+            <strong style="font-size:0.98rem; color:var(--hx-text);">${o.icon ? icon(o.icon) : ''} ${escapeHtml(o.title)}</strong>
             ${rivalBadge}
           </div>
-          <p style="margin:6px 0 9px; font-size:0.84rem; color:#e2e8f0; line-height:1.45;">${escapeHtml(o.detail)}</p>
+          <p style="margin:6px 0 9px; font-size:0.84rem; color:var(--hx-text); line-height:1.45;">${escapeHtml(o.detail)}</p>
           <div class="lm-tags">${deltas.join('')}</div>
         </div>
       `;
@@ -1263,7 +1263,7 @@ export class LocationModals {
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <div>
             <h4 class="lm-item-title" style="font-size:1.05rem;">${icon('chess')} 3. Mesa Secreta — Dilema do Prisioneiro (Teoria dos Jogos)</h4>
-            <div style="font-size:0.81rem; color:#e2e8f0; margin-top:3px;">
+            <div style="font-size:0.81rem; color:var(--hx-text); margin-top:3px;">
               Um founder rival na Club Zero propõe um pacto de mercado / co-selling valendo <strong>~${escapeHtml(formatMoney(stake))}</strong>!
             </div>
           </div>
@@ -1460,14 +1460,14 @@ export class LocationModals {
           return `
             <div class="lm-vc-offer">
               <div>
-                <div style="font-weight:800; font-size:0.93rem; color:#ffffff;">${icon('bank')} ${escapeHtml(offer.vcName)}</div>
+                <div style="font-weight:800; font-size:0.93rem; color:var(--hx-text);">${icon('bank')} ${escapeHtml(offer.vcName)}</div>
                 <div class="lm-tags" style="margin:8px 0;">
                   <span class="lm-pill pos">+${escapeHtml(formatMoney(offer.cash))}</span>
                   <span class="lm-pill rose">-${offer.equityCost}% Equity</span>
                   <span class="lm-pill cyan">+${offer.distBonus}x Dist</span>
                 </div>
-                <div style="font-size:0.74rem; color:#94a3b8; margin-bottom:6px;">
-                  Post-Money implícito: <strong style="color:#e2e8f0;">${escapeHtml(formatMoney(impliedPostMoney))}</strong>
+                <div style="font-size:0.74rem; color:var(--hx-text-dim); margin-bottom:6px;">
+                  Post-Money implícito: <strong style="color:var(--hx-text);">${escapeHtml(formatMoney(impliedPostMoney))}</strong>
                 </div>
                 <div style="font-size:0.77rem; color:#6ee7b7; margin-bottom:4px;">${icon('check')} ${escapeHtml(offer.perk)}</div>
                 <div style="font-size:0.76rem; color:#fda4af;">${icon('alert')} ${escapeHtml(offer.risk)}</div>
@@ -1564,7 +1564,7 @@ export class LocationModals {
     } else if (hasSingularityCore) {
       singularityActionHtml = `
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
-          <div style="font-size:0.8rem; color:#cbd5e1;">
+          <div style="font-size:0.8rem; color:var(--hx-text-soft);">
             A convergência avança automaticamente — ou injete Compute &amp; Capital para saltar <strong>+20%</strong> agora!
           </div>
           <button type="button" class="lm-btn cosmic" data-action="boost-singularity" ${canBoost ? '' : 'disabled'}>
@@ -1636,7 +1636,7 @@ export class LocationModals {
             <div style="font-size:0.74rem; font-weight:800; letter-spacing:0.12em; text-transform:uppercase; color:#c4b5fd;">
               PROJETO SINGULARIDADE • CONVERGÊNCIA AGI
             </div>
-            <div style="font-family:'Space Grotesk', sans-serif; font-size:1.3rem; font-weight:900; color:#ffffff; margin-top:2px;">
+            <div style="font-family:'Space Grotesk', sans-serif; font-size:1.3rem; font-weight:900; color:var(--hx-text); margin-top:2px;">
               ${icon('singularity')} SINGULARIDADE: ${progress.toFixed(1)}%
             </div>
           </div>
@@ -1732,7 +1732,7 @@ export class LocationModals {
       <div class="lm-victory-hero">
         <div style="font-size:3.2rem; line-height:1;">${icon('crown')}${icon('singularity')}</div>
         <h2 class="lm-victory-title">${icon('singularity')} A SINGULARIDADE FOI ALCANÇADA</h2>
-        <p style="margin:0 auto; max-width:620px; font-size:0.98rem; line-height:1.55; color:#e2e8f0;">
+        <p style="margin:0 auto; max-width:620px; font-size:0.98rem; line-height:1.55; color:var(--hx-text);">
           <strong>Todas as startups rivais foram absorvidas! Você venceu o Ranking Global #1!</strong><br/>
           Da kitnet com $150 e o Claude Code aberto até comandar uma inteligência artificial geral de escala trilionária com a <strong>${escapeHtml(state.startupName)}</strong>.
         </p>

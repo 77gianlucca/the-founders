@@ -61,7 +61,7 @@ function ensureNegotiationStyles(): void {
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f1f5f9;
+      color: var(--hx-text);
       animation: negFadeIn 0.2s ease-out;
     }
     @keyframes negFadeIn {
@@ -73,8 +73,8 @@ function ensureNegotiationStyles(): void {
       max-width: 720px;
       max-height: 92vh;
       overflow-y: auto;
-      background: linear-gradient(160deg, rgba(15, 23, 42, 0.98) 0%, rgba(10, 15, 30, 0.99) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: linear-gradient(160deg, rgba(var(--hx-bg-rgb), 0.98) 0%, rgba(10, 15, 30, 0.99) 100%);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.24);
       border-radius: 18px;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.12) inset;
       padding: 24px 26px;
@@ -86,19 +86,19 @@ function ensureNegotiationStyles(): void {
       align-items: flex-start;
       gap: 14px;
       padding-bottom: 16px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      border-bottom: 1px solid rgba(var(--hx-neutral-rgb), 0.16);
     }
     #negotiation-modal .neg-npc-name {
       margin: 0;
       font-size: 1.35rem;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #negotiation-modal .neg-npc-sub {
       margin: 4px 0 0;
       font-size: 0.86rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
     }
     #negotiation-modal .neg-badges {
       display: flex;
@@ -116,9 +116,9 @@ function ensureNegotiationStyles(): void {
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.02em;
-      background: rgba(51, 65, 85, 0.7);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #e2e8f0;
+      background: rgba(var(--hx-hover-rgb), 0.7);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
+      color: var(--hx-text);
     }
     #negotiation-modal .neg-pill.stars {
       color: #fbbf24;
@@ -132,9 +132,9 @@ function ensureNegotiationStyles(): void {
       box-shadow: 0 0 16px rgba(250, 204, 21, 0.22);
     }
     #negotiation-modal .neg-close-btn {
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #cbd5e1;
+      background: rgba(var(--hx-raised-rgb), 0.85);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.25);
+      color: var(--hx-text-soft);
       width: 34px;
       height: 34px;
       border-radius: 10px;
@@ -156,8 +156,8 @@ function ensureNegotiationStyles(): void {
       margin: 18px 0;
     }
     #negotiation-modal .neg-meter {
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(var(--hx-bg-rgb), 0.72);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.16);
       border-radius: 12px;
       padding: 10px 12px;
     }
@@ -167,12 +167,12 @@ function ensureNegotiationStyles(): void {
       font-size: 0.8rem;
       font-weight: 700;
       margin-bottom: 7px;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
     }
     #negotiation-modal .neg-bar-track {
       height: 10px;
       border-radius: 999px;
-      background: rgba(30, 41, 59, 0.95);
+      background: rgba(var(--hx-raised-rgb), 0.95);
       overflow: hidden;
       position: relative;
     }
@@ -203,23 +203,23 @@ function ensureNegotiationStyles(): void {
     }
     #negotiation-modal .neg-greeting {
       font-size: 0.83rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       font-style: italic;
       margin: 0 0 12px;
       padding: 8px 12px;
       border-left: 2px solid rgba(var(--hx-accent-rgb), 0.45);
-      background: rgba(30, 41, 59, 0.35);
+      background: rgba(var(--hx-raised-rgb), 0.35);
       border-radius: 0 8px 8px 0;
     }
     #negotiation-modal .neg-dialogue {
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.6);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       border-radius: 14px;
       padding: 16px 18px;
       margin-bottom: 12px;
       font-size: 1rem;
       line-height: 1.5;
-      color: #f8fafc;
+      color: var(--hx-text);
     }
     #negotiation-modal .neg-clue {
       background: rgba(251, 191, 36, 0.09);
@@ -241,9 +241,9 @@ function ensureNegotiationStyles(): void {
       width: 100%;
       padding: 13px 15px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.75);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      color: #f1f5f9;
+      background: rgba(var(--hx-raised-rgb), 0.75);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.24);
+      color: var(--hx-text);
       cursor: pointer;
       transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
       display: flex;
@@ -293,9 +293,9 @@ function ensureNegotiationStyles(): void {
       border-radius: 6px;
       font-size: 0.72rem;
       font-weight: 700;
-      background: rgba(148, 163, 184, 0.15);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(var(--hx-neutral-rgb), 0.15);
+      color: var(--hx-text-soft);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.28);
     }
     #negotiation-modal .neg-stat-badge.met {
       background: rgba(34, 197, 94, 0.18);
@@ -305,14 +305,14 @@ function ensureNegotiationStyles(): void {
     #negotiation-modal .neg-option-text {
       font-size: 0.92rem;
       line-height: 1.42;
-      color: #f8fafc;
+      color: var(--hx-text);
     }
     #negotiation-modal .feedback-box {
       margin-top: 16px;
       padding: 14px 16px;
       border-radius: 12px;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.25);
+      background: rgba(var(--hx-bg-rgb), 0.85);
       font-size: 0.92rem;
       line-height: 1.48;
       animation: negFadeIn 0.2s ease-out;
@@ -338,7 +338,7 @@ function ensureNegotiationStyles(): void {
     #negotiation-modal .neg-delta-pill {
       padding: 3px 8px;
       border-radius: 6px;
-      background: rgba(15, 23, 42, 0.65);
+      background: rgba(var(--hx-bg-rgb), 0.65);
     }
     #negotiation-modal .neg-actions {
       display: flex;
@@ -361,16 +361,16 @@ function ensureNegotiationStyles(): void {
     }
     #negotiation-modal .neg-btn.primary {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #negotiation-modal .neg-btn.success {
       background: linear-gradient(135deg, #10b981, #059669);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #negotiation-modal .neg-btn.secondary {
-      background: rgba(51, 65, 85, 0.85);
-      color: #e2e8f0;
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(var(--hx-hover-rgb), 0.85);
+      color: var(--hx-text);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.28);
     }
     #negotiation-modal .neg-result-box {
       text-align: center;
@@ -398,8 +398,8 @@ function ensureNegotiationStyles(): void {
       margin: 18px 0;
     }
     #negotiation-modal .neg-reward-card {
-      background: rgba(30, 41, 59, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.72);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       border-radius: 12px;
       padding: 12px 10px;
     }
@@ -407,13 +407,13 @@ function ensureNegotiationStyles(): void {
       font-size: 0.72rem;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       margin-bottom: 4px;
     }
     #negotiation-modal .neg-reward-value {
       font-size: 1.15rem;
       font-weight: 800;
-      color: #f8fafc;
+      color: var(--hx-text);
     }
     #negotiation-modal .neg-contract-banner {
       background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(var(--hx-accent-rgb), 0.16));

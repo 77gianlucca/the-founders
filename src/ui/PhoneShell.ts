@@ -50,7 +50,7 @@ const GRID: AppTile[] = [
   { app: 'house', label: 'Casa', title: 'Residência, descanso e mudança', icon: 'home', tint: ['#164e63', '#22d3ee'] },
   { app: 'garage', label: 'Garagem', title: 'Concessionária e garagem', icon: 'car', tint: ['#7c2d12', '#fb923c'] },
   { app: 'club', label: 'Club Zero', title: 'Networking e Dilema do Prisioneiro', icon: 'club', tint: ['#831843', '#f472b6'] },
-  { app: 'dossier', label: 'Dossiê', title: 'Seu perfil de founder', icon: 'doc', tint: ['#334155', '#94a3b8'] },
+  { app: 'dossier', label: 'Dossiê', title: 'Seu perfil de founder', icon: 'doc', tint: ['#334155', 'var(--hx-text-dim)'] },
 ];
 
 const DOCK: AppTile[] = [

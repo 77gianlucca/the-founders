@@ -35,6 +35,13 @@
   --hx-text: #e6f2ee;
   --hx-text-dim: #8ea39d;
   --hx-text-mute: #5b6d68;
+  /* Texto secundário claro (entre --hx-text e --hx-text-dim) */
+  --hx-text-soft: #bccdc8;
+  /* Neutros em RGB para rgba(var(--…), alpha): substituem o slate (azulado) da v1 nos modais */
+  --hx-neutral-rgb: 142, 163, 157;
+  --hx-bg-rgb: 5, 10, 14;
+  --hx-raised-rgb: 14, 22, 30;
+  --hx-hover-rgb: 24, 36, 46;
 
   /* Acentos (sobrescritos por era) */
   --hx-accent: #3dfcc4;

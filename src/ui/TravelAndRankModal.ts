@@ -92,7 +92,7 @@ function ensureTravelRankStyles(): void {
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f1f5f9;
+      color: var(--hx-text);
       animation: trFadeIn 0.2s ease-out;
     }
     @keyframes trFadeIn {
@@ -105,8 +105,8 @@ function ensureTravelRankStyles(): void {
       max-height: 92vh;
       display: flex;
       flex-direction: column;
-      background: linear-gradient(160deg, rgba(15, 23, 42, 0.98) 0%, rgba(9, 14, 28, 0.99) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: linear-gradient(160deg, rgba(var(--hx-bg-rgb), 0.98) 0%, rgba(9, 14, 28, 0.99) 100%);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.24);
       border-radius: 18px;
       box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.1) inset;
       overflow: hidden;
@@ -117,8 +117,8 @@ function ensureTravelRankStyles(): void {
       justify-content: space-between;
       gap: 12px;
       padding: 16px 22px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid rgba(var(--hx-neutral-rgb), 0.16);
+      background: rgba(var(--hx-bg-rgb), 0.9);
       flex-wrap: wrap;
     }
     #travel-rank-modal .tr-tabs {
@@ -129,9 +129,9 @@ function ensureTravelRankStyles(): void {
     #travel-rank-modal .tr-tab-btn {
       padding: 9px 15px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(30, 41, 59, 0.65);
-      color: #cbd5e1;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.65);
+      color: var(--hx-text-soft);
       font-size: 0.86rem;
       font-weight: 700;
       cursor: pointer;
@@ -141,13 +141,13 @@ function ensureTravelRankStyles(): void {
       gap: 6px;
     }
     #travel-rank-modal .tr-tab-btn:hover {
-      background: rgba(51, 65, 85, 0.8);
-      color: #ffffff;
+      background: rgba(var(--hx-hover-rgb), 0.8);
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-tab-btn.active {
       background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.28), rgba(37, 99, 235, 0.32));
       border-color: rgba(var(--hx-accent-rgb), 0.65);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-tab-badge {
       background: #f59e0b;
@@ -158,9 +158,9 @@ function ensureTravelRankStyles(): void {
       border-radius: 999px;
     }
     #travel-rank-modal .tr-close-btn {
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      color: #cbd5e1;
+      background: rgba(var(--hx-raised-rgb), 0.85);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.25);
+      color: var(--hx-text-soft);
       width: 34px;
       height: 34px;
       border-radius: 10px;
@@ -187,8 +187,8 @@ function ensureTravelRankStyles(): void {
       gap: 12px;
       padding: 12px 16px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.65);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       margin-bottom: 16px;
       font-size: 0.88rem;
     }
@@ -219,13 +219,13 @@ function ensureTravelRankStyles(): void {
       gap: 12px;
       padding: 16px;
       border-radius: 14px;
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.55);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       transition: border-color 0.18s, transform 0.18s;
     }
     #travel-rank-modal .tr-zone-card.current {
       border-color: rgba(var(--hx-accent-rgb), 0.72);
-      background: linear-gradient(155deg, rgba(var(--hx-accent-rgb), 0.16), rgba(30, 41, 59, 0.75));
+      background: linear-gradient(155deg, rgba(var(--hx-accent-rgb), 0.16), rgba(var(--hx-raised-rgb), 0.75));
       box-shadow: 0 0 24px rgba(var(--hx-accent-rgb), 0.14);
     }
     #travel-rank-modal .tr-zone-card.locked {
@@ -241,11 +241,11 @@ function ensureTravelRankStyles(): void {
       margin: 0;
       font-size: 1.05rem;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-zone-country {
       font-size: 0.78rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       margin-top: 2px;
     }
     #travel-rank-modal .tr-pill {
@@ -257,8 +257,8 @@ function ensureTravelRankStyles(): void {
       font-size: 0.72rem;
       font-weight: 800;
       white-space: nowrap;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.25);
+      background: rgba(var(--hx-bg-rgb), 0.75);
     }
     #travel-rank-modal .tr-pill.winter-active {
       color: #fef08a;
@@ -274,7 +274,7 @@ function ensureTravelRankStyles(): void {
       margin: 0;
       font-size: 0.83rem;
       line-height: 1.44;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
     }
     #travel-rank-modal .tr-zone-meta {
       display: flex;
@@ -289,7 +289,7 @@ function ensureTravelRankStyles(): void {
       gap: 8px;
       flex-wrap: wrap;
       padding-top: 10px;
-      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      border-top: 1px solid rgba(var(--hx-neutral-rgb), 0.14);
     }
     #travel-rank-modal .tr-btn {
       padding: 8px 14px;
@@ -310,24 +310,24 @@ function ensureTravelRankStyles(): void {
     }
     #travel-rank-modal .tr-btn.primary {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-btn.winter {
       background: linear-gradient(135deg, #38bdf8, #6366f1);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-btn.demo {
       background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-btn.singularity {
       background: linear-gradient(135deg, #8b5cf6, #ec4899, #06b6d4);
-      color: #ffffff;
+      color: var(--hx-text);
       box-shadow: 0 0 18px rgba(139, 92, 246, 0.35);
     }
     #travel-rank-modal .tr-btn.success {
       background: linear-gradient(135deg, #10b981, #059669);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-demo-actions {
       display: flex;
@@ -363,8 +363,8 @@ function ensureTravelRankStyles(): void {
       gap: 12px;
       padding: 13px 16px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.58);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(var(--hx-raised-rgb), 0.58);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.18);
       font-size: 0.88rem;
     }
     #travel-rank-modal .rank-row.me {
@@ -390,8 +390,8 @@ function ensureTravelRankStyles(): void {
       gap: 10px;
       padding: 14px 16px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.65);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       margin-bottom: 16px;
     }
     #travel-rank-modal .tr-skills-grid {
@@ -407,8 +407,8 @@ function ensureTravelRankStyles(): void {
       gap: 10px;
       padding: 14px 16px;
       border-radius: 12px;
-      background: rgba(30, 41, 59, 0.55);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-raised-rgb), 0.55);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
     }
     #travel-rank-modal .tr-skill-top {
       display: flex;
@@ -419,7 +419,7 @@ function ensureTravelRankStyles(): void {
     #travel-rank-modal .tr-skill-name {
       font-weight: 800;
       font-size: 0.95rem;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-skill-lvl {
       font-size: 0.85rem;
@@ -434,7 +434,7 @@ function ensureTravelRankStyles(): void {
       margin: 0 0 10px;
       font-size: 0.98rem;
       font-weight: 800;
-      color: #f8fafc;
+      color: var(--hx-text);
     }
     #travel-rank-modal .tr-contract-list {
       display: flex;
@@ -457,9 +457,9 @@ function ensureTravelRankStyles(): void {
     #travel-rank-modal .tr-empty {
       padding: 16px;
       border-radius: 10px;
-      background: rgba(30, 41, 59, 0.45);
-      border: 1px dashed rgba(148, 163, 184, 0.28);
-      color: #94a3b8;
+      background: rgba(var(--hx-raised-rgb), 0.45);
+      border: 1px dashed rgba(var(--hx-neutral-rgb), 0.28);
+      color: var(--hx-text-dim);
       font-size: 0.85rem;
       text-align: center;
     }
@@ -719,14 +719,14 @@ export class TravelAndRankModal {
                 entry.crowned
                   ? `<span class="tr-pill singularity-crown" style="margin-left:6px;">${icon('crown')}${icon('singularity')} SINGULARIDADE</span>`
                   : state.singularityAchieved && !entry.isMe
-                    ? '<span class="tr-pill" style="margin-left:6px; color:#94a3b8; font-size:0.74rem;">Absorvida</span>'
+                    ? '<span class="tr-pill" style="margin-left:6px; color:var(--hx-text-dim); font-size:0.74rem;">Absorvida</span>'
                     : ''
               }
-              <div style="font-size:0.78rem; color:#94a3b8;">
+              <div style="font-size:0.78rem; color:var(--hx-text-dim);">
                 ${escapeHtml(entry.handle)} • <span style="color:#c4b5fd; font-weight:700;">MMR ${entry.mmr}</span>
               </div>
             </div>
-            <div class="rank-hide-sm" style="color:#cbd5e1;">${icon('pin')} ${escapeHtml(getZoneName(entry.zone))}</div>
+            <div class="rank-hide-sm" style="color:var(--hx-text-soft);">${icon('pin')} ${escapeHtml(getZoneName(entry.zone))}</div>
             <div class="rank-hide-sm" style="color:#93c5fd; font-weight:700;">Nv. ${entry.level}</div>
             <div class="rank-val">${escapeHtml(formatMoney(entry.valuation))}</div>
           </div>
@@ -814,7 +814,7 @@ export class TravelAndRankModal {
       <div class="tr-skills-header">
         <div>
           ${icon('energy')} <strong>Pontos de Skill Disponíveis:</strong>
-          <span style="font-size:1.15rem; font-weight:900; color:${hasPoints ? '#fbbf24' : '#94a3b8'}; margin-left:6px;">
+          <span style="font-size:1.15rem; font-weight:900; color:${hasPoints ? '#fbbf24' : 'var(--hx-text-dim)'}; margin-left:6px;">
             ${state.skillPoints}
           </span>
         </div>

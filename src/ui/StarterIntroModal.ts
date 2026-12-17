@@ -47,7 +47,7 @@ function ensureStarterIntroStyles(): void {
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f8fafc;
+      color: var(--hx-text);
       overflow-y: auto;
       animation: siFadeIn 0.28s ease-out;
     }
@@ -61,7 +61,7 @@ function ensureStarterIntroStyles(): void {
       max-height: calc(100vh - 24px);
       overflow-y: auto;
       background: linear-gradient(160deg, rgba(13, 20, 38, 0.96) 0%, rgba(7, 11, 24, 0.98) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.24);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.24);
       border-radius: 18px;
       box-shadow:
         0 32px 96px rgba(0, 0, 0, 0.78),
@@ -106,10 +106,10 @@ function ensureStarterIntroStyles(): void {
       max-width: 880px;
       padding: 7px 14px;
       border-radius: 10px;
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(var(--hx-bg-rgb), 0.78);
       border: 1px solid rgba(251, 191, 36, 0.34);
       box-shadow: 0 0 28px rgba(251, 191, 36, 0.08) inset;
-      color: #e2e8f0;
+      color: var(--hx-text);
       font-size: 12px;
       line-height: 1.38;
     }
@@ -133,15 +133,15 @@ function ensureStarterIntroStyles(): void {
       font-weight: 800;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
     }
     #starter-intro-modal .si-input {
       width: 100%;
       padding: 7px 11px;
       border-radius: 9px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(15, 23, 42, 0.92);
-      color: #ffffff;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.28);
+      background: rgba(var(--hx-bg-rgb), 0.92);
+      color: var(--hx-text);
       font-family: 'Inter', system-ui, sans-serif;
       font-size: 13px;
       font-weight: 700;
@@ -160,7 +160,7 @@ function ensureStarterIntroStyles(): void {
       font-weight: 800;
       letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       margin-bottom: 8px;
     }
     #starter-intro-modal .si-starters-grid {
@@ -178,10 +178,10 @@ function ensureStarterIntroStyles(): void {
       padding: 11px 12px 10px;
       border-radius: 14px;
       background: rgba(18, 27, 46, 0.74);
-      border: 2px solid rgba(148, 163, 184, 0.22);
+      border: 2px solid rgba(var(--hx-neutral-rgb), 0.22);
       cursor: pointer;
       text-align: left;
-      color: #f8fafc;
+      color: var(--hx-text);
       transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
     }
     #starter-intro-modal .si-starter-card:hover {
@@ -192,7 +192,7 @@ function ensureStarterIntroStyles(): void {
     #starter-intro-modal .si-starter-card.selected {
       transform: translateY(-3px);
       border-color: var(--starter-color, #38bdf8);
-      background: linear-gradient(165deg, rgba(30, 41, 59, 0.94) 0%, rgba(15, 23, 42, 0.98) 100%);
+      background: linear-gradient(165deg, rgba(var(--hx-raised-rgb), 0.94) 0%, rgba(var(--hx-bg-rgb), 0.98) 100%);
       box-shadow:
         0 12px 30px rgba(0, 0, 0, 0.5),
         0 0 24px color-mix(in srgb, var(--starter-color, #38bdf8) 38%, transparent),
@@ -214,8 +214,8 @@ function ensureStarterIntroStyles(): void {
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      color: #ffffff;
-      background: color-mix(in srgb, var(--starter-color, #38bdf8) 26%, rgba(15, 23, 42, 0.9));
+      color: var(--hx-text);
+      background: color-mix(in srgb, var(--starter-color, #38bdf8) 26%, rgba(var(--hx-bg-rgb), 0.9));
       border: 1px solid color-mix(in srgb, var(--starter-color, #38bdf8) 70%, transparent);
     }
     #starter-intro-modal .si-selected-badge {
@@ -254,7 +254,7 @@ function ensureStarterIntroStyles(): void {
       font-size: 15px;
       font-weight: 800;
       line-height: 1.18;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #starter-intro-modal .si-card-tagline {
       margin: 3px 0 0;
@@ -267,20 +267,20 @@ function ensureStarterIntroStyles(): void {
       margin: 5px 0 0;
       font-size: 11.5px;
       line-height: 1.32;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
     }
     #starter-intro-modal .si-gt-box {
       padding: 6px 8px;
       border-radius: 8px;
-      background: rgba(15, 23, 42, 0.76);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(var(--hx-bg-rgb), 0.76);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.2);
       font-size: 11px;
       line-height: 1.28;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
     }
     #starter-intro-modal .si-gt-title {
       font-weight: 800;
-      color: #e2e8f0;
+      color: var(--hx-text);
       margin-bottom: 1px;
     }
     #starter-intro-modal .si-lists {
@@ -307,19 +307,19 @@ function ensureStarterIntroStyles(): void {
       grid-template-columns: repeat(3, 1fr);
       gap: 5px;
       padding-top: 7px;
-      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      border-top: 1px solid rgba(var(--hx-neutral-rgb), 0.16);
     }
     #starter-intro-modal .si-stat-chip {
       text-align: center;
       padding: 4px 4px;
       border-radius: 7px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(var(--hx-bg-rgb), 0.72);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.14);
     }
     #starter-intro-modal .si-stat-label {
       display: block;
       font-size: 11px;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       text-transform: uppercase;
       font-weight: 700;
       line-height: 1.15;
@@ -329,7 +329,7 @@ function ensureStarterIntroStyles(): void {
       font-family: 'JetBrains Mono', monospace;
       font-size: 12px;
       font-weight: 800;
-      color: #f8fafc;
+      color: var(--hx-text);
       margin-top: 1px;
       line-height: 1.2;
     }
@@ -369,7 +369,7 @@ function ensureStarterIntroStyles(): void {
     #starter-intro-modal .si-footnote {
       font-size: 11px;
       line-height: 1.3;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       text-align: center;
     }
     @media (max-width: 820px) {

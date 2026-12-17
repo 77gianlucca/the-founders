@@ -332,7 +332,7 @@
   align-items: center;
   justify-content: center;
   font-size: 27px;
-  color: #fff;
+  color: var(--hx-text);
   background:
     radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.28), transparent 55%),
     linear-gradient(150deg, var(--ph-b), var(--ph-a));
@@ -376,7 +376,7 @@
   align-items: center;
   justify-content: center;
   font: 800 10.5px/1 var(--hx-font-ui);
-  color: #fff;
+  color: var(--hx-text);
   background: #ff3b30;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
 }

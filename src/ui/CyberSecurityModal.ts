@@ -256,7 +256,7 @@ function ensureCyberStyles(): void {
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f8fafc;
+      color: var(--hx-text);
       animation: csFadeIn 0.18s ease-out;
     }
     @keyframes csFadeIn {
@@ -295,7 +295,7 @@ function ensureCyberStyles(): void {
       display: flex;
       flex-direction: column;
       background: linear-gradient(162deg, rgba(13, 20, 38, 0.98) 0%, rgba(6, 10, 22, 0.99) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.26);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.26);
       border-radius: 20px;
       box-shadow: 0 30px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(var(--hx-accent-rgb), 0.14) inset;
       overflow: hidden;
@@ -322,8 +322,8 @@ function ensureCyberStyles(): void {
       justify-content: space-between;
       gap: 12px;
       padding: 12px 20px;
-      background: rgba(15, 23, 42, 0.9);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(var(--hx-bg-rgb), 0.9);
+      border-bottom: 1px solid rgba(var(--hx-neutral-rgb), 0.18);
       flex-wrap: wrap;
       flex-shrink: 0;
     }
@@ -340,8 +340,8 @@ function ensureCyberStyles(): void {
       align-items: center;
       justify-content: center;
       font-size: 1.3rem;
-      background: rgba(30, 41, 59, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.26);
+      background: rgba(var(--hx-raised-rgb), 0.9);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.26);
     }
     #cyber-security-modal .cs-title {
       margin: 0;
@@ -349,11 +349,11 @@ function ensureCyberStyles(): void {
       font-size: 1.22rem;
       font-weight: 800;
       letter-spacing: -0.02em;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-subtitle {
       font-size: 0.79rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       margin-top: 2px;
       display: flex;
       align-items: center;
@@ -380,9 +380,9 @@ function ensureCyberStyles(): void {
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      background: rgba(30, 41, 59, 0.88);
-      color: #cbd5e1;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.28);
+      background: rgba(var(--hx-raised-rgb), 0.88);
+      color: var(--hx-text-soft);
       font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
@@ -400,15 +400,15 @@ function ensureCyberStyles(): void {
       flex-wrap: wrap;
       padding: 9px 20px;
       background: rgba(10, 16, 30, 0.92);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      border-bottom: 1px solid rgba(var(--hx-neutral-rgb), 0.16);
       flex-shrink: 0;
     }
     #cyber-security-modal .cs-tab-btn {
       padding: 7px 13px;
       border-radius: 9px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      background: rgba(30, 41, 59, 0.65);
-      color: #cbd5e1;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
+      background: rgba(var(--hx-raised-rgb), 0.65);
+      color: var(--hx-text-soft);
       font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
@@ -418,13 +418,13 @@ function ensureCyberStyles(): void {
       transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
     #cyber-security-modal .cs-tab-btn:hover {
-      background: rgba(51, 65, 85, 0.85);
-      color: #ffffff;
+      background: rgba(var(--hx-hover-rgb), 0.85);
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-tab-btn.active {
       background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.28), rgba(99, 102, 241, 0.32));
       border-color: rgba(var(--hx-accent-rgb), 0.7);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-tab-btn.active.danger-tab {
       background: linear-gradient(135deg, rgba(239, 68, 68, 0.32), rgba(153, 27, 27, 0.42));
@@ -436,9 +436,9 @@ function ensureCyberStyles(): void {
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.69rem;
       font-weight: 800;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      color: #e2e8f0;
+      background: rgba(var(--hx-bg-rgb), 0.85);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.3);
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-badge.danger {
       background: rgba(239, 68, 68, 0.25);
@@ -475,7 +475,7 @@ function ensureCyberStyles(): void {
       gap: 2px;
     }
     .cs-star {
-      color: rgba(148, 163, 184, 0.26);
+      color: rgba(var(--hx-neutral-rgb), 0.26);
       transition: color 0.2s, text-shadow 0.2s;
     }
     .cs-star.lit {
@@ -494,12 +494,12 @@ function ensureCyberStyles(): void {
       flex-wrap: wrap;
       padding: 14px 18px;
       border-radius: 14px;
-      background: rgba(15, 23, 42, 0.76);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(var(--hx-bg-rgb), 0.76);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
     }
     #cyber-security-modal .cs-wanted-bar.hot {
       border-color: rgba(239, 68, 68, 0.58);
-      background: linear-gradient(135deg, rgba(127, 29, 29, 0.28), rgba(15, 23, 42, 0.88));
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.28), rgba(var(--hx-bg-rgb), 0.88));
     }
     #cyber-security-modal .cs-wanted-left {
       display: flex;
@@ -517,7 +517,7 @@ function ensureCyberStyles(): void {
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
     }
     #cyber-security-modal .cs-wanted-status {
       font-family: 'Space Grotesk', sans-serif;
@@ -539,9 +539,9 @@ function ensureCyberStyles(): void {
       border-radius: 999px;
       font-size: 0.75rem;
       font-weight: 700;
-      background: rgba(15, 23, 42, 0.84);
-      border: 1px solid rgba(148, 163, 184, 0.26);
-      color: #e2e8f0;
+      background: rgba(var(--hx-bg-rgb), 0.84);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.26);
+      color: var(--hx-text);
       white-space: nowrap;
     }
     #cyber-security-modal .cs-pill.mono {
@@ -551,7 +551,7 @@ function ensureCyberStyles(): void {
     #cyber-security-modal .cs-lock-banner {
       padding: 12px 16px;
       border-radius: 12px;
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(30, 41, 59, 0.78));
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(var(--hx-raised-rgb), 0.78));
       border: 1px solid rgba(251, 191, 36, 0.42);
       color: #fef3c7;
       font-size: 0.84rem;
@@ -581,7 +581,7 @@ function ensureCyberStyles(): void {
       padding: 18px 16px;
       border-radius: 16px;
       background: rgba(20, 30, 50, 0.74);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
       transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
     }
     #cyber-security-modal .cs-doctrine-card:hover {
@@ -613,18 +613,18 @@ function ensureCyberStyles(): void {
       font-family: 'Space Grotesk', sans-serif;
       font-size: 1.12rem;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-doctrine-sub {
       font-size: 0.77rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       margin-bottom: 8px;
     }
     #cyber-security-modal .cs-doctrine-desc {
       margin: 0;
       font-size: 0.81rem;
       line-height: 1.46;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
     }
     #cyber-security-modal .cs-spec-list {
       list-style: none;
@@ -634,7 +634,7 @@ function ensureCyberStyles(): void {
       flex-direction: column;
       gap: 6px;
       font-size: 0.78rem;
-      color: #e2e8f0;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-spec-list li {
       display: flex;
@@ -642,8 +642,8 @@ function ensureCyberStyles(): void {
       gap: 7px;
       padding: 5px 8px;
       border-radius: 8px;
-      background: rgba(15, 23, 42, 0.62);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+      background: rgba(var(--hx-bg-rgb), 0.62);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.14);
     }
     #cyber-security-modal .cs-doctrine-warn {
       padding: 8px 10px;
@@ -660,8 +660,8 @@ function ensureCyberStyles(): void {
     #cyber-security-modal .cs-exposure-box {
       padding: 18px 20px;
       border-radius: 16px;
-      background: linear-gradient(150deg, rgba(15, 23, 42, 0.92), rgba(11, 18, 34, 0.96));
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: linear-gradient(150deg, rgba(var(--hx-bg-rgb), 0.92), rgba(11, 18, 34, 0.96));
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.25);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -684,12 +684,12 @@ function ensureCyberStyles(): void {
     #cyber-security-modal .cs-metric-tile {
       padding: 10px 12px;
       border-radius: 11px;
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: rgba(var(--hx-bg-rgb), 0.75);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.18);
     }
     #cyber-security-modal .cs-metric-k {
       font-size: 0.71rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
       text-transform: uppercase;
       letter-spacing: 0.05em;
       font-weight: 700;
@@ -699,14 +699,14 @@ function ensureCyberStyles(): void {
       font-family: 'JetBrains Mono', monospace;
       font-size: 1.02rem;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-meter-track {
       width: 100%;
       height: 14px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(var(--hx-bg-rgb), 0.95);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.25);
       overflow: hidden;
     }
     #cyber-security-modal .cs-meter-fill {
@@ -743,7 +743,7 @@ function ensureCyberStyles(): void {
       padding: 16px;
       border-radius: 15px;
       background: rgba(22, 33, 55, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.22);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
     }
     #cyber-security-modal .cs-sec-card.escort-highlight {
       border-color: rgba(var(--hx-accent-rgb), 0.45);
@@ -760,7 +760,7 @@ function ensureCyberStyles(): void {
       font-family: 'Space Grotesk', sans-serif;
       font-size: 1rem;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--hx-text);
       display: flex;
       align-items: center;
       gap: 7px;
@@ -768,7 +768,7 @@ function ensureCyberStyles(): void {
     #cyber-security-modal .cs-sec-desc {
       margin: 4px 0 0;
       font-size: 0.8rem;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
       line-height: 1.42;
     }
     #cyber-security-modal .cs-pips {
@@ -781,8 +781,8 @@ function ensureCyberStyles(): void {
       width: 11px;
       height: 11px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.22);
-      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(var(--hx-neutral-rgb), 0.22);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.35);
     }
     #cyber-security-modal .cs-pip.on {
       background: var(--hx-accent);
@@ -793,7 +793,7 @@ function ensureCyberStyles(): void {
       width: 100%;
       height: 6px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.85);
+      background: rgba(var(--hx-bg-rgb), 0.85);
       overflow: hidden;
     }
     #cyber-security-modal .cs-level-fill {
@@ -809,7 +809,7 @@ function ensureCyberStyles(): void {
       border-radius: 18px;
       background:
         radial-gradient(circle at 50% 10%, rgba(56, 189, 248, 0.16), transparent 55%),
-        rgba(15, 23, 42, 0.78);
+        rgba(var(--hx-bg-rgb), 0.78);
       border: 1px solid rgba(56, 189, 248, 0.36);
       display: flex;
       flex-direction: column;
@@ -821,21 +821,21 @@ function ensureCyberStyles(): void {
       font-family: 'Space Grotesk', sans-serif;
       font-size: 1.24rem;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-white-lock p {
       margin: 0;
       max-width: 560px;
       font-size: 0.87rem;
       line-height: 1.5;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
     }
 
     #cyber-security-modal .cs-section-label {
       font-family: 'Space Grotesk', sans-serif;
       font-size: 0.88rem;
       font-weight: 800;
-      color: #f1f5f9;
+      color: var(--hx-text);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -856,8 +856,8 @@ function ensureCyberStyles(): void {
       padding: 8px 10px;
       border-radius: 10px;
       background: rgba(18, 28, 48, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #f8fafc;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
+      color: var(--hx-text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -866,7 +866,7 @@ function ensureCyberStyles(): void {
     }
     #cyber-security-modal .cs-rival-card:hover {
       border-color: rgba(248, 113, 113, 0.55);
-      background: rgba(30, 41, 59, 0.92);
+      background: rgba(var(--hx-raised-rgb), 0.92);
     }
     #cyber-security-modal .cs-rival-card.active {
       border-color: #f43f5e;
@@ -896,8 +896,8 @@ function ensureCyberStyles(): void {
       padding: 9px 12px;
       border-radius: 11px;
       background: rgba(18, 28, 48, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      color: #f8fafc;
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.22);
+      color: var(--hx-text);
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -916,7 +916,7 @@ function ensureCyberStyles(): void {
     #cyber-security-modal .cs-launch-panel {
       padding: 11px 14px;
       border-radius: 13px;
-      background: rgba(15, 23, 42, 0.86);
+      background: rgba(var(--hx-bg-rgb), 0.86);
       border: 1px solid rgba(239, 68, 68, 0.35);
       display: flex;
       align-items: center;
@@ -930,14 +930,14 @@ function ensureCyberStyles(): void {
       padding: 14px 16px;
       border-radius: 14px;
       border: 1px solid rgba(52, 211, 153, 0.55);
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(15, 23, 42, 0.9));
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(var(--hx-bg-rgb), 0.9));
       display: flex;
       flex-direction: column;
       gap: 7px;
     }
     #cyber-security-modal .cs-raid-report.failed {
       border-color: rgba(244, 63, 94, 0.62);
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(15, 23, 42, 0.92));
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(var(--hx-bg-rgb), 0.92));
     }
 
     /* Buttons */
@@ -967,25 +967,25 @@ function ensureCyberStyles(): void {
     }
     #cyber-security-modal .cs-btn.sky {
       background: linear-gradient(135deg, #0ea5e9, #2563eb);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-btn.amber {
       background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-btn.danger {
       background: linear-gradient(135deg, #ef4444, #b91c1c);
-      color: #ffffff;
+      color: var(--hx-text);
       box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
     }
     #cyber-security-modal .cs-btn.emerald {
       background: linear-gradient(135deg, #10b981, #059669);
-      color: #ffffff;
+      color: var(--hx-text);
     }
     #cyber-security-modal .cs-btn.ghost {
-      background: rgba(30, 41, 59, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      color: #e2e8f0;
+      background: rgba(var(--hx-raised-rgb), 0.85);
+      border: 1px solid rgba(var(--hx-neutral-rgb), 0.3);
+      color: var(--hx-text);
     }
 
     /* ================================================================
@@ -1004,16 +1004,16 @@ function ensureCyberStyles(): void {
       padding: 8px 12px;
       border-radius: 13px;
       background:
-        linear-gradient(135deg, rgba(127, 29, 29, 0.94) 0%, rgba(28, 10, 22, 0.96) 55%, rgba(15, 23, 42, 0.96) 100%);
+        linear-gradient(135deg, rgba(127, 29, 29, 0.94) 0%, rgba(28, 10, 22, 0.96) 55%, rgba(var(--hx-bg-rgb), 0.96) 100%);
       border: 1px solid rgba(248, 113, 113, 0.88);
-      color: #ffffff;
+      color: var(--hx-text);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
       pointer-events: auto;
       animation: csRedPulse 1.15s ease-in-out infinite;
     }
     .cs-threat-banner.gov {
       background:
-        linear-gradient(135deg, rgba(127, 29, 29, 0.95) 0%, rgba(15, 23, 42, 0.97) 50%, rgba(30, 58, 138, 0.94) 100%);
+        linear-gradient(135deg, rgba(127, 29, 29, 0.95) 0%, rgba(var(--hx-bg-rgb), 0.97) 50%, rgba(30, 58, 138, 0.94) 100%);
       border-color: rgba(96, 165, 250, 0.85);
     }
     .cs-threat-top {
@@ -1065,7 +1065,7 @@ function ensureCyberStyles(): void {
       font-family: 'Space Grotesk', sans-serif;
       font-size: 12px;
       font-weight: 800;
-      color: #ffffff;
+      color: var(--hx-text);
       line-height: 1.2;
     }
     .cs-threat-risk {
@@ -1098,8 +1098,8 @@ function ensureCyberStyles(): void {
       padding: 5px 7px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(15, 23, 42, 0.84);
-      color: #f8fafc;
+      background: rgba(var(--hx-bg-rgb), 0.84);
+      color: var(--hx-text);
       font-size: 11px;
       font-weight: 800;
       line-height: 1.2;
@@ -1115,20 +1115,20 @@ function ensureCyberStyles(): void {
     }
     .cs-threat-btn:hover {
       transform: translateY(-1px);
-      background: rgba(30, 41, 59, 0.96);
+      background: rgba(var(--hx-raised-rgb), 0.96);
       border-color: rgba(255, 255, 255, 0.52);
     }
     .cs-threat-btn.hack {
       border-color: rgba(var(--hx-accent-rgb), 0.65);
-      background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.3), rgba(15, 23, 42, 0.9));
+      background: linear-gradient(135deg, rgba(var(--hx-accent-rgb), 0.3), rgba(var(--hx-bg-rgb), 0.9));
     }
     .cs-threat-btn.guard {
       border-color: rgba(52, 211, 153, 0.65);
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(15, 23, 42, 0.9));
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(var(--hx-bg-rgb), 0.9));
     }
     .cs-threat-btn.offshore {
       border-color: rgba(251, 191, 36, 0.68);
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(15, 23, 42, 0.9));
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(var(--hx-bg-rgb), 0.9));
     }
 
     /* ================================================================
@@ -1146,23 +1146,23 @@ function ensureCyberStyles(): void {
       background:
         repeating-linear-gradient(
           90deg,
-          rgba(15, 23, 42, 0.88) 0px,
-          rgba(15, 23, 42, 0.88) 54px,
-          rgba(51, 65, 85, 0.92) 54px,
-          rgba(30, 41, 59, 0.94) 64px
+          rgba(var(--hx-bg-rgb), 0.88) 0px,
+          rgba(var(--hx-bg-rgb), 0.88) 54px,
+          rgba(var(--hx-hover-rgb), 0.92) 54px,
+          rgba(var(--hx-raised-rgb), 0.94) 64px
         ),
         rgba(2, 6, 23, 0.9);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f8fafc;
+      color: var(--hx-text);
     }
     .cs-jail-card {
       width: 100%;
       max-width: 560px;
       padding: 28px 26px;
       border-radius: 22px;
-      background: linear-gradient(165deg, rgba(15, 23, 42, 0.97) 0%, rgba(10, 8, 22, 0.99) 100%);
+      background: linear-gradient(165deg, rgba(var(--hx-bg-rgb), 0.97) 0%, rgba(10, 8, 22, 0.99) 100%);
       border: 2px solid rgba(239, 68, 68, 0.72);
       text-align: center;
       display: flex;
@@ -1192,13 +1192,13 @@ function ensureCyberStyles(): void {
       font-size: clamp(1.3rem, 2.8vw, 1.65rem);
       font-weight: 900;
       line-height: 1.18;
-      color: #ffffff;
+      color: var(--hx-text);
     }
     .cs-jail-desc {
       margin: 0;
       font-size: 0.86rem;
       line-height: 1.5;
-      color: #cbd5e1;
+      color: var(--hx-text-soft);
       max-width: 460px;
     }
     .cs-jail-clock {
@@ -1218,7 +1218,7 @@ function ensureCyberStyles(): void {
       flex-wrap: wrap;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.78rem;
-      color: #94a3b8;
+      color: var(--hx-text-dim);
     }
     .cs-jail-bail-btn {
       width: 100%;
@@ -1226,7 +1226,7 @@ function ensureCyberStyles(): void {
       border-radius: 13px;
       border: none;
       background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #ffffff;
+      color: var(--hx-text);
       font-size: 0.95rem;
       font-weight: 900;
       cursor: pointer;
@@ -1556,7 +1556,7 @@ export class CyberSecurityModal {
         return `
           <article
             class="cs-doctrine-card${isActive ? ' selected' : ''}"
-            style="border-color:${isActive ? extra.accentHex : 'rgba(148,163,184,0.22)'}; box-shadow:${isActive ? `0 0 26px ${extra.glowRgba}` : 'none'};"
+            style="border-color:${isActive ? extra.accentHex : 'rgba(var(--hx-neutral-rgb), 0.22)'}; box-shadow:${isActive ? `0 0 26px ${extra.glowRgba}` : 'none'};"
           >
             <div>
               <div class="cs-doctrine-top">
@@ -1609,7 +1609,7 @@ export class CyberSecurityModal {
           </div>
           <div class="cs-wanted-meta">
             <span class="cs-wanted-status" style="color:${heatStatus.color};">${escapeHtml(heatStatus.label)}</span>
-            <span style="font-size:0.78rem; color:#94a3b8; font-family:'JetBrains Mono',monospace;">
+            <span style="font-size:0.78rem; color:var(--hx-text-dim); font-family:'JetBrains Mono',monospace;">
               Heat Federal: ${heat}/100
             </span>
           </div>
@@ -1698,7 +1698,7 @@ export class CyberSecurityModal {
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">
               <span class="cs-pill mono" style="color:#6ee7b7;">${icon('shield')} +${item.defensePower} Poder/nv</span>
               <span class="cs-pill mono" style="color:#fcd34d;">${icon('snow')} -${item.heatReduction} Heat/nv</span>
-              <span class="cs-pill mono" style="color:#cbd5e1;">Nv. Min ${item.unlockLevel}</span>
+              <span class="cs-pill mono" style="color:var(--hx-text-soft);">Nv. Min ${item.unlockLevel}</span>
             </div>
 
             <div class="cs-level-bar" style="margin-top:10px;">
@@ -1722,7 +1722,7 @@ export class CyberSecurityModal {
       <section class="cs-exposure-box${isCritical ? ' critical' : ''}">
         <div class="cs-exposure-head">
           <div>
-            <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:0.08em; color:#94a3b8; font-weight:800;">
+            <div style="font-size:0.74rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--hx-text-dim); font-weight:800;">
               Medidor de Exposição vs. Defesa Corporativa
             </div>
             <div style="font-family:'Space Grotesk',sans-serif; font-size:1.1rem; font-weight:800; color:${riskColor}; margin-top:2px;">
@@ -1738,27 +1738,27 @@ export class CyberSecurityModal {
           <div class="cs-metric-tile">
             <div class="cs-metric-k">Valuation Exposure</div>
             <div class="cs-metric-v" style="color:#fca5a5;">${valExposure} pts</div>
-            <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">${escapeHtml(formatMoney(state.valuation))}</div>
+            <div style="font-size:0.72rem; color:var(--hx-text-dim); margin-top:2px;">${escapeHtml(formatMoney(state.valuation))}</div>
           </div>
           <div class="cs-metric-tile">
             <div class="cs-metric-k">Poder de Segurança</div>
             <div class="cs-metric-v" style="color:#6ee7b7;">${secPower} pts</div>
-            <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Defesa Total</div>
+            <div style="font-size:0.72rem; color:var(--hx-text-dim); margin-top:2px;">Defesa Total</div>
           </div>
           <div class="cs-metric-tile">
             <div class="cs-metric-k">Escolta 3D</div>
             <div class="cs-metric-v" style="color:#38bdf8;">${bodyguards}/${maxBodyguards}</div>
-            <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">No mundo 3D</div>
+            <div style="font-size:0.72rem; color:var(--hx-text-dim); margin-top:2px;">No mundo 3D</div>
           </div>
           <div class="cs-metric-tile">
             <div class="cs-metric-k">Blindagem Jurídica</div>
             <div class="cs-metric-v" style="color:#fcd34d;">-${totalHeatReduction}</div>
-            <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">Redução de Heat</div>
+            <div style="font-size:0.72rem; color:var(--hx-text-dim); margin-top:2px;">Redução de Heat</div>
           </div>
         </div>
 
         <div>
-          <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:#cbd5e1; margin-bottom:5px; font-weight:700;">
+          <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:var(--hx-text-soft); margin-bottom:5px; font-weight:700;">
             <span>Índice de Exposição a Invasões &amp; Raids</span>
             <span style="color:${riskColor}; font-family:'JetBrains Mono',monospace;">${exposureRiskPct}%</span>
           </div>
@@ -1870,11 +1870,11 @@ export class CyberSecurityModal {
               <span class="cs-dot" style="background:${swatch};"></span>
               ${escapeHtml(rival.startup)}
             </span>
-            <span style="font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:#94a3b8;">
+            <span style="font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--hx-text-dim);">
               Nv.${rival.level}
             </span>
           </div>
-          <div class="cs-rival-row" style="font-size:0.74rem; color:#94a3b8;">
+          <div class="cs-rival-row" style="font-size:0.74rem; color:var(--hx-text-dim);">
             <span>${escapeHtml(rival.handle)}</span>
             <span style="color:#6ee7b7; font-family:'JetBrains Mono',monospace; font-weight:700;">
               ${escapeHtml(formatMoney(rival.valuation))}
@@ -1902,7 +1902,7 @@ export class CyberSecurityModal {
               ${escapeHtml(vec.riskLabel)}
             </span>
           </div>
-          <div style="font-size:0.75rem; color:#cbd5e1; line-height:1.35;">${escapeHtml(vec.description)}</div>
+          <div style="font-size:0.75rem; color:var(--hx-text-soft); line-height:1.35;">${escapeHtml(vec.description)}</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px; font-family:'JetBrains Mono',monospace; font-size:0.71rem;">
             <span style="color:#6ee7b7;">${icon('coins')} Loot: ${vec.lootMult.toFixed(2)}x</span>
             <span style="color:var(--hx-accent);">${icon('energy')} Stat: ${escapeHtml(vec.statLabel)}</span>
@@ -1921,7 +1921,7 @@ export class CyberSecurityModal {
             </strong>
             <span class="cs-pill mono">${icon(this.lastRaidReport.vectorIcon)} ${escapeHtml(this.lastRaidReport.vectorLabel)}</span>
           </div>
-          <div style="font-size:0.82rem; color:#e2e8f0; line-height:1.45;">
+          <div style="font-size:0.82rem; color:var(--hx-text); line-height:1.45;">
             ${escapeHtml(this.lastRaidReport.message)}
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1931,7 +1931,7 @@ export class CyberSecurityModal {
                 : `<span class="cs-pill mono" style="color:#fda4af;">${icon('coins')} Lucro: $0</span>`
             }
             <span class="cs-pill mono" style="color:#fcd34d;">★ Heat: +${Math.round(this.lastRaidReport.heatAdded)}</span>
-            <span class="cs-pill mono" style="color:#cbd5e1;">${icon('target')} ${escapeHtml(this.lastRaidReport.targetName)} (${escapeHtml(this.lastRaidReport.targetHandle)})</span>
+            <span class="cs-pill mono" style="color:var(--hx-text-soft);">${icon('target')} ${escapeHtml(this.lastRaidReport.targetName)} (${escapeHtml(this.lastRaidReport.targetHandle)})</span>
           </div>
         </div>
       `
