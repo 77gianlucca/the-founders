@@ -1,22 +1,25 @@
+import '../styles/hud.css';
 import { ALIGNMENT_INFO, CARS, CITY_LANDMARKS, getSeasonFromMonth, MONTH_NAMES, ZONES } from '../game/data';
 import { formatMoney, getExposureRisk } from '../game/state';
-import { GameState } from '../game/types';
+import { GameState, HatAlignment, LandmarkId } from '../game/types';
 import { WorldTelemetry } from '../world/World3D';
+import { icon, IconName } from './icons';
 
 /**
- * HUD PRINCIPAL (canto superior esquerdo/direito, dock inferior direito e prompt central).
+ * HUD PRINCIPAL — direção de arte "hacker urbano + IA" (design system v2, src/styles/theme.css).
  *
- * Antes: `main.ts#renderHUD` recriava todo o HTML via innerHTML a cada 350 ms. Isso recriava
- * listeners, "piscava" o hover e podia engolir cliques (o botão era trocado entre mousedown e
- * mouseup). Agora o DOM é montado UMA vez e `update()` só troca texto/largura/classes quando o
- * valor muda (`setText` compara antes de escrever).
+ * Regras de implementação (herdadas da v1, não quebrar):
+ * - O DOM é montado UMA vez. `update()` (~350 ms) e `updateDynamic()` (todo frame) só escrevem no
+ *   DOM quando o valor muda (`setText`/`setWidth`/`show`). Nunca recriar via innerHTML a cada tick.
+ * - Visibilidade via atributo `hidden` (protegido por `.hud-root [hidden]`).
  *
- * Hierarquia visual:
- * 1. Caixa (maior número da tela, canto superior direito) + alerta de aluguel.
- * 2. Identidade (startup, nível, XP) no canto superior esquerdo.
- * 3. Métricas secundárias (MRR/s, valuation, clout, guanxi, escolta) em chips menores.
- * 4. Vitais (energia/estresse) em barras finas.
- * 5. Ações em botões compactos com tecla de atalho visível.
+ * Camadas (minimalista: só o essencial fica fixo):
+ * 1. Superior direito: caixa (maior número da tela), MRR/s, métricas secundárias, vitais, ações.
+ * 2. Superior esquerdo: identidade (nível, startup, hat, XP), local/data, procurado, Singularidade.
+ * 3. Centro-baixo: prompt contextual com tecla. 4. Inferior direito: Claude Code / velocímetro.
+ *
+ * Também define a "era" visual no <html data-era> (raw → product → singularity), que muda o tema
+ * inteiro da interface conforme o progresso.
  */
 
 export interface HudCallbacks {
@@ -35,6 +38,22 @@ export interface HudCallbacks {
 export interface HudEconomy {
   totalCashPerSec: number;
   clickCash: number;
+}
+
+export type UiEra = 'raw' | 'product' | 'singularity';
+
+/** Era visual da interface a partir do progresso (não altera gameplay). */
+export function computeEra(state: GameState): UiEra {
+  if (
+    state.singularityAchieved ||
+    state.singularityProgress > 0 ||
+    (state.verticals['singularity_core'] || 0) > 0 ||
+    state.level >= 40
+  ) {
+    return 'singularity';
+  }
+  if (state.completedAuctions.length > 0 || state.level >= 14) return 'product';
+  return 'raw';
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
@@ -57,145 +76,221 @@ function show(e: HTMLElement, visible: boolean): void {
   if (e.hidden === visible) e.hidden = !visible;
 }
 
-function button(className: string, html: string, title = ''): HTMLButtonElement {
-  const b = el('button', className);
+/** Troca o ícone de um contêiner só quando o nome muda. */
+function setIcon(holder: HTMLElement, name: IconName): void {
+  if (holder.dataset.icon === name) return;
+  holder.dataset.icon = name;
+  holder.innerHTML = icon(name);
+}
+
+function iconSpan(name: IconName, cls = 'hx-ic'): HTMLSpanElement {
+  const s = el('span', cls);
+  setIcon(s, name);
+  return s;
+}
+
+function kbd(key: string): HTMLSpanElement {
+  return el('span', 'hx-kbd', key);
+}
+
+function hudButton(iconName: IconName, label: string, key: string, title: string, extra = ''): HTMLButtonElement {
+  const b = el('button', `hx-btn${extra ? ' ' + extra : ''}`);
   b.type = 'button';
-  b.innerHTML = html;
-  if (title) b.title = title;
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.append(iconSpan(iconName), el('span', 'hx-btn-label', label));
+  if (key) b.append(kbd(key));
   return b;
 }
 
-const SEASON_ICON: Record<string, string> = { Inverno: '❄️', Verão: '☀️', Primavera: '🌸', Outono: '🍂' };
+const SEASON_ICON: Record<string, IconName> = { Inverno: 'snow', Verão: 'sun', Primavera: 'flower', Outono: 'leaf' };
+const HAT_ICON: Record<HatAlignment, IconName> = { white: 'hatWhite', grey: 'hatGrey', black: 'hatBlack' };
+const HAT_SHORT: Record<HatAlignment, string> = { white: 'WHITE HAT', grey: 'GREY HAT', black: 'BLACK HAT' };
+/** Ícone de cada local da cidade (substitui os emojis de data.ts na interface). */
+export const LANDMARK_ICON: Record<LandmarkId, IconName> = {
+  home: 'home',
+  hq: 'hq',
+  dealership: 'car',
+  club: 'club',
+  airport: 'jet',
+  datacenter: 'datacenter',
+};
 
 export class Hud {
   // Superior esquerdo
-  private startupName = el('span', 'startup-name');
-  private levelPill = el('span', 'level-pill');
-  private mmrPill = el('span', 'mmr-badge');
-  private alignPill = el('span', 'level-pill align-pill');
-  private xpFill = el('div', 'xp-fill');
-  private xpText = el('span', 'xp-text');
-  private zonePill = el('span', 'zone-pill');
-  private seasonPill = el('span', 'season-pill');
-  private wantedPill = el('span', 'zone-pill wanted-pill');
-  private singularityBox = el('div', 'singularity-mini');
-  private singularityValue = el('span');
-  private singularityFill = el('div', 'singularity-mini-fill');
+  private levelNum = el('span', 'hx-lvl-num');
+  private startupName = el('span', 'hx-startup');
+  private mmrText = el('span', 'hx-meta-item');
+  private hatBox = el('span', 'hx-meta-item hx-hat');
+  private hatIcon = el('span', 'hx-ic');
+  private hatText = el('span');
+  private xpFill = el('div', 'hx-xp-fill');
+  private xpText = el('span', 'hx-xp-text');
+  private zoneText = el('span');
+  private seasonIcon = el('span', 'hx-ic');
+  private seasonText = el('span');
+  private wantedChip = el('span', 'hx-chip hx-chip-alert');
+  private wantedText = el('span');
+  private singularityBox = el('div', 'hx-sing');
+  private singularityValue = el('span', 'hx-sing-val');
+  private singularityFill = el('div', 'hx-sing-fill');
 
   // Superior direito
-  private rentTag = el('span', 'rent-alert-tag', '⚠ ALUGUEL');
-  private cash = el('span', 'gta-cash');
-  private mrr = el('span', 'stat-pill mrr');
-  private valuation = el('span', 'stat-pill valuation');
-  private clout = el('span', 'stat-pill clout');
-  private guanxi = el('span', 'stat-pill guanxi');
-  private escort = el('span', 'stat-pill equity');
-  private energyFill = el('div', 'vital-fill energy');
-  private energyText = el('span');
-  private stressFill = el('div', 'vital-fill stress');
-  private stressText = el('span');
-  private cyberBtn = button('gta-btn', '', 'Alinhamento White/Grey/Black Hat, Guarda-Costas 3D e Invasões');
-  private rankBadge = el('span', 'badge-dot');
+  private rentTag = el('span', 'hx-rent');
+  private cash = el('span', 'hx-cash-val');
+  private mrr = el('span', 'hx-mrr-val');
+  private valuation = el('span', 'hx-metric-val');
+  private clout = el('span', 'hx-metric-val');
+  private guanxi = el('span', 'hx-metric-val');
+  private escort = el('span', 'hx-metric-val');
+  private energyFill = el('div', 'hx-vital-fill energy');
+  private energyText = el('span', 'hx-vital-val');
+  private stressFill = el('div', 'hx-vital-fill stress');
+  private stressText = el('span', 'hx-vital-val');
+  private cyberBtn: HTMLButtonElement;
+  private cyberIcon: HTMLSpanElement;
+  private rankBadge = el('span', 'hx-badge');
   private demo30Btn: HTMLButtonElement | null = null;
   private demoAgiBtn: HTMLButtonElement | null = null;
 
   // Dock inferior direito
-  private speedoCard = el('div', 'speedo-card');
-  private speedoVal = el('span', 'speedo-val', '0');
-  private speedoCar = el('div', 'speedo-car-name');
-  private speedoFill = el('div', 'speedo-fill');
-  private carBtn = button('car-toggle-btn', '');
+  private speedoCard = el('div', 'hx-speedo hx-panel');
+  private speedoVal = el('span', 'hx-speedo-val', '0');
+  private speedoCar = el('div', 'hx-speedo-car');
+  private speedoFill = el('div', 'hx-speedo-fill');
+  private carBtn = el('button', 'hx-dock-btn');
   private carBtnLabel = el('span');
-  private claudeBtn = button('claude-quick-btn', '<span>⚡ Claude Code</span>', 'Codar no Claude Code [Espaço]');
-  private comboBadge = el('span', 'combo-badge');
+  private claudeBtn = el('button', 'hx-claude');
+  private comboBadge = el('span', 'hx-combo');
 
   // Prompt central
-  private promptBtn = button('zone-quick-pill prompt-action', '');
-  private promptKey = el('span', 'keycap');
-  private promptLabel = el('span');
+  private promptBtn = el('button', 'hx-prompt-btn');
+  private promptKey = el('span', 'hx-kbd');
+  private promptIcon = el('span', 'hx-ic');
+  private promptLabel = el('span', 'hx-prompt-label');
 
   private lastCash: number | null = null;
   private lastExposureHigh = false;
   private lastSkillPoints = 0;
   private promptAction: 'interact' | 'car' | null = null;
+  private era: UiEra | null = null;
 
   constructor(
     private root: HTMLElement,
     private cb: HudCallbacks
   ) {
+    this.cyberBtn = hudButton('cyber', 'Cyber', 'C', 'Cyber & Escolta: alinhamento (Hat), guarda-costas e invasões [C]');
+    this.cyberIcon = this.cyberBtn.querySelector('.hx-ic') as HTMLSpanElement;
     this.root.append(this.buildTopLeft(), this.buildTopRight(), this.buildDock(), this.buildPrompt());
   }
 
   private buildTopLeft(): HTMLElement {
-    const wrap = el('div', 'gta-top-left');
-    const brand = el('div', 'gta-brand-pill');
-    const row = el('div', 'brand-row');
-    row.append(this.startupName, this.levelPill, this.mmrPill, this.alignPill);
-    const xp = el('div', 'xp-bar-wrap');
-    const xpBar = el('div', 'xp-bar');
-    xpBar.append(this.xpFill);
-    xpBar.setAttribute('role', 'progressbar');
-    xpBar.setAttribute('aria-label', 'Experiência');
-    xp.append(xpBar, this.xpText);
-    brand.append(row, xp);
+    const wrap = el('div', 'hx-tl');
+    const card = el('div', 'hx-id hx-panel');
 
-    const zoneRow = el('div', 'gta-zone-row');
-    zoneRow.append(this.zonePill, this.seasonPill, this.wantedPill);
+    const head = el('div', 'hx-id-head');
+    const lvl = el('div', 'hx-lvl');
+    lvl.title = 'Nível do founder';
+    lvl.append(el('span', 'hx-lvl-tag', 'NV'), this.levelNum);
+    const names = el('div', 'hx-id-names');
+    this.startupName.title = 'Sua startup';
+    const meta = el('div', 'hx-meta');
+    this.mmrText.title = 'MMR: rating competitivo nas mesas de negociação';
+    this.hatBox.title = 'Alinhamento (Hat)';
+    this.hatBox.append(this.hatIcon, this.hatText);
+    meta.append(this.mmrText, this.hatBox);
+    names.append(this.startupName, meta);
+    head.append(lvl, names);
 
-    const head = el('div', 'singularity-mini-head');
-    head.append(el('span', '', '🌌 SINGULARIDADE AGI'), this.singularityValue);
-    const bar = el('div', 'singularity-mini-bar');
-    bar.append(this.singularityFill);
-    this.singularityBox.append(head, bar);
+    const xp = el('div', 'hx-xp');
+    const xpTrack = el('div', 'hx-xp-track');
+    xpTrack.setAttribute('role', 'progressbar');
+    xpTrack.setAttribute('aria-label', 'Experiência');
+    xpTrack.append(this.xpFill);
+    xp.append(xpTrack, this.xpText);
+
+    const chips = el('div', 'hx-chips');
+    const zone = el('span', 'hx-chip');
+    zone.title = 'Local atual';
+    zone.append(iconSpan('pin'), this.zoneText);
+    const season = el('span', 'hx-chip');
+    season.title = 'Data do jogo e estação';
+    season.append(this.seasonIcon, this.seasonText);
+    this.wantedChip.title = 'Procurado pela Polícia Federal (calor do governo)';
+    this.wantedChip.append(iconSpan('siren'), this.wantedText);
+    this.wantedChip.hidden = true;
+    chips.append(zone, season, this.wantedChip);
+
+    card.append(head, xp, chips);
+
+    const singHead = el('div', 'hx-sing-head');
+    singHead.append(iconSpan('singularity'), el('span', 'hx-label', 'Singularidade AGI'), this.singularityValue);
+    const singBar = el('div', 'hx-sing-track');
+    singBar.append(this.singularityFill);
+    this.singularityBox.className = 'hx-sing hx-panel';
+    this.singularityBox.append(singHead, singBar);
     this.singularityBox.hidden = true;
-    this.wantedPill.hidden = true;
 
-    wrap.append(brand, zoneRow, this.singularityBox);
+    wrap.append(card, this.singularityBox);
     return wrap;
   }
 
   private buildTopRight(): HTMLElement {
-    const wrap = el('div', 'gta-top-right');
-    const panel = el('div', 'gta-stat-panel');
-    const cashRow = el('div', 'gta-cash-row');
+    const wrap = el('div', 'hx-tr');
+    const panel = el('div', 'hx-econ hx-panel');
+
+    const cashRow = el('div', 'hx-cash');
+    cashRow.title = 'Caixa disponível';
+    this.rentTag.append(iconSpan('alert'), el('span', '', 'ALUGUEL'));
+    this.rentTag.title = 'Aluguel apertado: o caixa não cobre o próximo aluguel';
     this.rentTag.hidden = true;
     cashRow.append(this.rentTag, this.cash);
-    const subs = el('div', 'gta-substats');
-    // Tooltips nativos (title): explicam cada métrica sem ocupar espaço na tela.
-    this.cash.title = 'Caixa disponível';
-    this.mrr.title = 'Receita por segundo de todos os seus negócios';
-    this.valuation.title = 'Valuation: quanto sua startup vale no mercado';
-    this.clout.title = 'Clout: fama e influência no ecossistema';
-    this.guanxi.title = 'Guanxi: rede de relacionamentos e favores';
-    this.escort.title = 'Guarda-costas 3D contratados';
-    subs.append(this.mrr, this.valuation, this.clout, this.guanxi, this.escort);
 
-    const bars = el('div', 'gta-bars');
-    const vital = (label: string, fill: HTMLElement, value: HTMLElement, aria: string, tip: string) => {
-      const g = el('div', 'vital-bar-group');
+    const mrrRow = el('div', 'hx-mrr');
+    mrrRow.title = 'Receita por segundo de todos os seus negócios';
+    mrrRow.append(iconSpan('mrr'), this.mrr);
+
+    const metric = (name: IconName, label: string, value: HTMLElement, tip: string, cls: string) => {
+      const m = el('div', `hx-metric ${cls}`);
+      m.title = tip;
+      m.append(iconSpan(name), el('span', 'hx-metric-label', label), value);
+      return m;
+    };
+    const grid = el('div', 'hx-metrics');
+    grid.append(
+      metric('valuation', 'VAL', this.valuation, 'Valuation: quanto sua startup vale no mercado', 'm-val'),
+      metric('clout', 'CLOUT', this.clout, 'Clout: fama e influência no ecossistema', 'm-clout'),
+      metric('guanxi', 'GUANXI', this.guanxi, 'Guanxi: rede de relacionamentos e favores', 'm-guanxi'),
+      metric('bodyguard', 'ESCOLTA', this.escort, 'Guarda-costas 3D contratados', 'm-escort')
+    );
+
+    const vital = (name: IconName, label: string, fill: HTMLElement, value: HTMLElement, tip: string) => {
+      const g = el('div', 'hx-vital');
       g.title = tip;
-      const h = el('div', 'vital-head');
-      h.append(el('span', '', label), value);
-      const t = el('div', 'vital-track');
+      const h = el('div', 'hx-vital-head');
+      h.append(iconSpan(name), el('span', 'hx-label', label), value);
+      const t = el('div', 'hx-vital-track');
       t.setAttribute('role', 'progressbar');
-      t.setAttribute('aria-label', aria);
+      t.setAttribute('aria-label', label);
       t.append(fill);
       g.append(h, t);
       return g;
     };
-    bars.append(
-      vital('⚡ Energia', this.energyFill, this.energyText, 'Energia', 'Energia: gasta ao codar. Descanse na sua Casa (🏠)'),
-      vital('🧠 Estresse', this.stressFill, this.stressText, 'Estresse', 'Estresse: alto demais leva ao burnout. Alivie na Balada Club Zero (🪩)')
+    const vitals = el('div', 'hx-vitals');
+    vitals.append(
+      vital('energy', 'Energia', this.energyFill, this.energyText, 'Energia: gasta ao codar. Descanse na sua Casa.'),
+      vital('stress', 'Estresse', this.stressFill, this.stressText, 'Estresse: alto demais leva ao burnout. Alivie na Balada Club Zero.')
     );
-    panel.append(cashRow, subs, bars);
 
-    const actions = el('div', 'gta-actions');
-    const phone = button('gta-btn primary', '📱 Celular <span class="keycap">TAB</span>');
+    panel.append(cashRow, mrrRow, grid, vitals);
+
+    const actions = el('div', 'hx-actions');
+    const phone = hudButton('phone', 'Celular', 'TAB', 'Abrir o celular [TAB]', 'primary');
     phone.addEventListener('click', () => this.cb.onPhone());
     this.cyberBtn.addEventListener('click', () => this.cb.onCyber(this.lastExposureHigh));
-    const map = button('gta-btn', '🌍 Mapa <span class="keycap">M</span>');
+    const map = hudButton('globe', 'Mapa', 'M', 'Mapa mundial e viagens [M]');
     map.addEventListener('click', () => this.cb.onMap());
-    const rank = button('gta-btn', '🏆 Rank <span class="keycap">R</span>');
+    const rank = hudButton('trophy', 'Rank', 'R', 'Ranking global e skills [R]');
     this.rankBadge.hidden = true;
     rank.append(this.rankBadge);
     rank.addEventListener('click', () => this.cb.onRank(this.lastSkillPoints > 0));
@@ -203,14 +298,13 @@ export class Hud {
 
     // Atalhos de teste: só existem no build de desenvolvimento.
     if (import.meta.env.DEV) {
-      this.demo30Btn = button('gta-btn gold', '⚡ Nv.30', '[DEV] Pular para Nv.30 com Porsche, Guarda-Costas e Courchevel');
+      this.demo30Btn = hudButton('bolt', 'Nv.30', '', '[DEV] Pular para Nv.30 com Porsche, Guarda-Costas e Courchevel', 'dev');
       this.demo30Btn.addEventListener('click', () => this.cb.onDemo30());
-      this.demoAgiBtn = button('gta-btn violet', '🌌 AGI', '[DEV] Testar End-Game: Rússia, China, Valkyrie Neon e Singularidade');
+      this.demoAgiBtn = hudButton('agi', 'AGI', '', '[DEV] Testar End-Game: Rússia, China, Valkyrie Neon e Singularidade', 'dev');
       this.demoAgiBtn.addEventListener('click', () => this.cb.onDemoAgi());
       actions.append(this.demo30Btn, this.demoAgiBtn);
     }
-    const reset = button('gta-btn danger icon-only', '↺', 'Reiniciar do zero');
-    reset.setAttribute('aria-label', 'Reiniciar do zero');
+    const reset = hudButton('reset', '', '', 'Reiniciar do zero', 'danger icon-only');
     reset.addEventListener('click', () => this.cb.onReset());
     actions.append(reset);
 
@@ -219,20 +313,27 @@ export class Hud {
   }
 
   private buildDock(): HTMLElement {
-    const wrap = el('div', 'speedo-wrap');
-    const top = el('div', 'speedo-top');
-    top.append(this.speedoVal, el('span', 'speedo-unit', 'KM/H'));
-    const bar = el('div', 'speedo-bar');
+    const wrap = el('div', 'hx-dock');
+    const top = el('div', 'hx-speedo-top');
+    top.append(this.speedoVal, el('span', 'hx-label', 'KM/H'));
+    const bar = el('div', 'hx-speedo-track');
     bar.append(this.speedoFill);
-    this.speedoCard.append(top, this.speedoCar, bar);
+    const carLine = el('div', 'hx-speedo-car-line');
+    carLine.append(iconSpan('car'), this.speedoCar);
+    this.speedoCard.append(top, carLine, bar);
     this.speedoCard.hidden = true;
 
-    this.carBtn.append(el('span', 'keycap', 'F'), this.carBtnLabel);
+    this.carBtn.type = 'button';
+    this.carBtn.append(kbd('F'), iconSpan('car'), this.carBtnLabel);
     this.carBtn.addEventListener('click', () => this.cb.onToggleCar());
     this.carBtn.hidden = true;
 
+    this.claudeBtn.type = 'button';
     this.claudeBtn.id = 'claude-code-btn';
-    this.claudeBtn.append(this.comboBadge);
+    this.claudeBtn.title = 'Codar no Claude Code [Espaço]';
+    const claudeMain = el('span', 'hx-claude-main');
+    claudeMain.append(iconSpan('code'), el('span', 'hx-claude-label', 'Claude Code'), kbd('ESPAÇO'));
+    this.claudeBtn.append(claudeMain, this.comboBadge);
     this.claudeBtn.addEventListener('click', () => this.cb.onClaude());
 
     wrap.append(this.speedoCard, this.carBtn, this.claudeBtn);
@@ -240,18 +341,30 @@ export class Hud {
   }
 
   private buildPrompt(): HTMLElement {
-    const wrap = el('div', 'gta-prompt');
-    this.promptBtn.append(this.promptKey, this.promptLabel);
+    const wrap = el('div', 'hx-prompt');
+    this.promptBtn.type = 'button';
+    this.promptBtn.append(this.promptKey, this.promptIcon, this.promptLabel);
     this.promptBtn.hidden = true;
     this.promptBtn.addEventListener('click', () => {
       if (this.promptAction === 'interact') this.cb.onInteract();
       else if (this.promptAction === 'car') this.cb.onToggleCar();
     });
-    const hint = el(
-      'div',
-      'movement-hint',
-      'WASD andar/dirigir • Arraste: câmera • [E] interagir • [F] carro • [ESPAÇO] codar • [TAB] celular • [C] cyber • [M] mapa'
-    );
+    const hint = el('div', 'hx-hint');
+    const hints: Array<[string, string]> = [
+      ['WASD', 'mover'],
+      ['ARRASTE', 'câmera'],
+      ['E', 'interagir'],
+      ['F', 'carro'],
+      ['ESPAÇO', 'codar'],
+      ['TAB', 'celular'],
+      ['C', 'cyber'],
+      ['M', 'mapa'],
+    ];
+    for (const [k, label] of hints) {
+      const item = el('span', 'hx-hint-item');
+      item.append(kbd(k), el('span', '', label));
+      hint.append(item);
+    }
     wrap.append(this.promptBtn, hint);
     return wrap;
   }
@@ -259,32 +372,41 @@ export class Hud {
   /** Atualização completa (barata: só escreve no DOM o que mudou). Chamada a cada ~350 ms. */
   update(state: GameState, eco: HudEconomy, t: WorldTelemetry): void {
     const season = getSeasonFromMonth(state.month);
-    const isWinter = season === 'Inverno';
     const zoneDef = ZONES.find((z) => z.id === state.currentZone) ?? ZONES[0];
     const align = ALIGNMENT_INFO[state.alignment];
     const stars = Math.min(5, Math.ceil(state.govHeat / 20));
     const exposure = getExposureRisk(state);
 
+    // --- Era visual da interface ---
+    const era = computeEra(state);
+    if (era !== this.era) {
+      this.era = era;
+      document.documentElement.dataset.era = era;
+    }
+
     // --- Identidade ---
-    setText(this.startupName, state.startupName);
-    setText(this.levelPill, `NV.${state.level}`);
-    setText(this.mmrPill, `MMR ${state.mmrScore}`);
-    setText(this.alignPill, `${align.icon} ${align.name}`);
-    if (this.alignPill.style.borderColor !== align.color) this.alignPill.style.borderColor = align.color;
+    setText(this.levelNum, String(state.level));
+    setText(this.startupName, state.startupName || 'Sem nome');
+    setText(this.mmrText, `MMR ${Math.round(state.mmrScore)}`);
+    setIcon(this.hatIcon, HAT_ICON[state.alignment]);
+    setText(this.hatText, HAT_SHORT[state.alignment]);
+    if (this.hatBox.style.color !== align.color) this.hatBox.style.color = align.color;
+    const hatTip = `Alinhamento: ${align.name}`;
+    if (this.hatBox.title !== hatTip) this.hatBox.title = hatTip;
     setWidth(this.xpFill, (state.xp / Math.max(1, state.xpToNext)) * 100);
     setText(this.xpText, `${Math.floor(state.xp)}/${state.xpToNext} XP`);
 
-    setText(this.zonePill, `📍 ${zoneDef.name}`);
-    setText(this.seasonPill, `${SEASON_ICON[season] ?? '🍂'} ${MONTH_NAMES[state.month - 1]} ${state.year} • ${season}`);
-    this.seasonPill.classList.toggle('season-winter', isWinter);
-    show(this.wantedPill, stars > 0);
-    if (stars > 0) setText(this.wantedPill, `🚨 ${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`);
+    setText(this.zoneText, zoneDef.name);
+    setIcon(this.seasonIcon, SEASON_ICON[season] ?? 'leaf');
+    setText(this.seasonText, `${MONTH_NAMES[state.month - 1]} ${state.year}`);
+    show(this.wantedChip, stars > 0);
+    if (stars > 0) setText(this.wantedText, `${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}`);
 
     const showSing =
       (state.verticals['singularity_core'] || 0) > 0 || state.singularityProgress > 0 || state.singularityAchieved;
     show(this.singularityBox, showSing);
     if (showSing) {
-      setText(this.singularityValue, state.singularityAchieved ? '100% COMPLETA 👑' : `${state.singularityProgress.toFixed(1)}%`);
+      setText(this.singularityValue, state.singularityAchieved ? 'COMPLETA' : `${state.singularityProgress.toFixed(1)}%`);
       setWidth(this.singularityFill, state.singularityProgress);
     }
 
@@ -294,10 +416,10 @@ export class Hud {
     setText(this.cash, formatMoney(state.cash));
     this.detectCashJump(state.cash, eco.totalCashPerSec);
     setText(this.mrr, `+${formatMoney(eco.totalCashPerSec)}/s`);
-    setText(this.valuation, `VAL ${formatMoney(state.valuation)}`);
-    setText(this.clout, `CLOUT ${Math.floor(state.clout)}`);
-    setText(this.guanxi, `GUANXI ${Math.floor(state.guanxi)}`);
-    setText(this.escort, `🕶️ ${state.security['bodyguard'] || 0}/4`);
+    setText(this.valuation, formatMoney(state.valuation));
+    setText(this.clout, String(Math.floor(state.clout)));
+    setText(this.guanxi, String(Math.floor(state.guanxi)));
+    setText(this.escort, `${state.security['bodyguard'] || 0}/4`);
 
     // --- Vitais ---
     const energyPct = Math.round((state.energy / Math.max(1, state.maxEnergy)) * 100);
@@ -311,19 +433,15 @@ export class Hud {
 
     // --- Ações ---
     this.lastExposureHigh = exposure >= 60;
-    this.cyberBtn.classList.toggle('danger', this.lastExposureHigh);
-    const cyberHtml = `${align.icon} Cyber &amp; Escolta <span class="keycap">C</span>`;
-    if (this.cyberBtn.dataset.html !== cyberHtml) {
-      this.cyberBtn.innerHTML = cyberHtml;
-      this.cyberBtn.dataset.html = cyberHtml;
-    }
+    this.cyberBtn.classList.toggle('alert', this.lastExposureHigh);
+    setIcon(this.cyberIcon, this.lastExposureHigh ? 'alert' : HAT_ICON[state.alignment]);
     this.lastSkillPoints = state.skillPoints;
     show(this.rankBadge, state.skillPoints > 0);
     if (state.skillPoints > 0) setText(this.rankBadge, String(state.skillPoints));
     if (this.demo30Btn) show(this.demo30Btn, state.level < 30);
     if (this.demoAgiBtn) show(this.demoAgiBtn, !state.singularityAchieved);
 
-    setText(this.comboBadge, `+${formatMoney(eco.clickCash)} • ${(1 + state.comboCount * 0.04).toFixed(2)}x`);
+    setText(this.comboBadge, `+${formatMoney(eco.clickCash)} · ${(1 + state.comboCount * 0.04).toFixed(2)}x`);
     this.updateDynamic(state, t);
   }
 
@@ -337,46 +455,51 @@ export class Hud {
     show(this.claudeBtn, !driving);
     if (driving && carDef) {
       setText(this.speedoVal, String(Math.round(t.speedKmh)));
-      setText(this.speedoCar, `🚗 ${carDef.name}`);
+      setText(this.speedoCar, carDef.name);
       setWidth(this.speedoFill, (t.speedKmh / 240) * 100);
-      setText(this.carBtnLabel, 'Sair do Carro');
+      setText(this.carBtnLabel, 'Sair do carro');
       show(this.carBtn, true);
     } else {
       const canCallCar = state.currentZone === 'city' && !!state.equippedCar;
       show(this.carBtn, canCallCar);
-      if (canCallCar) setText(this.carBtnLabel, t.nearCar && carDef ? `Dirigir ${carDef.name}` : 'Chamar / Entrar no Carro');
+      if (canCallCar) setText(this.carBtnLabel, t.nearCar && carDef ? `Dirigir ${carDef.name}` : 'Chamar / entrar no carro');
     }
 
     // Prompt contextual (NPC > landmark > carro)
     let key = '';
     let label = '';
-    let accent = '';
+    let ic: IconName = 'handshake';
+    let tone = '';
     let action: 'interact' | 'car' | null = null;
     if (t.nearNPC) {
       key = 'E';
-      label = `Negociar com ${t.nearNPC.name} (${t.nearNPC.company})`;
-      accent = 'rgba(251,191,36,0.75)';
+      label = `Negociar com ${t.nearNPC.name} · ${t.nearNPC.company}`;
+      ic = 'handshake';
+      tone = 'deal';
       action = 'interact';
     } else if (t.nearLandmark) {
       const lm = CITY_LANDMARKS.find((l) => l.id === t.nearLandmark);
       if (lm) {
         key = 'E';
-        label = `${lm.icon} Entrar em ${lm.label}`;
-        accent = lm.color;
+        label = `Entrar em ${lm.label}`;
+        ic = LANDMARK_ICON[lm.id] ?? 'pin';
+        tone = 'place';
         action = 'interact';
       }
     } else if (t.nearCar && !t.inCar && carDef) {
       key = 'F';
       label = `Entrar em ${carDef.name}`;
-      accent = 'rgba(56,189,248,0.6)';
+      ic = 'car';
+      tone = 'car';
       action = 'car';
     }
     this.promptAction = action;
     show(this.promptBtn, action !== null);
     if (action) {
       setText(this.promptKey, key);
+      setIcon(this.promptIcon, ic);
       setText(this.promptLabel, label);
-      if (this.promptBtn.style.borderColor !== accent) this.promptBtn.style.borderColor = accent;
+      if (this.promptBtn.dataset.tone !== tone) this.promptBtn.dataset.tone = tone;
     }
   }
 

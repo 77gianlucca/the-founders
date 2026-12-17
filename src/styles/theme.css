@@ -1,0 +1,273 @@
+/* ==========================================================================
+   THE FOUNDERS — DESIGN SYSTEM v2 ("o SO de um founder de IA hackeando o mundo")
+   --------------------------------------------------------------------------
+   Carregado DEPOIS de main.css (import em main.ts). Tudo que é novo usa o
+   prefixo --hx-* / .hx-*. Os tokens antigos (--cyan, --space-*, --text-*…)
+   continuam válidos; aqui só definimos a nova linguagem visual.
+
+   Linguagem:
+   - Base escura e translúcida, quase monocromática.
+   - 1 cor de informação (--hx-accent) + 1 de alerta (--hx-alert). Dinheiro e
+     aviso têm cor própria só onde a semântica pede.
+   - Títulos: sans condensada em CAIXA ALTA com tracking; dados: mono.
+   - Cantos chanfrados (clip-path), linhas finas, colchetes nos cantos,
+     scanlines e glitch curto (150–300 ms) nas transições.
+
+   A interface EVOLUI com o jogador (atributo data-era no <html>, setado pelo HUD):
+   - raw         → kitnet/Founders City: terminal verde, ruído e glitch fortes.
+   - product     → rodadas VC/hubs globais: ciano limpo, gradientes suaves.
+   - singularity → AGI: violeta/magenta, rede neural viva, glow.
+   ========================================================================== */
+
+:root {
+  /* Superfícies */
+  --hx-void: #030508;
+  --hx-bg: rgba(4, 8, 12, 0.8);
+  --hx-bg-strong: rgba(3, 6, 10, 0.92);
+  --hx-bg-raised: rgba(14, 22, 30, 0.86);
+  --hx-bg-hover: rgba(24, 36, 46, 0.92);
+
+  /* Linhas */
+  --hx-line: rgba(160, 255, 230, 0.14);
+  --hx-line-strong: rgba(160, 255, 230, 0.3);
+
+  /* Texto */
+  --hx-text: #e6f2ee;
+  --hx-text-dim: #8ea39d;
+  --hx-text-mute: #5b6d68;
+
+  /* Acentos (sobrescritos por era) */
+  --hx-accent: #3dfcc4;
+  --hx-accent-rgb: 61, 252, 196;
+  --hx-accent-2: #7dd3fc;
+  --hx-alert: #ff3d71;
+  --hx-alert-rgb: 255, 61, 113;
+  --hx-warn: #ffc23d;
+  --hx-money: #b8ff5a;
+  --hx-premium: #c08bff;
+
+  --hx-glow: 0 0 12px rgba(var(--hx-accent-rgb), 0.35);
+  --hx-glow-alert: 0 0 14px rgba(var(--hx-alert-rgb), 0.45);
+
+  /* Tipografia (fontes já carregadas no index.html + fallbacks do sistema) */
+  --hx-font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --hx-font-title: 'Space Grotesk', 'Arial Narrow', 'Helvetica Neue', system-ui, sans-serif;
+  --hx-font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --hx-track-title: 0.14em;
+  --hx-track-label: 0.1em;
+
+  /* Forma */
+  --hx-cut: 10px;
+  --hx-cut-sm: 6px;
+  --hx-chamfer: polygon(
+    var(--hx-cut) 0, 100% 0, 100% calc(100% - var(--hx-cut)),
+    calc(100% - var(--hx-cut)) 100%, 0 100%, 0 var(--hx-cut)
+  );
+  --hx-chamfer-sm: polygon(
+    var(--hx-cut-sm) 0, 100% 0, 100% calc(100% - var(--hx-cut-sm)),
+    calc(100% - var(--hx-cut-sm)) 100%, 0 100%, 0 var(--hx-cut-sm)
+  );
+  /* Chips, keycaps e badges. Obs.: --hx-chamfer* é resolvido no :root, então sobrescrever
+     --hx-cut num elemento NÃO muda o polígono — crie um token novo se precisar de outro corte. */
+  --hx-chamfer-xs: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+
+  /* Movimento */
+  --hx-dur-fast: 150ms;
+  --hx-dur: 220ms;
+  --hx-dur-slow: 300ms;
+  --hx-ease: cubic-bezier(0.2, 0.9, 0.25, 1);
+
+  /* Intensidades por era */
+  --hx-scan-opacity: 0.05;
+  --hx-noise-opacity: 0.05;
+  --hx-glitch-shift: 3px;
+}
+
+/* --- Eras --------------------------------------------------------------- */
+:root[data-era='raw'] {
+  --hx-accent: #3dfc8a;
+  --hx-accent-rgb: 61, 252, 138;
+  --hx-accent-2: #a3ffcf;
+  --hx-line: rgba(61, 252, 138, 0.16);
+  --hx-line-strong: rgba(61, 252, 138, 0.34);
+  --hx-scan-opacity: 0.075;
+  --hx-noise-opacity: 0.07;
+  --hx-glitch-shift: 4px;
+}
+:root[data-era='product'] {
+  --hx-accent: #38e8f0;
+  --hx-accent-rgb: 56, 232, 240;
+  --hx-accent-2: #8b9cff;
+  --hx-line: rgba(140, 220, 255, 0.16);
+  --hx-line-strong: rgba(140, 220, 255, 0.32);
+  --hx-scan-opacity: 0.035;
+  --hx-noise-opacity: 0.03;
+  --hx-glitch-shift: 2px;
+}
+:root[data-era='singularity'] {
+  --hx-accent: #d18bff;
+  --hx-accent-rgb: 209, 139, 255;
+  --hx-accent-2: #ff7ad9;
+  --hx-line: rgba(209, 139, 255, 0.2);
+  --hx-line-strong: rgba(209, 139, 255, 0.4);
+  --hx-glow: 0 0 16px rgba(209, 139, 255, 0.45);
+  --hx-scan-opacity: 0.025;
+  --hx-noise-opacity: 0.02;
+  --hx-glitch-shift: 2px;
+}
+
+/* --- Ícones (src/ui/icons.ts) ----------------------------------------- */
+svg.ic {
+  width: 1em;
+  height: 1em;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  vertical-align: -0.14em;
+  overflow: visible;
+}
+svg.ic .f {
+  fill: currentColor;
+  stroke: none;
+}
+svg.ic.ic-lg {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+/* --- Painel chanfrado com colchetes ----------------------------------- */
+.hx-panel {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(var(--hx-accent-rgb), 0.05), transparent 40%),
+    var(--hx-bg);
+  backdrop-filter: blur(12px) saturate(1.2);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  clip-path: var(--hx-chamfer);
+  box-shadow: inset 0 0 0 1px var(--hx-line);
+}
+/* Diagonais dos cantos cortados + colchetes nos cantos retos. */
+.hx-panel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(135deg, transparent 6.4px, var(--hx-line-strong) 6.4px, var(--hx-line-strong) 7.7px, transparent 7.7px) top left / var(--hx-cut) var(--hx-cut) no-repeat,
+    linear-gradient(-45deg, transparent 6.4px, var(--hx-line-strong) 6.4px, var(--hx-line-strong) 7.7px, transparent 7.7px) bottom right / var(--hx-cut) var(--hx-cut) no-repeat,
+    linear-gradient(var(--hx-accent), var(--hx-accent)) top right / 12px 1.5px no-repeat,
+    linear-gradient(var(--hx-accent), var(--hx-accent)) top right / 1.5px 12px no-repeat,
+    linear-gradient(var(--hx-accent), var(--hx-accent)) bottom left / 12px 1.5px no-repeat,
+    linear-gradient(var(--hx-accent), var(--hx-accent)) bottom left / 1.5px 12px no-repeat;
+  opacity: 0.75;
+}
+
+/* Rótulo técnico (caixa alta, mono, tracking). */
+.hx-label {
+  font-family: var(--hx-font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: var(--hx-track-label);
+  text-transform: uppercase;
+  color: var(--hx-text-dim);
+}
+
+/* Keycap de atalho. */
+.hx-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 4px;
+  font-family: var(--hx-font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--hx-accent);
+  border: 1px solid rgba(var(--hx-accent-rgb), 0.45);
+  background: rgba(var(--hx-accent-rgb), 0.08);
+  clip-path: var(--hx-chamfer-xs);
+}
+
+/* --- Glitch curto: entrada de painel/alerta ---------------------------- */
+@keyframes hxGlitchIn {
+  0% {
+    opacity: 0;
+    transform: translateX(calc(var(--hx-glitch-shift) * -1));
+    filter: drop-shadow(var(--hx-glitch-shift) 0 rgba(var(--hx-alert-rgb), 0.8))
+      drop-shadow(calc(var(--hx-glitch-shift) * -1) 0 rgba(var(--hx-accent-rgb), 0.8));
+  }
+  35% {
+    opacity: 1;
+    transform: translateX(var(--hx-glitch-shift));
+  }
+  60% {
+    transform: translateX(-1px);
+    filter: drop-shadow(1px 0 rgba(var(--hx-alert-rgb), 0.5)) drop-shadow(-1px 0 rgba(var(--hx-accent-rgb), 0.5));
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.hx-glitch-in {
+  animation: hxGlitchIn var(--hx-dur) steps(6, end) both;
+}
+
+/* Texto que "se escreve" como um modelo gerando tokens: cursor piscando. */
+.hx-caret::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: var(--hx-accent);
+  animation: hxCaret 1s steps(1) infinite;
+}
+@keyframes hxCaret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* --- Camada de tela: scanlines + vinheta (sobre o 3D, sob a UI) -------- */
+#game-canvas-container::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, var(--hx-scan-opacity)) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(0, 0, 0, 0.38) 100%);
+  transition: opacity 600ms ease;
+}
+/* Fim de jogo: rede neural pulsando nas bordas da tela. */
+:root[data-era='singularity'] #game-canvas-container::after {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, var(--hx-scan-opacity)) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 120%, rgba(209, 139, 255, 0.16), transparent 55%),
+    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(30, 0, 50, 0.45) 100%);
+  animation: hxNeuralBreath 6s ease-in-out infinite;
+}
+@keyframes hxNeuralBreath {
+  50% {
+    opacity: 0.75;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-glitch-in {
+    animation: none;
+  }
+  .hx-caret::after,
+  :root[data-era='singularity'] #game-canvas-container::after {
+    animation: none;
+  }
+}

@@ -1,4 +1,5 @@
 import './styles/main.css';
+import './styles/theme.css';
 import { CARS, CITY_LANDMARKS, ZONES } from './game/data';
 import { DEAL_NPCS } from './game/puzzles';
 import {
@@ -27,7 +28,8 @@ import {
   renderJailOverlay,
   renderThreatBanner,
 } from './ui/CyberSecurityModal';
-import { Hud } from './ui/Hud';
+import { Hud, LANDMARK_ICON } from './ui/Hud';
+import { icon, stripEmoji } from './ui/icons';
 import { LocationModals } from './ui/LocationModals';
 import { Minimap } from './ui/Minimap';
 import { NegotiationModal } from './ui/NegotiationModal';
@@ -46,6 +48,10 @@ const CLAUDE_COMMIT_SNIPPETS = [
   'train: foundation weights v2',
   'agi: singularity convergence +',
 ];
+
+function escapeLabel(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 class TheFoundersApp {
   private state: GameState;
@@ -503,8 +509,9 @@ class TheFoundersApp {
       }
 
       // Hide labels that clip underneath top HUD corners or are off-screen
-      const inTopLeftHud = l.x < 340 && l.y < 155;
-      const inTopRightHud = l.x > window.innerWidth - 405 && l.y < 180;
+      // Áreas ocupadas pelos painéis do HUD v2 (hud.css: esquerdo ~272×130, direito ~288×225).
+      const inTopLeftHud = l.x < 330 && l.y < 170;
+      const inTopRightHud = l.x > window.innerWidth - 360 && l.y < 250;
       const inThreatZone = this.state.activeThreat !== null && l.x > window.innerWidth * 0.25 && l.x < window.innerWidth * 0.75 && l.y < 150;
       if (!l.visible || l.y < 68 || inTopLeftHud || inTopRightHud || inThreatZone) {
         el.style.display = 'none';
@@ -529,34 +536,45 @@ class TheFoundersApp {
     }
   }
 
+  /**
+   * Etiquetas 3D no estilo "perfil escaneado": compactas por padrão (só nome), expandem com
+   * papel/nível/status e a tecla de ação quando o jogador está perto (canInteract).
+   * Texto sempre escapado e sem emoji (títulos vindos do mundo ainda podem trazer emoji).
+   */
   private formatLabelHTML(l: LabelData): string {
+    const t = (s: string | undefined) => escapeLabel(stripEmoji(s ?? ''));
+    const act = (key: string, verb: string) =>
+      `<span class="wl-act"><span class="hx-kbd">${key}</span>${verb}</span>`;
     if (l.kind === 'player') {
-      return `<div class="label-player">${l.badge || ''} • ${l.title}</div>`;
+      const sub = l.subtitle ? `<span class="wl-sub">${icon('car')}${t(l.subtitle)}</span>` : '';
+      return `<div class="wl wl-player"><span class="wl-tag">${t(l.badge)}</span><span class="wl-name">${t(l.title)}</span>${sub}</div>`;
     }
     if (l.kind === 'landmark') {
-      const interact = l.canInteract ? `<div class="interact-pill">⚡ [E] Entrar</div>` : '';
-      return `${interact}<div class="label-landmark">${l.title}</div>`;
+      const ic = l.landmarkId ? LANDMARK_ICON[l.landmarkId] : 'pin';
+      const style = l.accentColor ? ` style="--wl-accent:${l.accentColor}"` : '';
+      return `<div class="wl wl-place${l.canInteract ? ' near' : ''}"${style}><span class="wl-ic">${icon(ic)}</span><span class="wl-name">${t(l.title)}</span>${l.canInteract ? act('E', 'ENTRAR') : ''}</div>`;
     }
     if (l.kind === 'car') {
-      const interact = l.canInteract ? `<div class="interact-pill">🚗 [F] Dirigir</div>` : '';
-      return `${interact}<div class="label-car">${l.title}</div>`;
+      return `<div class="wl wl-place wl-car${l.canInteract ? ' near' : ''}"><span class="wl-ic">${icon('car')}</span><span class="wl-name">${t(l.title)}</span>${l.canInteract ? act('F', 'DIRIGIR') : ''}</div>`;
     }
     if (l.kind === 'npc') {
-      const doneTag = l.completed ? ' ✅' : '';
-      const interact = l.canInteract ? `<div class="interact-pill">⚡ [E] Negociar</div>` : '';
+      const status = l.completed
+        ? `<span class="wl-status ok">${icon('check')}FECHADO</span>`
+        : `<span class="wl-status">ALVO</span>`;
+      if (!l.canInteract) {
+        return `<div class="wl wl-npc"><span class="wl-ic">${icon('handshake')}</span><span class="wl-name">${t(l.title)}</span>${l.completed ? `<span class="wl-ic ok">${icon('check')}</span>` : ''}</div>`;
+      }
       return `
-        ${interact}
-        <div class="label-npc">
-          ${l.title}${doneTag} <span style="color:#fbbf24">${l.badge || ''}</span>
-          <small>${l.subtitle || ''}</small>
-        </div>
-      `;
+        <div class="wl-scan">
+          <div class="wl-scan-head"><span>PERFIL</span>${status}</div>
+          <div class="wl-scan-name">${t(l.title)}</div>
+          <div class="wl-scan-row"><span>EMPRESA</span><b>${t(l.subtitle)}</b></div>
+          <div class="wl-scan-row"><span>DIFICULDADE</span><b class="wl-stars">${t(l.badge)}</b></div>
+          ${act('E', 'NEGOCIAR')}
+        </div>`;
     }
-    const bubble = l.chatBubble ? `<div class="chat-bubble">${l.chatBubble}</div>` : '';
-    return `
-      ${bubble}
-      <div class="label-rival">${l.badge || ''} ${l.title} • <span style="color:#94a3b8">${l.subtitle || ''}</span></div>
-    `;
+    const bubble = l.chatBubble ? `<div class="wl-bubble">${t(l.chatBubble)}</div>` : '';
+    return `${bubble}<div class="wl wl-rival"><span class="wl-tag">${t(l.badge)}</span><span class="wl-name">${t(l.title)}</span><span class="wl-sub">${t(l.subtitle)}</span></div>`;
   }
 
   private spawnFloatingFX(text: string, x: number, y: number, variant: '' | 'xp' | 'code' | 'gold'): void {
