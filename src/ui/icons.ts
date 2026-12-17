@@ -224,7 +224,7 @@ export const EMOJI_ICON: Record<string, IconName> = {
 // Faixas de emoji/pictogramas + seletores de variação, ZWJ e bandeiras (regional indicators).
 // Deliberadamente NÃO inclui ★ ☆ → (tipografia usada como texto: estrelas de procurado, setas).
 const EMOJI_RE =
-  /(?:[\u{1F1E6}-\u{1F1FF}]{2})|(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{2B06}\u{2B50}\u{23F0}-\u{23FF}\u{231A}\u{231B}\u{21BA}](?:\u{FE0F}|\u{200D}[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}])*)/gu;
+  /(?:[\u{1F1E6}-\u{1F1FF}]{2})|(?:[\u{1F300}-\u{1FAFF}\u{2600}-\u{2604}\u{2607}-\u{26FF}\u{2700}-\u{27BF}\u{2B06}\u{2B50}\u{23F0}-\u{23FF}\u{231A}\u{231B}\u{21BA}](?:\u{FE0F}|\u{200D}[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}])*)/gu;
 /** Cópia sem a flag `g` para `.test()` (regex global guarda lastIndex entre chamadas). */
 const EMOJI_TEST = new RegExp(EMOJI_RE.source, 'u');
 const VS_RE = /[\u{FE0F}\u{200D}]/gu;
