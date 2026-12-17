@@ -139,6 +139,9 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `7699d54` | **visual:** `src/world/DataGrid.ts` — rede de dados neon (pacotes nas ruas + uplinks) na cidade durante a Singularidade. +1 draw call só quando ativa. |
 | 2026-12-17 | `aabc1cc` | **ui:** sparkline do caixa ao vivo (~30 s, 86 amostras) ao lado do MRR/s na HUD. |
 | 2026-12-17 | `19a5247` | **ui:** `ToastManager.push(title, msg, { icon, tone })`; `pushToast` de main.ts com ícone/tom explícitos — main.ts sem emojis no código. |
+| 2026-12-17 | `7436def` | **ui:** acento azul fixo da v1 (`#38bdf8`/`#7dd3fc`/`rgba(56,189,248)`) nos `<style>` dos modais trocado por `--hx-accent`/`--hx-accent-rgb`. Cores semânticas mantidas (white hat, polícia, dificuldade, ícones do celular). |
+| 2026-12-17 | `c2970c4` | **fix:** sparkline com no máximo 1 amostra/300 ms (renderHUD também roda a cada ação). |
+| 2026-12-17 | `7b2d3f1` | **visual:** `World3D.setEraAccent` — anel do jogador e marcador de clique na cor da era; braços dos personagens +8 cm. |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -251,6 +254,15 @@ descartada; `rentFailed` calculado e ignorado.
 - [ ] Singularidade (botão AGI em dev): linhas neon com pacotes correndo pelos anéis/avenidas e
       colunas de dados subindo; somem ao viajar para outro hub e ao fazer Prestige.
 - [ ] Singularidade: toasts se escrevem palavra a palavra com cursor.
+- [ ] Sparkline do caixa ao lado do MRR/s: sobe suave com renda passiva; spam de Espaço não
+      "comprime" o gráfico; aluguel/compra aparecem como degraus.
+- [ ] Toasts com ícone certo: deal (aperto de mão), destino bloqueado (cadeado), viagem (avião),
+      inverno (floco)/verão (sol), polícia (sirene)/black hat (caveira), fiança, prestige (coroa).
+- [ ] Modais nas 3 eras: aba ativa, cartão equipado/atual, pílulas "cyan" e foco do input do
+      Starter seguem a cor da era (verde → ciano → violeta); White Hat continua azul.
+- [ ] Anel no chão do jogador e marcador hexagonal de clique na cor da era.
+- [ ] Personagens: braços mais longos (mão abaixo do cinto) — conferir que a animação de andar
+      não atravessa as pernas e que o relógio do jogador fica no pulso.
 
 - [ ] Cidade: céu sem "emenda" com a névoa no horizonte; vidro das torres reflete o céu.
 - [ ] Sombras nítidas perto do jogador; andar/dirigir não faz a borda da sombra tremer.
