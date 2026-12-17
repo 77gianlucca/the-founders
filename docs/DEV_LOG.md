@@ -130,6 +130,16 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `8791d48` | **ui:** celular de verdade no [TAB] (PhoneShell.ts/phone.css): moldura, ilha, hora/sinal/bateria(=energia), widget, 8 apps + dock, Voltar, Esc/setas, sobe/desce, notificações no aparelho. |
 | 2026-12-17 | `6c6fef6` | **ui:** zero emoji na tela — toasts com ícone e visual v2; todos os modais via `iconizeHtml`; alerta de invasão/prisão e transição de hub sem emoji. |
 | 2026-12-17 | `3c5e43c` | **fix:** ★/☆ excluídas do regex de emoji. |
+| 2026-12-17 | `4b2f04c` | **ui:** modais no visual v2 (`src/styles/modals.css`): cartão chanfrado com colchetes, abas/botões/pílulas no acento da era; glitch no overlay. |
+| 2026-12-17 | `49b89b9` | **ui:** boot estilo terminal (index.html: log linha a linha, barra segmentada) e cortina de viagem v2. |
+| 2026-12-17 | `58b5d24` | **ui:** minimapa chanfrado; paleta da cidade segue a era. |
+| 2026-12-17 | `0eeb11e` | **ui:** etiquetas 3D por proximidade (`LabelData.dist`, `LABEL_RANGE` em main.ts) e "mira" (rival no centro → RIVAL ESCANEADO). Títulos de labels sem emoji no World3D. |
+| 2026-12-17 | `6e53aae` | **ui:** era Singularidade — toasts "se escrevem" token a token com cursor. |
+| 2026-12-17 | `69e1f74` | **fix:** botões de ação da HUD numa linha (rótulos só no tooltip; Celular rotulado em ≥1600px). |
+| 2026-12-17 | `7699d54` | **visual:** `src/world/DataGrid.ts` — rede de dados neon (pacotes nas ruas + uplinks) na cidade durante a Singularidade. +1 draw call só quando ativa. |
+
+> **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
+> deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
 
 > **Notas da sessão mundo/jogo (2026-12-17):**
 > - Fila: itens 3 (pedestres) e 6 (água) concluídos. Item 4 (cache de `polyMat`) **despriorizado**:
@@ -188,15 +198,15 @@ descartada; `rentFailed` calculado e ignorado.
 
 ### Fila da sessão "Identidade visual e HUD" (ordem de prioridade)
 
-1. Reestilizar os modais (lm-/cs-/neg-/tr-/si-) com os tokens `--hx-*` (painel chanfrado, títulos
-   mono/condensados, botões `.hx-btn`-like). Hoje só os emojis viraram ícones; o visual dos modais
-   ainda é o "glass azul" antigo — o maior descompasso com a HUD nova.
-2. Trocar os emojis no código-fonte dos modais por `icon()` explícito (hoje é o `iconizeHtml` que
-   converte em runtime; funciona, mas a escolha do ícone é genérica por emoji).
-3. Minimapa (Minimap.ts, canvas): cores/estilo do desenho no tema da era.
-4. Tela de carregamento (index.html) e cortina de viagem no visual v2 (terminal/boot de SO).
-5. Limpar CSS órfão da HUD v1 em `main.css` (`.gta-*`, `.stat-pill`, `.speedo-*`, `.label-*`).
-6. Fim de jogo: texto que "se escreve" (classe `.hx-caret` pronta) em títulos da Singularidade.
+1. ~~Modais no visual v2~~ (feito `4b2f04c`; conferir no navegador e ajustar cores internas que
+   ainda são hex fixos nos `<style>` injetados — ex.: textos `#94a3b8`, fundos `rgba(30,41,59,…)`).
+2. Trocar os emojis no código-fonte por `icon()` explícito. Toasts de main.ts/state.ts usam o
+   emoji do título para inferir tom/ícone (`TONE_RULES`/`leadingIcon`): antes de remover, dar a
+   `pushToast` um parâmetro opcional `{ icon, tone }`.
+3. ~~Minimapa~~, ~~boot/cortina~~, ~~texto que se escreve~~ (feitos).
+4. Limpar CSS órfão da HUD v1 em `main.css` (`.gta-*`, `.stat-pill`, `.speedo-*`, `.label-*`,
+   `.toast` antigo) — conferir com grep que nenhuma classe ainda é usada.
+5. Era "product": painéis com gradiente suave/dados "ao vivo" (ex.: sparkline do MRR na HUD).
 
 ## Checklist de teste manual no navegador
 
@@ -221,6 +231,17 @@ descartada; `rentFailed` calculado e ignorado.
 - [ ] Celular: Mapa/Rank/Cyber no dock abrem os painéis certos; badge vermelho no Rank com pontos.
 - [ ] Abrir/fechar o celular 10× seguidas: sem notificação "presa", sem fantasma do aparelho.
 - [ ] Toasts: ícone à esquerda colorido pelo tom; entram com glitch curto; saem com fade.
+- [ ] Modais (Casa, HQ, Garagem, Club, Data Center, Cyber, Negociação, Mapa/Rank, Starter):
+      cartão chanfrado com colchetes no acento da era; abas ativas preenchidas; botões legíveis;
+      comprar algo NÃO faz o cartão "piscar"/glitchar de novo (só o overlay anima ao abrir).
+- [ ] Boot: log de 4 linhas aparece em sequência, barra segmentada corre, some no 1º frame.
+- [ ] Viagem: cortina escura com scanlines, nome do destino em caixa alta com separação RGB.
+- [ ] Minimapa: cantos chanfrados + colchetes; cor da cidade muda com a era.
+- [ ] Etiquetas: rivais somem além de ~22 m (esmaecendo); NPCs além de ~26 m; mirar um rival
+      perto (centro da tela) mostra "RIVAL ESCANEADO"; balão de chat só de perto.
+- [ ] Singularidade (botão AGI em dev): linhas neon com pacotes correndo pelos anéis/avenidas e
+      colunas de dados subindo; somem ao viajar para outro hub e ao fazer Prestige.
+- [ ] Singularidade: toasts se escrevem palavra a palavra com cursor.
 
 - [ ] Cidade: céu sem "emenda" com a névoa no horizonte; vidro das torres reflete o céu.
 - [ ] Sombras nítidas perto do jogador; andar/dirigir não faz a borda da sombra tremer.
