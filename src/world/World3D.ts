@@ -291,6 +291,8 @@ export class World3D {
 
   // Input & raycasting
   private keys: Record<string, boolean> = {};
+  /** true enquanto um modal/painel está aberto: teclado não move o jogador nem dispara E/F. */
+  private inputBlocked = false;
   private raycaster = new THREE.Raycaster();
   private pointer = new THREE.Vector2();
   private groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -521,6 +523,7 @@ export class World3D {
       if (document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
         return;
       }
+      if (this.inputBlocked) return;
       const k = e.key.toLowerCase();
       this.keys[k] = true;
 
@@ -712,6 +715,17 @@ export class World3D {
       this.windowMats.push(mat);
     }
     return mat;
+  }
+
+  /**
+   * Bloqueia/libera o input de teclado do mundo (chamado por main.ts a cada frame com
+   * `anyModalOpen()`). Ao bloquear, solta as teclas pressionadas para o jogador não "andar sozinho".
+   */
+  setInputBlocked(blocked: boolean): void {
+    if (blocked && !this.inputBlocked) {
+      for (const k of Object.keys(this.keys)) this.keys[k] = false;
+    }
+    this.inputBlocked = blocked;
   }
 
   private clearGroup(g: THREE.Group): void {

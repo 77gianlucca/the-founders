@@ -697,6 +697,7 @@ class TheFoundersApp {
       }
     }
 
+    this.world.setInputBlocked(this.anyModalOpen());
     const { labels, telemetry } = this.world.update(dt, this.elapsed, this.state);
     this.lastTelemetry = telemetry;
     this.renderWorldLabels(labels);
