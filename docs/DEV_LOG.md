@@ -4,6 +4,8 @@
 > Validação: `npm run build` (tsc + vite). Nunca `npm run dev` no agente (não termina).
 > Lógica de jogo sem navegador: `npx esbuild tools/sim-headless.ts --bundle --platform=node --outfile=/tmp/sim.cjs && node /tmp/sim.cjs`
 > (simula jogo novo, ticks, contratações, Dilema do Prisioneiro, save antigo e Prestige).
+> Ritmo da partida inteira: `npm run sim:playthrough` (dois perfis de jogador; `PACING='{"xpExp":2.5}'`
+> sobrescreve botões de `systems/Pacing.ts`, `SIM_SECONDS` limita a duração, `SIM_QUESTS=1` lista missões).
 > Commits: um por melhoria, mensagem em pt-BR. NÃO commitar `package.json`, `package-lock.json`,
 > `prompts/` e `scripts/` — são alterações do usuário (harness do agente).
 
@@ -206,6 +208,59 @@ descartada; `rentFailed` calculado e ignorado.
 
 ---
 
+## Fase 3 — Gamificação, ritmo e retenção (2026-12-17)
+
+Commits: `fb9ca31` ritmo · `9439672` missões · `7a51989` onboarding · `828f9d4` conquistas ·
+`564f54c` dilemas + Nêmesis · `4181dbd` desafios · `351a004` performance.
+
+**Ritmo medido por simulação** (`tools/sim-playthrough.ts`, seed fixa):
+
+| Marco | Ativo (4 toques/s) | Casual (1,5 toques/s) |
+| :--- | ---: | ---: |
+| Nível 10 | 4m06s | 12m31s |
+| Rodada Seed | 4m28s | — |
+| Nível 20 | 24m | — |
+| Singularidade | 1h36m | 2h32m |
+| Burnout / descanso forçado em casa | 0 / 0 | 0 / 0 |
+| Tempo passeando para aliviar estresse | 33% | — |
+| Dilemas / ataques do Nêmesis | 18 / 4 | 29 / 0 |
+
+Antes do ajuste a Singularidade saía em 1m30s. Os botões ficam todos em `systems/Pacing.ts`
+(XP por nível `100·n^2.6`, XP de compra ×0,15, renda passiva ×0,15, ARR→valuation ×0,05,
+custo extra +0,2 por unidade).
+
+**Sistemas novos** (`src/game/systems/`):
+- `Pacing.ts`: curva de XP, sprint (energia 1,2 / estresse 0,25 por toque) e alívio de estresse
+  (parado em pé 0,9/s, passeando ou dirigindo 1,6/s, mais com casa melhor).
+- `Recovery.ts`: café, energético e academia na tela da Casa; preço em segundos de receita.
+- `Quests.ts` + `ui/QuestsApp.ts`: 23 missões principais em 4 atos + epílogo, secundárias (NPC e
+  economia). Objetivo sempre visível na HUD (painel OBJETIVO, que abre o celular).
+- `Onboarding.ts`: coach dos primeiros minutos (andar → codar → celular → objetivo) e HUD
+  progressiva (rank no nv. 3, cyber no 6, mapa e métricas extras no 10; veteranos veem tudo).
+- `Achievements.ts` + `ui/FeatsApp.ts`: 25 conquistas, títulos (chip na HUD) e cosméticos
+  (6 pinturas de carro, 4 temas de celular). Sobrevivem ao Prestige.
+- `Dilemas.ts` + `ui/InboxApp.ts`: app Mensagens. 13 dilemas com duas escolhas e custo real
+  (caixa, MRR permanente, clout, calor do governo, confiança, rivalidade). Um por vez, a cada
+  4–6 min a partir do nv. 5; o próximo só chega depois de responder.
+- `Nemesis.ts`: rival fixo por save (escolhido pelo nome da startup no nv. 3). Valuation corre junto
+  com o seu; ultrapassar dá clout e irrita (histerese de 8%). Rivalidade sobe com traições no Club
+  Zero, com ultrapassagens e com dilemas; tem piso que sobe com o nível (até 50). Acima de 60 ataca
+  (invasão com o nome dele) a cada 8–12 min; provoca no feed a cada 5–8 min.
+- `Challenges.ts`: 3 desafios diários + 2 semanais, sorteados pela data e pela startup. Sem streak:
+  ficar dias fora não tira nada; o progresso é medido desde o início do período.
+- `World3D.adaptQuality`: abaixo de 40 FPS reduz a resolução interna e refaz as sombras a cada 2
+  frames; sobe de volta acima de 57 FPS. Em dev, `window.__world` permite medir a cena.
+
+**Convenções desta fase:**
+- Campo novo no save: default em `createInitialState`, sanitizar em `loadState`, preservar em
+  `startGameWithStarter`/`triggerPrestigeCycle` se for progresso de conta (feats, challenges).
+- Recompensas e custos de dinheiro em **segundos de receita bruta** (`incomeSeconds`), para pesar
+  igual no começo e no fim do jogo.
+- Eventos periódicos (dilemas, Nêmesis, desafios, missões) rodam em `main.processQuests()` a cada
+  0,35 s e anunciam por toast; a simulação chama as mesmas funções.
+
+---
+
 ## Problemas conhecidos / riscos
 
 - Visual não verificado em navegador pelo agente (sem screenshots). Valores de luz foram calibrados
@@ -214,8 +269,9 @@ descartada; `rentFailed` calculado e ignorado.
 - Props do HubDressing podem se sobrepor entre si em alguns pontos (pinheiro dentro de chalé
   distante etc.) — puramente cosmético, longe do jogador.
 - Courchevel/Moscou/Shenzhen: névoa reduzida para mostrar o fundo; conferir se o clima ficou bom.
-- Água (`updateAmbientWorldFX`) chama `computeVertexNormals()` todo frame — custo de CPU nos hubs
-  litorâneos. Candidato a otimização (shader ou normais aproximadas).
+- Draw calls da cidade ainda ~430–480 (168 objetos projetam sombra). A qualidade adaptativa
+  compensa em máquina fraca; o próximo ganho real é instanciar props repetidos dos distritos.
+- Dilemas e Nêmesis não têm teste em navegador de ponta a ponta para o ataque (só simulação).
 - Teclas E/F são ouvidas em dois lugares (World3D e main.ts); há debounce, mas vale unificar.
 - Bundle JS ~930 kB (aviso do Vite). Code-split dos modais seria possível.
 
@@ -223,7 +279,7 @@ descartada; `rentFailed` calculado e ignorado.
 
 ## Fila de próximas tarefas (ordem de prioridade)
 
-> **Fase 2 concluída (2026-12-17).** Itens abaixo são melhorias seguintes, não pendências do plano.
+> **Fase 3 concluída (2026-12-17).** Fase 2 concluída (2026-12-17). Itens abaixo são melhorias seguintes, não pendências do plano.
 > Fase 1 concluída. Fase 2 (feitos: MMO/WorldSync, aluguel, Singularidade absorve
 > rivais, Trust Ledger/Tit-for-Tat, burn + funil SDR/Closer).
 
@@ -234,6 +290,18 @@ descartada; `rentFailed` calculado e ignorado.
    eventos de lançamento de modelo no feed da rede (`postDealToFeed`).
 
 ## Checklist de teste manual no navegador
+
+### Fase 3 (gamificação)
+- [ ] Jogo novo: coach mostra andar → codar → celular → objetivo; "pular" some com ele.
+- [ ] Painel OBJETIVO no canto superior esquerdo; clicar abre Missões; ao completar, toast + recompensa.
+- [ ] Rank/cyber/mapa aparecem só ao desbloquear, com pulso e toast "Desbloqueado".
+- [ ] Casa: botões de café/energético/academia recuperam energia e estresse.
+- [ ] Missões: desafios de hoje e da semana com barra de progresso; selo do ícone conta os pendentes.
+- [ ] Mensagens (nv. 5+): dilema chega com toast; cada botão mostra o efeito; escolher mostra o
+      resultado e entra no histórico.
+- [ ] Cartão do Nêmesis: valuation dos dois, humor e barra de rivalidade.
+- [ ] Conquistas: equipar título muda o chip da HUD; pintura troca a cor do carro; tema muda o celular.
+- [ ] Janela com ~460 px de altura e 1366×768: celular inteiro na tela, com rolagem interna.
 
 ### Fase 2 (sistemas)
 - [ ] Data Center (Nv. 36+, com "Criar IA do Zero"): seção "Laboratório de Foundation Models" com racks
