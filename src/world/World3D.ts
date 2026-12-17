@@ -169,6 +169,8 @@ export interface LabelData {
   chatBubble?: string;
   accentColor?: string;
   landmarkId?: LandmarkId;
+  /** Distância (unidades de mundo) do jogador/carro ativo até o alvo. Usada pela UI para fade por proximidade. */
+  dist?: number;
 }
 
 export interface WorldTelemetry {
@@ -5421,8 +5423,9 @@ export class World3D {
       visible: pProj.visible,
       kind: 'player',
       title: `${state.founderName} • ${state.startupName}`,
-      subtitle: this.inCar && this.playerCarDef ? `🚗 ${this.playerCarDef.name}` : undefined,
+      subtitle: this.inCar && this.playerCarDef ? this.playerCarDef.name : undefined,
       badge: `LV.${state.level}`,
+      dist: 0,
     });
 
     // 2. Parked Player Car label in City
@@ -5434,10 +5437,11 @@ export class World3D {
         y: cProj.y,
         visible: cProj.visible,
         kind: 'car',
-        title: `🚗 ${this.playerCarDef.name}`,
+        title: this.playerCarDef.name,
         subtitle: nearCar ? 'Aperte [F] para dirigir' : 'Seu Veículo',
         canInteract: nearCar,
         accentColor: '#38bdf8',
+        dist: Math.hypot(this.carPos.x - activePos.x, this.carPos.z - activePos.z),
       });
     }
 
@@ -5453,10 +5457,11 @@ export class World3D {
           visible: proj.visible,
           kind: 'landmark',
           landmarkId: b.def.id,
-          title: `${b.def.icon} ${b.def.label}`,
+          title: b.def.label,
           subtitle: isNear ? 'Aperte [E] para acessar' : undefined,
           canInteract: isNear,
           accentColor: b.def.color,
+          dist: Math.hypot(b.def.x - activePos.x, b.def.z - activePos.z),
         });
       }
     }
@@ -5478,6 +5483,7 @@ export class World3D {
         badge: '★'.repeat(npc.def.difficulty),
         canInteract: dist < 4.6,
         completed: state.completedDeals.includes(npc.def.id),
+        dist,
       });
     }
 
@@ -5495,6 +5501,7 @@ export class World3D {
         subtitle: r.startup,
         badge: `LV.${r.level}`,
         chatBubble: r.activeChat || undefined,
+        dist: Math.hypot(rp.x - activePos.x, rp.z - activePos.z),
       });
     }
 

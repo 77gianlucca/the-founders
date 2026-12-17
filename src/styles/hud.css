@@ -830,6 +830,14 @@
   --hx-accent-rgb: 255, 194, 61;
   animation: hxGlitchIn var(--hx-dur) steps(6, end) both;
 }
+.wl-scan.wl-scan-rival {
+  --hx-accent: var(--hx-alert);
+  --hx-accent-rgb: var(--hx-alert-rgb);
+  box-shadow: inset 0 0 0 1px rgba(var(--hx-alert-rgb), 0.6);
+}
+.wl-scan-rival .wl-scan-head {
+  color: var(--hx-alert);
+}
 .wl-scan-head {
   display: flex;
   justify-content: space-between;

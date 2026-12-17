@@ -50,6 +50,15 @@ const CLAUDE_COMMIT_SNIPPETS = [
   'agi: singularity convergence +',
 ];
 
+/** Alcance (unidades de mundo) em que cada tipo de etiqueta 3D aparece; esmaece nos últimos 25%. */
+const LABEL_RANGE: Record<LabelData['kind'], number> = {
+  player: Infinity,
+  landmark: 70,
+  car: 34,
+  npc: 26,
+  rival: 22,
+};
+
 function escapeLabel(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -518,15 +527,28 @@ class TheFoundersApp {
       const inTopLeftHud = l.x < 330 && l.y < 170;
       const inTopRightHud = l.x > window.innerWidth - 360 && l.y < 250;
       const inThreatZone = this.state.activeThreat !== null && l.x > window.innerWidth * 0.25 && l.x < window.innerWidth * 0.75 && l.y < 150;
-      if (!l.visible || l.y < 68 || inTopLeftHud || inTopRightHud || inThreatZone) {
-        el.style.display = 'none';
+      // Proximidade: cada tipo tem um alcance; perto do limite a etiqueta esmaece (sem poluir a tela).
+      const range = LABEL_RANGE[l.kind];
+      const d = l.dist ?? 0;
+      const fade = range === Infinity ? 1 : Math.min(1, Math.max(0, (range - d) / (range * 0.25)));
+      if (!l.visible || l.y < 68 || inTopLeftHud || inTopRightHud || inThreatZone || fade <= 0) {
+        if (el.style.display !== 'none') el.style.display = 'none';
         continue;
       }
 
-      el.style.display = 'flex';
+      if (el.style.display !== 'flex') el.style.display = 'flex';
       el.style.transform = `translate(${l.x}px, ${l.y}px) translate(-50%, -100%)`;
+      const op = fade >= 1 ? '' : fade.toFixed(2);
+      if (el.style.opacity !== op) el.style.opacity = op;
 
-      const nextHtml = this.formatLabelHTML(l);
+      // "Mira": rival perto do centro da tela e a curta distância é escaneado (perfil expandido).
+      const aimed =
+        l.kind === 'rival' &&
+        d < 14 &&
+        Math.abs(l.x - window.innerWidth * 0.5) < 110 &&
+        Math.abs(l.y - window.innerHeight * 0.45) < 150;
+
+      const nextHtml = this.formatLabelHTML(l, aimed);
       if (el.dataset.lastHtml !== nextHtml) {
         el.innerHTML = nextHtml;
         el.dataset.lastHtml = nextHtml;
@@ -546,7 +568,7 @@ class TheFoundersApp {
    * papel/nível/status e a tecla de ação quando o jogador está perto (canInteract).
    * Texto sempre escapado e sem emoji (títulos vindos do mundo ainda podem trazer emoji).
    */
-  private formatLabelHTML(l: LabelData): string {
+  private formatLabelHTML(l: LabelData, aimed = false): string {
     const t = (s: string | undefined) => escapeLabel(stripEmoji(s ?? ''));
     const act = (key: string, verb: string) =>
       `<span class="wl-act"><span class="hx-kbd">${key}</span>${verb}</span>`;
@@ -578,7 +600,17 @@ class TheFoundersApp {
           ${act('E', 'NEGOCIAR')}
         </div>`;
     }
-    const bubble = l.chatBubble ? `<div class="wl-bubble">${t(l.chatBubble)}</div>` : '';
+    const bubble = l.chatBubble && (l.dist ?? 0) < 16 ? `<div class="wl-bubble">${t(l.chatBubble)}</div>` : '';
+    if (aimed) {
+      return `${bubble}
+        <div class="wl-scan wl-scan-rival">
+          <div class="wl-scan-head"><span>RIVAL ESCANEADO</span><span class="wl-status">${t(l.badge)}</span></div>
+          <div class="wl-scan-name">${t(l.title)}</div>
+          <div class="wl-scan-row"><span>STARTUP</span><b>${t(l.subtitle)}</b></div>
+          <div class="wl-scan-row"><span>STATUS</span><b>CONCORRENTE</b></div>
+        </div>`;
+      // (Sem distância no cartão: o texto mudaria a cada metro e reiniciaria a animação de entrada.)
+    }
     return `${bubble}<div class="wl wl-rival"><span class="wl-tag">${t(l.badge)}</span><span class="wl-name">${t(l.title)}</span><span class="wl-sub">${t(l.subtitle)}</span></div>`;
   }
 
