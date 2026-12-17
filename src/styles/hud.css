@@ -310,6 +310,29 @@
   font: 700 12.5px/1 var(--hx-font-mono);
   font-variant-numeric: tabular-nums;
 }
+.hx-spark {
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  margin-right: 6px;
+  overflow: visible;
+}
+.hx-spark-line {
+  fill: none;
+  stroke: var(--hx-money);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.hx-spark-area {
+  fill: rgba(184, 255, 90, 0.1);
+  stroke: none;
+}
+/* Era raw: degraus secos de terminal; demais eras: linha suave. */
+:root[data-era='raw'] .hx-spark-line {
+  stroke-linejoin: miter;
+  shape-rendering: crispEdges;
+}
 .hx-metrics {
   display: grid;
   grid-template-columns: 1fr 1fr;

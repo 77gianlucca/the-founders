@@ -103,6 +103,11 @@ function hudButton(iconName: IconName, label: string, key: string, title: string
   return b;
 }
 
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SPARK_W = 120;
+const SPARK_H = 18;
+const SPARK_SAMPLES = 86;
+
 const SEASON_ICON: Record<string, IconName> = { Inverno: 'snow', Verão: 'sun', Primavera: 'flower', Outono: 'leaf' };
 const HAT_ICON: Record<HatAlignment, IconName> = { white: 'hatWhite', grey: 'hatGrey', black: 'hatBlack' };
 const HAT_SHORT: Record<HatAlignment, string> = { white: 'WHITE HAT', grey: 'GREY HAT', black: 'BLACK HAT' };
@@ -168,6 +173,12 @@ export class Hud {
   private promptKey = el('span', 'hx-kbd');
   private promptIcon = el('span', 'hx-ic');
   private promptLabel = el('span', 'hx-prompt-label');
+
+  // Sparkline do caixa (dados "ao vivo"): 1 amostra por update (~350 ms) → ~30 s de histórico.
+  private spark = document.createElementNS(SVG_NS, 'svg');
+  private sparkLine = document.createElementNS(SVG_NS, 'path');
+  private sparkArea = document.createElementNS(SVG_NS, 'path');
+  private sparkSamples: number[] = [];
 
   private lastCash: number | null = null;
   private lastExposureHigh = false;
@@ -247,8 +258,15 @@ export class Hud {
     cashRow.append(this.rentTag, this.cash);
 
     const mrrRow = el('div', 'hx-mrr');
-    mrrRow.title = 'Receita por segundo de todos os seus negócios';
-    mrrRow.append(iconSpan('mrr'), this.mrr);
+    mrrRow.title = 'Receita por segundo de todos os seus negócios · gráfico: caixa nos últimos ~30 s';
+    this.spark.setAttribute('class', 'hx-spark');
+    this.spark.setAttribute('viewBox', `0 0 ${SPARK_W} ${SPARK_H}`);
+    this.spark.setAttribute('preserveAspectRatio', 'none');
+    this.spark.setAttribute('aria-hidden', 'true');
+    this.sparkArea.setAttribute('class', 'hx-spark-area');
+    this.sparkLine.setAttribute('class', 'hx-spark-line');
+    this.spark.append(this.sparkArea, this.sparkLine);
+    mrrRow.append(this.spark, iconSpan('mrr'), this.mrr);
 
     const metric = (name: IconName, label: string, value: HTMLElement, tip: string, cls: string) => {
       const m = el('div', `hx-metric ${cls}`);
@@ -415,6 +433,7 @@ export class Hud {
     this.cash.classList.toggle('rent-alert', state.rentDueAlert);
     setText(this.cash, formatMoney(state.cash));
     this.detectCashJump(state.cash, eco.totalCashPerSec);
+    this.pushSpark(state.cash);
     setText(this.mrr, `+${formatMoney(eco.totalCashPerSec)}/s`);
     setText(this.valuation, formatMoney(state.valuation));
     setText(this.clout, String(Math.floor(state.clout)));
@@ -519,6 +538,31 @@ export class Hud {
     this.cash.classList.remove('cash-up', 'cash-down');
     void this.cash.offsetWidth; // reinicia a animação se dois pulsos vierem em sequência
     this.cash.classList.add(cls);
+  }
+
+  /** Acrescenta uma amostra e redesenha o sparkline (2 atributos `d`; custo desprezível). */
+  private pushSpark(cash: number): void {
+    const s = this.sparkSamples;
+    s.push(cash);
+    if (s.length > SPARK_SAMPLES) s.shift();
+    if (s.length < 2) return;
+    let min = Infinity;
+    let max = -Infinity;
+    for (const v of s) {
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
+    const span = max - min || 1;
+    const step = SPARK_W / (SPARK_SAMPLES - 1);
+    const x0 = SPARK_W - (s.length - 1) * step; // ancorado à direita: o "agora" fica colado ao número
+    let d = '';
+    for (let i = 0; i < s.length; i++) {
+      const x = x0 + i * step;
+      const y = SPARK_H - 1.5 - ((s[i] - min) / span) * (SPARK_H - 3);
+      d += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    this.sparkLine.setAttribute('d', d);
+    this.sparkArea.setAttribute('d', `${d}L${SPARK_W} ${SPARK_H}L${x0.toFixed(1)} ${SPARK_H}Z`);
   }
 
   /** Feedback tátil do botão do Claude Code (tecla Espaço). */
