@@ -5083,18 +5083,29 @@ export class World3D {
       w.texture.offset.y = (elapsed * w.scrollY) % 1;
 
       const posAttr = w.geometry.getAttribute('position') as THREE.BufferAttribute;
+      const nrmAttr = w.geometry.getAttribute('normal') as THREE.BufferAttribute;
+      const pos = posAttr.array as Float32Array;
+      const nrm = nrmAttr.array as Float32Array;
       const base = w.basePositions;
       const t = elapsed * w.speed;
+      const ampZ = w.amp * 0.65;
+      // Altura h(x,z) = A·sin(0.14x + t) + 0.65A·cos(0.18z − 0.85t). A normal sai analiticamente
+      // de (−∂h/∂x, 1, −∂h/∂z) — substitui o computeVertexNormals() por frame (que varria todos os
+      // triângulos e normalizava de novo), com o mesmo resultado suave.
       for (let i = 0; i < posAttr.count; i++) {
-        const bx = base[i * 3];
-        const bz = base[i * 3 + 2];
-        const wave =
-          Math.sin(bx * 0.14 + t) * w.amp +
-          Math.cos(bz * 0.18 - t * 0.85) * (w.amp * 0.65);
-        posAttr.setY(i, wave);
+        const i3 = i * 3;
+        const ax = base[i3] * 0.14 + t;
+        const az = base[i3 + 2] * 0.18 - t * 0.85;
+        pos[i3 + 1] = Math.sin(ax) * w.amp + Math.cos(az) * ampZ;
+        const dhdx = Math.cos(ax) * w.amp * 0.14;
+        const dhdz = -Math.sin(az) * ampZ * 0.18;
+        const inv = 1 / Math.sqrt(dhdx * dhdx + 1 + dhdz * dhdz);
+        nrm[i3] = -dhdx * inv;
+        nrm[i3 + 1] = inv;
+        nrm[i3 + 2] = -dhdz * inv;
       }
       posAttr.needsUpdate = true;
-      w.geometry.computeVertexNormals();
+      nrmAttr.needsUpdate = true;
 
       if (w.foamMesh && w.foamBaseZ !== undefined) {
         const swell = Math.sin(elapsed * 1.9);
