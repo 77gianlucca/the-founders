@@ -109,6 +109,7 @@ export function createInitialState(): GameState {
     year: 2026,
     monthProgress: 0,
     rentDueAlert: false,
+    rentStrikes: 0,
 
     team: {},
     products: { claude_mvp: 1 },
@@ -210,6 +211,9 @@ export function loadState(): GameState {
         ? [...parsed.completedAuctions]
         : [],
       activeContracts: Array.isArray(parsed.activeContracts) ? [...parsed.activeContracts] : [],
+      rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
+        ? clampNum(Math.floor(Number(parsed.rentStrikes)), 0, 2)
+        : 0,
     };
     computeEconomy(loaded);
     return loaded;
@@ -576,6 +580,11 @@ export interface TickEvents {
   rentPaid: boolean;
   rentAmount: number;
   rentFailed: boolean;
+  /** Atrasos seguidos após este tick (só relevante quando rentFailed). */
+  rentStrikes: number;
+  /** Despejo neste tick; `evictedTo` = nova residência (null = dormiu no escritório). */
+  evicted: boolean;
+  evictedTo: string | null;
   singularityCompleted: boolean;
   threatSpawned?: ActiveThreat | null;
   threatExpiredResult?: ({
@@ -667,6 +676,9 @@ export function tickState(state: GameState, dt: number): TickEvents {
       rentPaid: false,
       rentAmount: 0,
       rentFailed: false,
+      rentStrikes: state.rentStrikes,
+      evicted: false,
+      evictedTo: null,
       singularityCompleted: false,
       threatSpawned: null,
       threatExpiredResult: null,
@@ -699,6 +711,9 @@ export function tickState(state: GameState, dt: number): TickEvents {
       rentPaid: false,
       rentAmount: 0,
       rentFailed: false,
+      rentStrikes: state.rentStrikes,
+      evicted: false,
+      evictedTo: null,
       singularityCompleted: false,
       threatSpawned: null,
       threatExpiredResult: null,
@@ -740,6 +755,8 @@ export function tickState(state: GameState, dt: number): TickEvents {
   let rentPaid = false;
   let rentAmount = 0;
   let rentFailed = false;
+  let evicted = false;
+  let evictedTo: string | null = null;
 
   if (state.monthProgress >= 1) {
     state.monthProgress -= 1;
@@ -753,6 +770,9 @@ export function tickState(state: GameState, dt: number): TickEvents {
     rentAmount = rent.rentAmount;
     rentPaid = rent.rentPaid;
     rentFailed = rent.rentFailed;
+    evicted = rent.evicted;
+    evictedTo = rent.evictedTo;
+    if (evicted) computeEconomy(state);
 
     const curSeason = getSeasonFromMonth(state.month);
     if (curSeason !== prevSeason) {
@@ -937,6 +957,9 @@ export function tickState(state: GameState, dt: number): TickEvents {
     rentPaid,
     rentAmount,
     rentFailed,
+    rentStrikes: state.rentStrikes,
+    evicted,
+    evictedTo,
     singularityCompleted,
     threatSpawned,
     threatExpiredResult,
@@ -1534,6 +1557,7 @@ export function upgradeHome(state: GameState): boolean {
   state.energy = state.maxEnergy;
   state.stress = Math.max(0, state.stress - 20);
   state.rentDueAlert = false;
+  state.rentStrikes = 0;
 
   addXp(state, 240 * next.tier);
   computeEconomy(state);
@@ -2099,6 +2123,7 @@ export function fastTrackToLevel30(state: GameState): void {
   state.clout = Math.max(state.clout, 65);
   state.guanxi = Math.max(state.guanxi, 55);
   state.rentDueAlert = false;
+  state.rentStrikes = 0;
   state.stress = Math.min(state.stress, 18);
 
   state.team['sdr_junior'] = Math.max(state.team['sdr_junior'] || 0, 4);
@@ -2168,6 +2193,7 @@ export function fastTrackToSingularityDemo(state: GameState): void {
   state.guanxi = Math.max(state.guanxi, 75);
   state.distribution = Math.max(state.distribution, 2.8);
   state.rentDueAlert = false;
+  state.rentStrikes = 0;
   state.stress = 12;
   state.month = 12;
 

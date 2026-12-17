@@ -275,6 +275,8 @@ export interface GameState {
   year: number;
   monthProgress: number;
   rentDueAlert: boolean;
+  /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
+  rentStrikes: number;
 
   team: Record<string, number>;
   products: Record<string, number>;

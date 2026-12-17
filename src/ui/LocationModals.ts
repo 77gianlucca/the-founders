@@ -965,7 +965,7 @@ export class LocationModals {
     const rentBanner = state.rentDueAlert
       ? `
         <div class="lm-banner warn">
-          <div>${icon('alert')} <strong>Aluguel apertado!</strong> Sua residência custa <strong>${escapeHtml(formatMoney(currentHome.monthlyRent))}/mês</strong>. Faça sprints no Claude Code ou escale sua receita!</div>
+          <div>${icon('alert')} <strong>Aluguel apertado!</strong> Sua residência custa <strong>${escapeHtml(formatMoney(currentHome.monthlyRent))}/mês</strong>. Faça sprints no Claude Code ou escale sua receita!${state.rentStrikes > 0 ? ` <strong>Atrasos seguidos: ${state.rentStrikes}/3</strong> — no 3º, despejo.` : ''}</div>
         </div>
       `
       : '';

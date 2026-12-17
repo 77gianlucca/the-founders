@@ -24,6 +24,7 @@ import {
 } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
 import { MacroEvent, postDealToFeed } from './game/api';
+import { EVICTION_STRIKES } from './game/systems/Rent';
 import { WorldSync } from './game/systems/WorldSync';
 import {
   CyberSecurityModal,
@@ -709,6 +710,26 @@ class TheFoundersApp {
           this.pushToast('Chegou o Verão!', 'Temporada de Luxo aberta em Trancoso, Floripa e Ibiza (+75-80% deals)!', 'sun', 'warn');
         }
         this.world.syncZone(this.state, false);
+      }
+      if (events.evicted) {
+        this.pushToast(
+          'DESPEJADO!',
+          events.evictedTo
+            ? `3 meses sem pagar o aluguel: você voltou para ${events.evictedTo}.`
+            : '3 meses sem pagar o aluguel: sem casa, dormindo no escritório (energia no chão, -10 Clout).',
+          'home',
+          'error'
+        );
+      } else if (events.rentFailed) {
+        const last = events.rentStrikes >= EVICTION_STRIKES - 1;
+        this.pushToast(
+          last ? `Aviso de despejo (${events.rentStrikes}/${EVICTION_STRIKES})` : `Aluguel atrasado (${events.rentStrikes}/${EVICTION_STRIKES})`,
+          last
+            ? 'Mais um mês sem pagar e você perde a casa. O síndico espalhou a fofoca (-5 Clout).'
+            : `Faltou caixa para os ${formatMoney(events.rentAmount)} do aluguel. Estresse em alta.`,
+          'alert',
+          last ? 'error' : 'warn'
+        );
       }
       if (events.singularityCompleted) {
         this.triggerSingularityCelebration();

@@ -146,6 +146,7 @@ export class Hud {
 
   // Superior direito
   private rentTag = el('span', 'hx-rent');
+  private rentText = el('span', '', 'ALUGUEL');
   private cash = el('span', 'hx-cash-val');
   private mrr = el('span', 'hx-mrr-val');
   private valuation = el('span', 'hx-metric-val');
@@ -262,7 +263,7 @@ export class Hud {
 
     const cashRow = el('div', 'hx-cash');
     cashRow.title = 'Caixa disponível';
-    this.rentTag.append(iconSpan('alert'), el('span', '', 'ALUGUEL'));
+    this.rentTag.append(iconSpan('alert'), this.rentText);
     this.rentTag.title = 'Aluguel apertado: o caixa não cobre o próximo aluguel';
     this.rentTag.hidden = true;
     cashRow.append(this.rentTag, this.cash);
@@ -440,6 +441,8 @@ export class Hud {
 
     // --- Economia ---
     show(this.rentTag, state.rentDueAlert);
+    // Atrasos seguidos (3 = despejo): "ALUGUEL 2/3".
+    setText(this.rentText, state.rentStrikes > 0 ? `ALUGUEL ${state.rentStrikes}/3` : 'ALUGUEL');
     this.cash.classList.toggle('rent-alert', state.rentDueAlert);
     setText(this.cash, formatMoney(state.cash));
     this.detectCashJump(state.cash, eco.totalCashPerSec);
