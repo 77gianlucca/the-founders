@@ -29,7 +29,7 @@ import {
   renderJailOverlay,
   renderThreatBanner,
 } from './ui/CyberSecurityModal';
-import { Hud, LANDMARK_ICON } from './ui/Hud';
+import { computeEra, Hud, LANDMARK_ICON, UiEra } from './ui/Hud';
 import { icon, IconName, stripEmoji } from './ui/icons';
 import { LocationModals } from './ui/LocationModals';
 import { Minimap } from './ui/Minimap';
@@ -94,6 +94,7 @@ class TheFoundersApp {
   private bootDone = false;
   private devFrames = 0;
   private devStatsTimer = 0;
+  private worldEra: UiEra | null = null;
   private lastTelemetry: WorldTelemetry = {
     playerX: 0,
     playerZ: 0,
@@ -508,6 +509,11 @@ class TheFoundersApp {
   private renderHUD(): void {
     // HUD: atualização incremental (sem recriar DOM) — ver src/ui/Hud.ts.
     this.hud.update(this.state, computeEconomy(this.state), this.lastTelemetry);
+    const era = computeEra(this.state);
+    if (era !== this.worldEra) {
+      this.worldEra = era;
+      this.world.setEraAccent(era);
+    }
 
     // Overlays de ameaça e prisão (já fazem diff interno por threatId/jailActive)
     renderThreatBanner(this.threatOverlayEl, this.state, (action) => {

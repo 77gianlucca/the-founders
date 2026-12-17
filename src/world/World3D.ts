@@ -498,6 +498,18 @@ export class World3D {
     this.bindEvents();
   }
 
+  /**
+   * Acento da era da interface (terminal → produto → Singularidade) aplicado ao anel do jogador e ao
+   * marcador de clique, para o "cursor" no mundo 3D combinar com a HUD. Valores espelham
+   * `--hx-accent` de src/styles/theme.css.
+   */
+  setEraAccent(era: 'raw' | 'product' | 'singularity'): void {
+    const hex = era === 'singularity' ? 0xd18bff : era === 'product' ? 0x38e8f0 : 0x3dfc8a;
+    const ringMat = this.playerRig.ring?.material as THREE.MeshBasicMaterial | undefined;
+    ringMat?.color.setHex(hex);
+    (this.clickMarker.material as THREE.MeshBasicMaterial).color.setHex(hex);
+  }
+
   private bindEvents(): void {
     window.addEventListener('resize', () => {
       const w = this.container.clientWidth || window.innerWidth;
@@ -936,22 +948,24 @@ export class World3D {
       const pivot = new THREE.Group();
       pivot.position.set(side * (torsoW * 0.5 + 0.13), 1.44, 0);
 
-      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.54, 0.2), coatMat);
-      sleeve.position.y = -0.27;
+      // Braço 8 cm mais longo que o original: a mão termina abaixo do quadril (antes ficava
+      // na altura do cinto e a silhueta parecia "de bonequinho").
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.62, 0.2), coatMat);
+      sleeve.position.y = -0.31;
       sleeve.castShadow = true;
 
       const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.18), shirtMat);
-      cuff.position.y = -0.56;
+      cuff.position.y = -0.64;
 
       const hand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.15, 0.14), skinMat);
-      hand.position.y = -0.65;
+      hand.position.y = -0.73;
 
       pivot.add(sleeve, cuff, hand);
 
       if (isPlayer && side === -1) {
         // Subtle glowing founder smartwatch
         const watch = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.06, 0.17), accentMat);
-        watch.position.y = -0.58;
+        watch.position.y = -0.66;
         pivot.add(watch);
       }
       return pivot;
