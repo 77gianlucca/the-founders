@@ -95,7 +95,13 @@ export class ToastManager {
     root.setAttribute('aria-live', 'polite');
   }
 
-  push(title: string, message: string, tone: ToastTone = inferToastTone(title), durationMs = DEFAULT_MS): void {
+  /**
+   * @param opts.icon ícone explícito (preferível). Sem ele, usa o emoji legado do título ou o tom.
+   * @param opts.tone tom explícito. Sem ele, é inferido do título (TONE_RULES).
+   */
+  push(title: string, message: string, opts: { icon?: IconName; tone?: ToastTone; durationMs?: number } = {}): void {
+    const tone = opts.tone ?? inferToastTone(title);
+    const durationMs = opts.durationMs ?? DEFAULT_MS;
     const now = performance.now();
     const dup = this.active.find((t) => !t.closing && t.title === title && now - t.createdAt < DEDUPE_MS);
     if (dup) {
@@ -113,7 +119,7 @@ export class ToastManager {
     // Ícone SVG no lugar do emoji: o emoji do título (legado) escolhe o ícone; sem emoji, o tom.
     const ic = document.createElement('span');
     ic.className = 'toast-ic';
-    ic.appendChild(iconEl(leadingIcon(title) ?? TONE_ICON[tone]));
+    ic.appendChild(iconEl(opts.icon ?? leadingIcon(title) ?? TONE_ICON[tone]));
 
     const head = document.createElement('div');
     head.className = 'toast-head';

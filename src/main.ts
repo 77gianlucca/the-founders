@@ -30,12 +30,12 @@ import {
   renderThreatBanner,
 } from './ui/CyberSecurityModal';
 import { Hud, LANDMARK_ICON } from './ui/Hud';
-import { icon, stripEmoji } from './ui/icons';
+import { icon, IconName, stripEmoji } from './ui/icons';
 import { LocationModals } from './ui/LocationModals';
 import { Minimap } from './ui/Minimap';
 import { NegotiationModal } from './ui/NegotiationModal';
 import { StarterIntroModal } from './ui/StarterIntroModal';
-import { ToastManager } from './ui/Toasts';
+import { ToastManager, ToastTone } from './ui/Toasts';
 import { TravelAndRankModal } from './ui/TravelAndRankModal';
 import { isZoneTransitionActive, playZoneTransition } from './ui/ZoneTransition';
 import { LabelData, World3D, WorldTelemetry } from './world/World3D';
@@ -118,7 +118,7 @@ class TheFoundersApp {
       onToggleCar: (inCar) => {
         if (inCar) {
           const car = CARS.find((c) => c.id === this.state.equippedCar);
-          this.pushToast(`🚗 Dirigindo ${car?.name || 'Carro'}`, 'WASD para acelerar e fazer curvas • [F] para sair do carro.');
+          this.pushToast(`Dirigindo ${car?.name || 'Carro'}`, 'WASD para acelerar e fazer curvas • [F] para sair do carro.', 'car');
         }
         this.renderHUD();
       },
@@ -165,14 +165,14 @@ class TheFoundersApp {
         fastTrackToLevel30(this.state);
         this.world.syncZone(this.state, true);
         saveState(this.state);
-        this.pushToast('⚡ Modo Nível 30 Ativado!', 'Porsche 911 estacionado [F], 1 Guarda-Costas 3D te escoltando e Trancoso/Floripa/Ibiza/Courchevel liberados!');
+        this.pushToast('Modo Nível 30 Ativado!', 'Porsche 911 estacionado [F], 1 Guarda-Costas 3D te escoltando e Trancoso/Floripa/Ibiza/Courchevel liberados!', 'bolt', 'success');
         this.renderHUD();
       },
       onDemoAgi: () => {
         fastTrackToSingularityDemo(this.state);
         this.world.syncZone(this.state, true);
         saveState(this.state);
-        this.pushToast('🌌 Modo End-Game Ativado!', 'Valkyrie V12 Neon [F], 3 Guarda-Costas 3D, Moscou & Shenzhen liberados e Data Center pronto para a Singularidade!');
+        this.pushToast('Modo End-Game Ativado!', 'Valkyrie V12 Neon [F], 3 Guarda-Costas 3D, Moscou & Shenzhen liberados e Data Center pronto para a Singularidade!', 'agi', 'singularity');
         this.renderHUD();
       },
       onReset: () => {
@@ -259,8 +259,10 @@ class TheFoundersApp {
       this.world.syncZone(this.state, true);
       this.renderHUD();
       this.pushToast(
-        `💻 ${startupName} fundada na Kitnet!`,
-        'Você começa quebrado com $150. Aperte [ESPAÇO] para codar no Claude Code, vá até sua Empresa, compre seu 1º carro na Concessionária ou curta a Balada Club Zero!'
+        `${startupName} fundada na Kitnet!`,
+        'Você começa quebrado com $150. Aperte [ESPAÇO] para codar no Claude Code, vá até sua Empresa, compre seu 1º carro na Concessionária ou curta a Balada Club Zero!',
+        'terminal',
+        'success'
       );
     });
   }
@@ -280,7 +282,12 @@ class TheFoundersApp {
     this.spawnFloatingFX(`+${res.xpGained} XP • ${snippet}`, cx, cy - 26, 'code');
 
     if (res.exhausted) {
-      this.pushToast('🥵 Burnout / Energia Baixa!', res.warning || 'Descanse na sua Casa (🏠) ou alivie o estresse na Balada Club Zero (🪩)!');
+      this.pushToast(
+        'Burnout / Energia Baixa!',
+        res.warning || 'Descanse na sua Casa ou alivie o estresse na Balada Club Zero!',
+        'fire',
+        'warn'
+      );
     }
     if (res.leveledUp) {
       this.onLevelUp(res.unlockedWorld);
@@ -296,21 +303,21 @@ class TheFoundersApp {
       'gold'
     );
     if (this.state.level === 10) {
-      this.pushToast('🕶️ Alinhamento Liberado (Nv. 10)!', 'Escolha sua doutrina: White Hat, Grey Hat ou Black Hat no botão [C] Segurança & Invasão!');
+      this.pushToast('Alinhamento Liberado (Nv. 10)!', 'Escolha sua doutrina: White Hat, Grey Hat ou Black Hat no botão [C] Segurança & Invasão!', 'hat', 'success');
     } else if (this.state.level === 14) {
-      this.pushToast('🌴 Trancoso (Bahia) Desbloqueado!', 'Vá ao Jato Executivo ou abra o Mapa [M] para fechar negócios no Quadrado!');
+      this.pushToast('Trancoso (Bahia) Desbloqueado!', 'Vá ao Jato Executivo ou abra o Mapa [M] para fechar negócios no Quadrado!', 'palm', 'success');
     } else if (this.state.level === 20) {
-      this.pushToast('🛥️ Florianópolis (Jurerê) Desbloqueado!', 'Superiates e anjos do Sul aguardam você no Mapa Mundial!');
+      this.pushToast('Florianópolis (Jurerê) Desbloqueado!', 'Superiates e anjos do Sul aguardam você no Mapa Mundial!', 'yacht', 'success');
     } else if (this.state.level === 26) {
-      this.pushToast('🌅 Ibiza & Maiorca Desbloqueado!', 'Temporada do Mediterrâneo e baleias cripto/IA abertas!');
+      this.pushToast('Ibiza & Maiorca Desbloqueado!', 'Temporada do Mediterrâneo e baleias cripto/IA abertas!', 'sunset', 'success');
     } else if (unlockedWorld) {
-      this.pushToast('❄️ Courchevel 1850 Liberado (Nv. 30)!', 'Estação de esqui dos bilionários liberada no Mapa Mundial [M]!');
+      this.pushToast('Courchevel 1850 Liberado (Nv. 30)!', 'Estação de esqui dos bilionários liberada no Mapa Mundial [M]!', 'mountain', 'winter');
     } else if (this.state.level === 34) {
-      this.pushToast('🇺🇸 Vale do Silício Liberado!', 'Sand Hill Road e Big Techs de IA disponíveis!');
+      this.pushToast('Vale do Silício Liberado!', 'Sand Hill Road e Big Techs de IA disponíveis!', 'rocket', 'success');
     } else if (this.state.level === 38) {
-      this.pushToast('🇷🇺 Moscou (Rússia) Liberada!', 'Negociações pesadas com oligarcas de energia/compute e cyber-AI!');
+      this.pushToast('Moscou (Rússia) Liberada!', 'Negociações pesadas com oligarcas de energia/compute e cyber-AI!', 'globe', 'success');
     } else if (this.state.level === 40) {
-      this.pushToast('🇨🇳 Shenzhen (China) + Singularidade Liberadas!', 'Supply chain de GPUs extremo e Projeto Singularidade disponíveis!');
+      this.pushToast('Shenzhen (China) + Singularidade Liberadas!', 'Supply chain de GPUs extremo e Projeto Singularidade disponíveis!', 'agi', 'singularity');
     }
   }
 
@@ -352,8 +359,10 @@ class TheFoundersApp {
         this.world.syncZone(this.state, true);
         this.renderHUD();
         this.pushToast(
-          `👑 Ciclo Serial Founder #${this.state.prestigeCount}!`,
-          'Você renasceu com multiplicador permanente dobrado. Domine o mundo ainda mais rápido!'
+          `Ciclo Serial Founder #${this.state.prestigeCount}!`,
+          'Você renasceu com multiplicador permanente dobrado. Domine o mundo ainda mais rápido!',
+          'crown',
+          'success'
         );
       },
       onToast: (title, msg) => this.pushToast(title, msg),
@@ -382,8 +391,10 @@ class TheFoundersApp {
         const reward = completeDealReward(this.state, dealNpc.id, perfect);
         if (reward.leveledUp) this.onLevelUp(false);
         this.pushToast(
-          `🤝 Acordo Fechado: ${dealNpc.name}`,
-          `+${formatMoney(reward.cash)} • +${reward.xp} XP • +${Math.round(reward.dist * 100)}% Distribuição`
+          `Acordo Fechado: ${dealNpc.name}`,
+          `+${formatMoney(reward.cash)} • +${reward.xp} XP • +${Math.round(reward.dist * 100)}% Distribuição`,
+          'handshake',
+          'success'
         );
         void postDealToFeed(
           `${this.state.founderName} (${this.state.startupName}) fechou "${dealNpc.contractName}" com ${dealNpc.name}!`,
@@ -419,7 +430,7 @@ class TheFoundersApp {
       onTravel: (zoneId: ZoneId) => {
         const check = canTravelTo(this.state, zoneId);
         if (!check.ok) {
-          this.pushToast('🔒 Destino Bloqueado', check.reason || 'Suba de nível para viajar.');
+          this.pushToast('Destino Bloqueado', check.reason || 'Suba de nível para viajar.', 'lock', 'warn');
           return;
         }
         this.travelModal.close();
@@ -429,7 +440,7 @@ class TheFoundersApp {
           this.state.currentZone = zoneId;
           this.world.syncZone(this.state, true);
           if (z) {
-            this.pushToast(`✈️ Bem-vindo a ${z.name}`, z.tagline);
+            this.pushToast(`Bem-vindo a ${z.name}`, z.tagline, 'jet');
           }
           saveState(this.state);
           this.renderHUD();
@@ -438,7 +449,7 @@ class TheFoundersApp {
       onSkipWinter: () => {
         skipToWinter(this.state);
         this.world.syncZone(this.state, false);
-        this.pushToast('❄️ Temporada de Inverno!', 'Courchevel e Moscou estão em alta temporada (+80% deals)!');
+        this.pushToast('Temporada de Inverno!', 'Courchevel e Moscou estão em alta temporada (+80% deals)!', 'snow', 'winter');
         this.renderHUD();
       },
       onInvestSkill: (stat: StatKey) => {
@@ -451,8 +462,10 @@ class TheFoundersApp {
         fastTrackToLevel30(this.state);
         this.world.syncZone(this.state, true);
         this.pushToast(
-          '⚡ Demo Nível 30 Ativada!',
-          'Porsche 911 estacionado [F], 1 Guarda-Costas 3D, Trancoso, Floripa, Ibiza e Courchevel (Inverno) liberados!'
+          'Demo Nível 30 Ativada!',
+          'Porsche 911 estacionado [F], 1 Guarda-Costas 3D, Trancoso, Floripa, Ibiza e Courchevel (Inverno) liberados!',
+          'bolt',
+          'success'
         );
         saveState(this.state);
         this.renderHUD();
@@ -462,8 +475,10 @@ class TheFoundersApp {
         this.world.syncZone(this.state, true);
         this.travelModal.close();
         this.pushToast(
-          '🌌 Demo End-Game Ativada (Nv. 42)!',
-          'Todos os 8 destinos (incluindo Rússia e China), Valkyrie V12 Neon, 3 Guarda-Costas 3D e Data Center prontos para a Singularidade!'
+          'Demo End-Game Ativada (Nv. 42)!',
+          'Todos os 8 destinos (incluindo Rússia e China), Valkyrie V12 Neon, 3 Guarda-Costas 3D e Data Center prontos para a Singularidade!',
+          'agi',
+          'singularity'
         );
         saveState(this.state);
         this.renderHUD();
@@ -474,7 +489,7 @@ class TheFoundersApp {
 
   private triggerSingularityCelebration(): void {
     this.world.syncZone(this.state, false);
-    this.spawnFloatingFX('🌌 A SINGULARIDADE FOI ALCANÇADA! 🌌', window.innerWidth * 0.5, window.innerHeight * 0.35, 'gold');
+    this.spawnFloatingFX('A SINGULARIDADE FOI ALCANÇADA!', window.innerWidth * 0.5, window.innerHeight * 0.35, 'gold');
     this.locationModals.openSingularityVictory(
       this.state,
       () => {
@@ -482,7 +497,7 @@ class TheFoundersApp {
         saveState(this.state);
         this.world.syncZone(this.state, true);
         this.renderHUD();
-        this.pushToast(`👑 Serial Founder #${this.state.prestigeCount}`, 'Novo ciclo iniciado com bônus permanente 2x!');
+        this.pushToast(`Serial Founder #${this.state.prestigeCount}`, 'Novo ciclo iniciado com bônus permanente 2x!', 'crown', 'success');
       },
       () => {
         this.renderHUD();
@@ -504,7 +519,8 @@ class TheFoundersApp {
 
     renderJailOverlay(this.jailOverlayEl, this.state, () => {
       const res = payBail(this.state);
-      this.pushToast(res.ok ? '🔓 Liberdade Comprada!' : '❌ Sem Saldo p/ Fiança', res.detail);
+      if (res.ok) this.pushToast('Liberdade Comprada!', res.detail, 'unlock', 'success');
+      else this.pushToast('Sem Saldo p/ Fiança', res.detail, 'close', 'error');
       saveState(this.state);
       this.renderHUD();
     });
@@ -624,8 +640,9 @@ class TheFoundersApp {
     setTimeout(() => el.remove(), 1050);
   }
 
-  private pushToast(title: string, message: string): void {
-    this.toasts.push(title, message);
+  /** Toast com ícone/tom explícitos. Sem eles (títulos vindos de state.ts/modais), o ToastManager infere. */
+  private pushToast(title: string, message: string, icon?: IconName, tone?: ToastTone): void {
+    this.toasts.push(title, message, { icon, tone });
   }
 
   private loop(now: number): void {
@@ -647,9 +664,9 @@ class TheFoundersApp {
       }
       if (events.seasonChanged) {
         if (events.newSeason === 'Inverno') {
-          this.pushToast('❄️ Chegou o Inverno!', 'Temporada VIP aberta em Courchevel e Moscou (+80% deals)!');
+          this.pushToast('Chegou o Inverno!', 'Temporada VIP aberta em Courchevel e Moscou (+80% deals)!', 'snow', 'winter');
         } else if (events.newSeason === 'Verão') {
-          this.pushToast('☀️ Chegou o Verão!', 'Temporada de Luxo aberta em Trancoso, Floripa e Ibiza (+75-80% deals)!');
+          this.pushToast('Chegou o Verão!', 'Temporada de Luxo aberta em Trancoso, Floripa e Ibiza (+75-80% deals)!', 'sun', 'warn');
         }
         this.world.syncZone(this.state, false);
       }
@@ -657,16 +674,19 @@ class TheFoundersApp {
         this.triggerSingularityCelebration();
       }
       if (events.threatSpawned) {
+        const raid = events.threatSpawned.kind === 'gov_raid';
         this.pushToast(
-          events.threatSpawned.kind === 'gov_raid' ? '🚨 OPERAÇÃO POLICIAL FEDERAL!' : '💀 INVASÃO BLACK HAT DETECTADA!',
-          `${events.threatSpawned.attackerName} está atacando sua startup! Responda no alerta vermelho no topo!`
+          raid ? 'OPERAÇÃO POLICIAL FEDERAL!' : 'INVASÃO BLACK HAT DETECTADA!',
+          `${events.threatSpawned.attackerName} está atacando sua startup! Responda no alerta vermelho no topo!`,
+          raid ? 'siren' : 'skull',
+          'error'
         );
       }
       if (events.threatExpiredResult) {
         this.pushToast(events.threatExpiredResult.title, events.threatExpiredResult.detail);
       }
       if (events.releasedFromJail) {
-        this.pushToast('🔓 Pena Cumprida!', 'Você saiu da prisão federal. Reforce seus Advogados Offshore e Guarda-Costas!');
+        this.pushToast('Pena Cumprida!', 'Você saiu da prisão federal. Reforce seus Advogados Offshore e Guarda-Costas!', 'unlock', 'success');
       }
     }
 
