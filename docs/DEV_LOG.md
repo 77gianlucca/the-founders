@@ -137,6 +137,8 @@ descartada; `rentFailed` calculado e ignorado.
 | 2026-12-17 | `6e53aae` | **ui:** era Singularidade — toasts "se escrevem" token a token com cursor. |
 | 2026-12-17 | `69e1f74` | **fix:** botões de ação da HUD numa linha (rótulos só no tooltip; Celular rotulado em ≥1600px). |
 | 2026-12-17 | `7699d54` | **visual:** `src/world/DataGrid.ts` — rede de dados neon (pacotes nas ruas + uplinks) na cidade durante a Singularidade. +1 draw call só quando ativa. |
+| 2026-12-17 | `aabc1cc` | **ui:** sparkline do caixa ao vivo (~30 s, 86 amostras) ao lado do MRR/s na HUD. |
+| 2026-12-17 | `19a5247` | **ui:** `ToastManager.push(title, msg, { icon, tone })`; `pushToast` de main.ts com ícone/tom explícitos — main.ts sem emojis no código. |
 
 > **Fim da sessão "mundo/jogo" (2026-12-17):** a outra sessão encerrou; a divisão de território
 > deixou de valer. Próximas execuções podem mexer em qualquer arquivo seguindo as regras do prompt.
@@ -200,13 +202,20 @@ descartada; `rentFailed` calculado e ignorado.
 
 1. ~~Modais no visual v2~~ (feito `4b2f04c`; conferir no navegador e ajustar cores internas que
    ainda são hex fixos nos `<style>` injetados — ex.: textos `#94a3b8`, fundos `rgba(30,41,59,…)`).
-2. Trocar os emojis no código-fonte por `icon()` explícito. Toasts de main.ts/state.ts usam o
-   emoji do título para inferir tom/ícone (`TONE_RULES`/`leadingIcon`): antes de remover, dar a
-   `pushToast` um parâmetro opcional `{ icon, tone }`.
+2. Trocar os emojis no código-fonte por `icon()` explícito. main.ts feito (`19a5247`); faltam
+   títulos vindos de `state.ts` (ex.: `threatExpiredResult.title`, `defendActiveThreat`) e os
+   modais — hoje o `iconizeHtml`/`leadingIcon` converte em runtime, então é só limpeza.
 3. ~~Minimapa~~, ~~boot/cortina~~, ~~texto que se escreve~~ (feitos).
-4. Limpar CSS órfão da HUD v1 em `main.css` (`.gta-*`, `.stat-pill`, `.speedo-*`, `.label-*`,
-   `.toast` antigo) — conferir com grep que nenhuma classe ainda é usada.
-5. Era "product": painéis com gradiente suave/dados "ao vivo" (ex.: sparkline do MRR na HUD).
+4. Limpar CSS órfão da HUD v1 em `main.css` — **auditado com grep, mas não aplicado** (a remoção
+   por faixa de linhas pede aprovação de `sed`). Faixas mortas no arquivo atual: keycap (161–181),
+   `.gta-top-left`/singularity-mini (182–396, **manter `@keyframes singularityFlow` 397–404**, usado
+   em ~1993), `.gta-top-right`…`.gta-btn` (406–762), speedo/claude/zone-quick/gta-prompt
+   (849–1139), `.label-*`/`.interact-pill`/`.chat-bubble` (1158–1285), media 1120px (2363–2384),
+   parte gta da media 820px (2403–2432), refinos v1 2522–2681 (manter `.modal-backdrop
+   button:focus-visible`) e partes gta da media 1440px. **Manter** `.toast*`, `toastProgress`,
+   `.minimap-*`, `.legend-*`, `.world-label`, `.float-pop`, `.hud-root`, `.dev-stats`.
+   Ao remover `.rent-alert` genérico, o caixa da HUD v2 perde o pulso: recriar em `hud.css`.
+5. ~~Era "product": sparkline do caixa~~ (feito `aabc1cc`).
 
 ## Checklist de teste manual no navegador
 
