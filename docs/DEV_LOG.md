@@ -1,6 +1,7 @@
 # THE FOUNDERS — DEV LOG (memória entre execuções)
 
 > Leia isto PRIMEIRO. Continue da "Fila de próximas tarefas". Atualize ao fim de cada ciclo.
+> Plano de longo prazo (design fechado, fases 5 a 12, decisões pendentes): `docs/PLANO_MESTRE.md`.
 > Validação: `npm run build` (tsc + vite). Nunca `npm run dev` no agente (não termina).
 > Lógica de jogo sem navegador: `npx esbuild tools/sim-headless.ts --bundle --platform=node --outfile=/tmp/sim.cjs && node /tmp/sim.cjs`
 > (simula jogo novo, ticks, contratações, Dilema do Prisioneiro, save antigo e Prestige).
