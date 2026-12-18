@@ -527,10 +527,10 @@ export class Hud {
     const hint = el('div', 'hx-hint');
     const hints: Array<[string, string]> = [
       ['WASD', 'mover'],
-      ['ARRASTE', 'câmera'],
       ['E', 'interagir'],
       ['F', 'carro'],
       ['ESPAÇO', 'codar'],
+      ['G', 'campanha'],
       ['TAB', 'celular'],
       ['C', 'cyber'],
       ['M', 'mapa'],

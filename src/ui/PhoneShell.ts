@@ -79,6 +79,7 @@ const GRID: AppTile[] = [
     tint: ['#1e3a8a', '#93c5fd'],
     badge: (s) => (s.dilemmas?.pending ? '1' : null),
   },
+  { app: 'career', label: 'Carreira', title: 'Eras da IA, Exit e Convergência AGI', icon: 'rocket', tint: ['#3b0764', '#e879f9'], badge: (s) => (s.scenario?.choices.length || (canExit(s).ok && s.convergence.exits === 0) ? '!' : null) },
   { app: 'products', label: 'IA Stack', title: 'Produtos de IA', icon: 'robot', tint: ['#0f766e', '#2dd4bf'] },
   { app: 'office', label: 'Prédio HQ', title: 'Evoluir o prédio da empresa', icon: 'office', tint: ['#1e3a8a', '#60a5fa'] },
   { app: 'vc', label: 'Rodadas VC', title: 'Leilões de Venture Capital', icon: 'coins', tint: ['#713f12', '#facc15'] },
@@ -87,7 +88,6 @@ const GRID: AppTile[] = [
   { app: 'garage', label: 'Garagem', title: 'Concessionária e garagem', icon: 'car', tint: ['#7c2d12', '#fb923c'] },
   { app: 'club', label: 'Club Zero', title: 'Networking e Dilema do Prisioneiro', icon: 'club', tint: ['#831843', '#f472b6'] },
   { app: 'feats', label: 'Conquistas', title: 'Conquistas, títulos e cosméticos', icon: 'medal', tint: ['#78350f', '#fbbf24'] },
-  { app: 'career', label: 'Carreira', title: 'Eras da IA, Exit e Convergência AGI', icon: 'rocket', tint: ['#3b0764', '#e879f9'], badge: (s) => (s.scenario?.choices.length || (canExit(s).ok && s.convergence.exits === 0) ? '!' : null) },
   { app: 'dossier', label: 'Dossiê', title: 'Seu perfil de founder', icon: 'doc', tint: ['#334155', 'var(--hx-text-dim)'] },
 ];
 
