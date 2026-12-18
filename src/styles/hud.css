@@ -1273,3 +1273,18 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ---------- Chip da Rua no minimapa (systems/Street.ts) ---------- */
+.street-chip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 5px 8px 6px;
+  border-top: 1px solid var(--hx-line);
+  font: 600 9.5px/1.2 var(--hx-font-mono);
+  color: var(--hx-text-dim);
+}
+.street-chip[hidden] { display: none; }
+.street-chip .sc-sup { color: var(--hx-accent); }
+.street-chip .sc-bag { color: var(--hx-text); }
+.street-chip .sc-msn { flex-basis: 100%; color: #fdba74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }

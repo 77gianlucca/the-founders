@@ -20,7 +20,7 @@ import { icon, IconName, stripEmoji } from './icons';
  * atalhos externos usam `data-action="open-travel|open-rank|open-cyber"`.
  */
 
-export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests' | 'feats' | 'inbox' | 'career';
+export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests' | 'feats' | 'inbox' | 'career' | 'street';
 
 interface AppTile {
   /** App interno (tela própria) ou atalho para outro painel do jogo. */
@@ -48,6 +48,7 @@ export const PHONE_APP_TITLES: Record<Exclude<PhoneApp, 'home'>, string> = {
   feats: 'Conquistas',
   inbox: 'Mensagens',
   career: 'Carreira',
+  street: 'Rua',
 };
 
 const GRID: AppTile[] = [
@@ -61,6 +62,14 @@ const GRID: AppTile[] = [
       const n = activeSide(s).length + viewChallenges(s).daily.filter((d) => !d.done).length;
       return n > 0 ? String(n) : null;
     },
+  },
+  {
+    app: 'street',
+    label: 'Rua',
+    title: 'Mural de missões, carga, supervisão e salas da base',
+    icon: 'map',
+    tint: ['#7c2d12', '#fdba74'],
+    badge: (s) => (s.street && s.level >= 2 ? (s.street.backpack.length ? String(s.street.backpack.length) : s.street.arrivedId ? '!' : null) : null),
   },
   {
     app: 'inbox',

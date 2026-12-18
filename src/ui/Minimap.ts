@@ -124,7 +124,8 @@ export class Minimap {
     telemetry: MinimapTelemetry,
     zone: ZoneId,
     landmarks: WorldLandmark[],
-    npcs: MinimapNPC[]
+    npcs: MinimapNPC[],
+    markers: { x: number; z: number; color: string; tag: string }[] = []
   ): void {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -190,6 +191,33 @@ export class Minimap {
         const dotColor = npc.color || '#fbbf24';
         this.drawNpcBlip(ctx, nx, ny, dotColor, isInternational, now);
       }
+    }
+
+    // 6b. Marcadores de missão (systems/Street.ts): losango pulsante
+    for (const mk of markers) {
+      const mx = toMapX(mk.x);
+      const my = toMapY(mk.z);
+      const pulse = 5 + Math.sin(now * 5) * 1.6;
+      ctx.save();
+      ctx.strokeStyle = mk.color;
+      ctx.globalAlpha = 0.45;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(mx, my, pulse + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = mk.color;
+      ctx.beginPath();
+      ctx.moveTo(mx, my - pulse);
+      ctx.lineTo(mx + pulse, my);
+      ctx.lineTo(mx, my + pulse);
+      ctx.lineTo(mx - pulse, my);
+      ctx.closePath();
+      ctx.fill();
+      ctx.font = '700 7px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(mk.tag, mx, Math.max(9, my - pulse - 4));
+      ctx.restore();
     }
 
     // 7. Parked car blip (small yellow rectangle icon) when on foot

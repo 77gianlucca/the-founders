@@ -28,6 +28,7 @@ import { resolveDilemma, tickDilemmas } from '../src/game/systems/Dilemmas';
 import { tickNemesis } from '../src/game/systems/Nemesis';
 import { checkAchievements } from '../src/game/systems/Achievements';
 import { overridePacing, setExploring } from '../src/game/systems/Pacing';
+import * as ST from '../src/game/systems/Street';
 import { canExit, currentEra, convergenceForExit, overrideCareer, ERAS } from '../src/game/systems/Convergence';
 if (process.env.CAREER) overrideCareer(JSON.parse(process.env.CAREER));
 if (process.env.ERA_PTS) JSON.parse(process.env.ERA_PTS).forEach((v: number, i: number) => { ERAS[i + 1].minPoints = v; });
@@ -43,11 +44,15 @@ interface Profile {
   codeShare: number;
   /** Segundos para ir até casa e descansar. */
   restTrip: number;
+  /** Sai para missões de rua (senão fica na base o tempo todo). */
+  street: boolean;
+  /** Segundos na base entre uma saída e outra. */
+  baseStint: number;
 }
 
 const PROFILES: Profile[] = [
-  { name: 'ativo', clickRate: 4, codeShare: 0.7, restTrip: 20 },
-  { name: 'casual', clickRate: 1.5, codeShare: 0.4, restTrip: 30 },
+  { name: 'ativo', clickRate: 4, codeShare: 0.7, restTrip: 20, street: true, baseStint: 240 },
+  { name: 'casual', clickRate: 1.5, codeShare: 0.4, restTrip: 30, street: false, baseStint: 0 },
 ];
 
 const DT = 0.25;
@@ -105,8 +110,39 @@ function run(p: Profile, seed: number) {
   let runStart = 0;
   let lpCheckT = 0;
   let lpCheck = 0;
+  const streetOn = process.env.SIM_STREET ? process.env.SIM_STREET === '1' : p.street;
+  let phase: 'base' | 'out' | 'return' = 'base';
+  let phaseLeft = 0;
+  let baseTimer = 0;
+  let streetSeconds = 0;
+  let missions = 0;
+  let rooms = 0;
 
   while (t < MAX_SECONDS) {
+    // --- rua: sai, faz missões até encher a mochila, volta para entregar ---
+    const trip = st.equippedCar ? 16 : 38;
+    if (streetOn && ST.streetUnlocked(st) && restLeft <= 0) {
+      if (phase === 'base') {
+        baseTimer += DT;
+        if (baseTimer >= p.baseStint && st.street.board.length > 0 && st.energy >= 25) { phase = 'out'; phaseLeft = trip; }
+      } else {
+        streetSeconds += DT;
+        phaseLeft -= DT;
+        if (phaseLeft <= 0 && phase === 'out') {
+          const m = st.street.board[0];
+          if (m && ST.acceptMission(st, m.id)) {
+            st.street.arrivedId = m.id;
+            const r = ST.attemptMission(st, rng() < 0.3 ? 'bold' : 'safe', rng);
+            if (r.xp) S.addXp(st, r.xp);
+            if (r.ok) { missions++; mark('1ª missão de rua', t); }
+          }
+          const full = st.street.backpack.length >= ST.backpackCapacity(st);
+          if (full || st.street.board.length === 0 || st.energy < 12) { phase = 'return'; phaseLeft = trip; }
+          else phaseLeft = trip * 0.6;
+        } else if (phaseLeft <= 0 && phase === 'return') { phase = 'base'; baseTimer = 0; }
+      }
+    }
+    const onStreet = phase !== 'base';
     // --- descanso (viagem até casa) ---
     setExploring(restLeft > 0 || pausing);
     if (pausing && st.stress < 35) pausing = false;
@@ -120,7 +156,7 @@ function run(p: Profile, seed: number) {
       // passeia/dirige pela cidade até o estresse baixar
       pausing = true;
       pauseSeconds += DT;
-    } else {
+    } else if (!onStreet) {
       // --- codar ---
       const coding = (t % 10) / 10 < p.codeShare;
       if (coding) {
@@ -142,6 +178,8 @@ function run(p: Profile, seed: number) {
     if (sinceClick > 3.2) st.comboCount = 0;
 
     const ev = S.tickState(st, DT);
+    const stk = ST.tickStreet(st, DT, !onStreet, S.computeEconomy(st).totalCashPerSec, t * 1000, rng);
+    if (stk.delivery) { S.addXp(st, stk.delivery.xp); mark('1ª entrega', t); }
     if ((ev as any).evicted) evictions++;
 
     // --- compras ---
@@ -176,6 +214,7 @@ function run(p: Profile, seed: number) {
       if (canTrainModels(st) && !st.model.training) {
         try { (startModelTraining as any)(st, 1); } catch { /* sem caixa */ }
       }
+      for (const room of ST.ROOMS) if (ST.buildRoom(st, room.id, S.computeEconomy(st).totalCashPerSec).ok) { rooms++; mark(`sala ${room.id} 1`, t); }
       opts.sort((a, b) => a.cost - b.cost);
       for (const o of opts) {
         if (o.cost > st.cash * 0.9) break;
@@ -267,6 +306,10 @@ function run(p: Profile, seed: number) {
       dilemas: dilemmas,
       'ataques do nêmesis': nemesisAttacks,
       conquistas: feats,
+      'tempo na rua': `${fmt(streetSeconds)} (${Math.round((streetSeconds / t) * 100)}%)`,
+      'missões de rua': missions,
+      'salas construídas': rooms,
+      supervisão: `${Math.round(st.street.supervision * 100)}%`,
     },
   };
 }

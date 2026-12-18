@@ -59,6 +59,7 @@ import {
   verticalEraLock,
   zoneEraLock,
 } from './systems/Convergence';
+import { createStreetState, roomIncomeMult, roomXpMult, sanitizeStreetState, supervisionMult } from './systems/Street';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -74,7 +75,21 @@ import {
   ZoneId,
 } from './types';
 
-const SAVE_KEY = 'the_founders_save_v2';
+/**
+ * Em desenvolvimento, `?slot=nome` na URL usa um save separado (testes não tocam no save principal).
+ * No build de produção o parâmetro é ignorado.
+ */
+function devSaveSlot(): string {
+  try {
+    const env = (import.meta as unknown as { env?: { DEV?: boolean } }).env;
+    if (!env?.DEV || typeof location === 'undefined') return '';
+    const slot = new URLSearchParams(location.search).get('slot');
+    return slot && /^[a-z0-9_-]{1,24}$/i.test(slot) ? `__${slot}` : '';
+  } catch {
+    return '';
+  }
+}
+const SAVE_KEY = `the_founders_save_v2${devSaveSlot()}`;
 const VALID_ZONES: ZoneId[] = [
   'city',
   'trancoso',
@@ -167,6 +182,7 @@ export function createInitialState(): GameState {
     nemesis: createNemesisState(),
     challenges: createChallengeState(),
     convergence: createConvergenceState(),
+    street: createStreetState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -279,6 +295,7 @@ export function loadState(): GameState {
       nemesis: sanitizeNemesisState(parsed.nemesis),
       challenges: sanitizeChallengeState(parsed.challenges),
       convergence: sanitizeConvergenceState(parsed.convergence, parsed),
+      street: sanitizeStreetState(parsed.street),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
@@ -553,7 +570,9 @@ export function computeEconomy(state: GameState): ComputedEconomy {
     prestigeMult *
     burnoutMult *
     singularityCashMult *
-    alignmentMult;
+    alignmentMult *
+    supervisionMult(state) *
+    roomIncomeMult(state);
 
   const avgDealValue = totalCloseCap > 0 ? weightedDealValue / totalCloseCap : 18;
   const effectiveClosesPerSec = Math.min(leadsPerSec, closeCapacityPerSec);
@@ -638,7 +657,8 @@ export function computeEconomy(state: GameState): ComputedEconomy {
     xpPerSec *
     (1 + state.level * 0.04) *
     (0.85 + starter.computeMult * 0.25) *
-    prestigeMult;
+    prestigeMult *
+    roomXpMult(state);
 
   return {
     leadsPerSec,

@@ -1,6 +1,9 @@
 import { renderCareerApp } from './CareerApp';
 import { convergenceForExit, verticalEraLock } from '../game/systems/Convergence';
 import { renderInboxApp } from './InboxApp';
+import { renderStreetApp } from './StreetApp';
+import { CARGO_INFO, RARITY_INFO, acceptMission, attemptMission, buildRoom, cancelMission, ROOMS } from '../game/systems/Street';
+import type { Approach, RoomId } from '../game/systems/Street';
 import { resolveDilemma } from '../game/systems/Dilemmas';
 import { renderFeatsApp } from './FeatsApp';
 import { equipCosmetic, equipTitle } from '../game/systems/Achievements';
@@ -92,6 +95,10 @@ export interface LocationCallbacks {
   onPrestige: (res?: ExitResult) => void;
   onToast: (title: string, msg: string, opts?: ToastOpts) => void;
   onClose: () => void;
+  /** XP ganho dentro do celular (missões de rua): o main aplica e trata o level up. */
+  onXp?: (amount: number) => void;
+  /** O jogador está na base (HQ ou casa na Founders City). */
+  isAtBase?: () => boolean;
 }
 
 type ModalMode = LandmarkId | 'phone' | 'victory';
@@ -820,6 +827,22 @@ export class LocationModals {
   private setPhoneAnim(anim: 'in' | 'back' | 'open'): void {
     this.phoneAnim = anim;
     this.phoneAnimUntil = performance.now() + 450;
+  }
+
+  /** Abre o celular direto num app (ex.: a Rua, ao chegar no ponto de uma missão). */
+  public openPhoneApp(app: PhoneApp, state: GameState, callbacks: LocationCallbacks): void {
+    if (this.isOpen() && this.mode === 'phone') {
+      this.state = state;
+      this.navigatePhone(app);
+      return;
+    }
+    this.open('phone', state, callbacks);
+    this.phoneApp = app;
+    this.render();
+  }
+
+  public currentPhoneApp(): PhoneApp | null {
+    return this.isOpen() && this.mode === 'phone' ? this.phoneApp : null;
   }
 
   public openSingularityVictory(
@@ -1966,6 +1989,8 @@ export class LocationModals {
         return renderInboxApp(state, computeEconomy(state).totalCashPerSec);
       case 'career':
         return renderCareerApp(state, this.careerExitArmed);
+      case 'street':
+        return renderStreetApp(state, computeEconomy(state).totalCashPerSec, this.callbacks?.isAtBase?.() ?? false);
       case 'dossier': {
         const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
         return renderDossier(state, starter.name, starter.element);
@@ -2178,6 +2203,54 @@ export class LocationModals {
       }
       this.close();
       cb?.onPrestige(res);
+    });
+
+    // Rua (systems/Street.ts)
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-street-accept]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (acceptMission(state, btn.dataset.streetAccept ?? '')) {
+          this.toast('Missão aceita', 'O ponto está marcado no minimapa. Vá até lá.', { icon: 'pin' });
+          this.callbacks?.onStateMutated();
+          this.render();
+        }
+      });
+    });
+    this.overlay.querySelector<HTMLButtonElement>('[data-street-cancel]')?.addEventListener('click', () => {
+      cancelMission(state);
+      this.callbacks?.onStateMutated();
+      this.render();
+    });
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-street-approach]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = attemptMission(state, (btn.dataset.streetApproach ?? 'safe') as Approach);
+        if (!res.ok) {
+          this.toast('Não deu', res.reason ?? '', { icon: 'alert' });
+          return;
+        }
+        if (res.xp) this.callbacks?.onXp?.(res.xp);
+        if (res.success && res.item) {
+          const r = RARITY_INFO[res.item.rarity];
+          this.toast(`Carga: ${CARGO_INFO[res.item.kind].label} ${r.label}`, 'Leve até a HQ ou sua casa para valer.', { icon: 'briefcase' });
+        } else {
+          this.toast('A missão falhou', 'Não rolou desta vez. O mural tem outras.', { icon: 'close' });
+        }
+        this.callbacks?.onStateMutated();
+        this.render();
+      });
+    });
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-street-room]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.streetRoom as RoomId;
+        const res = buildRoom(state, id, computeEconomy(state).totalCashPerSec);
+        const def = ROOMS.find((r) => r.id === id);
+        if (res.ok && def) {
+          this.toast(`${def.name} nível ${state.street.rooms[id]}`, def.desc(state.street.rooms[id]), { icon: 'upgrade' });
+          this.callbacks?.onStateMutated();
+          this.render();
+        } else if (res.reason) {
+          this.toast('Não deu', res.reason, { icon: 'alert' });
+        }
+      });
     });
 
     // Dilemas (systems/Dilemmas.ts)

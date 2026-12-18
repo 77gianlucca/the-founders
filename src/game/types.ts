@@ -295,6 +295,8 @@ export interface GameState {
   challenges: import('./systems/Challenges').ChallengeState;
   /** Carreira: Exits e Convergência AGI, nunca zera (systems/Convergence.ts). */
   convergence: import('./systems/Convergence').ConvergenceState;
+  /** Loop Base ↔ Rua: supervisão, mural, carga, salas, ganho offline (systems/Street.ts). */
+  street: import('./systems/Street').StreetState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 

@@ -4,6 +4,7 @@ import './styles/modals.css';
 import { CARS, CITY_LANDMARKS, ZONES } from './game/data';
 import { DEAL_NPCS } from './game/puzzles';
 import {
+  addXp,
   canTravelTo,
   completeDealReward,
   computeEconomy,
@@ -43,7 +44,7 @@ import {
 } from './ui/CyberSecurityModal';
 import { computeEra, Hud, LANDMARK_ICON, UiEra } from './ui/Hud';
 import { icon, IconName, stripEmoji } from './ui/icons';
-import { LocationModals } from './ui/LocationModals';
+import { LocationModals, type LocationCallbacks } from './ui/LocationModals';
 import { Minimap } from './ui/Minimap';
 import { NegotiationModal } from './ui/NegotiationModal';
 import { StarterIntroModal } from './ui/StarterIntroModal';
@@ -51,6 +52,8 @@ import { ToastManager, ToastTone } from './ui/Toasts';
 import { TravelAndRankModal } from './ui/TravelAndRankModal';
 import { isZoneTransitionActive, playZoneTransition } from './ui/ZoneTransition';
 import { LabelData, World3D, WorldTelemetry } from './world/World3D';
+import { CARGO_INFO, RARITY_INFO, BASE_RADIUS, SPOT_RADIUS, activeMission, applyOffline, distanceToActive, spotById, streetUnlocked, supervisionMult, tickStreet } from './game/systems/Street';
+import type { OfflineReport } from './game/systems/Street';
 
 const CLAUDE_COMMIT_SNIPPETS = [
   'feat: autonomous SDR swarm',
@@ -158,6 +161,11 @@ class TheFoundersApp {
     this.buildBaseHUD();
     this.world.syncZone(this.state, true);
     this.renderHUD();
+    this.creditOffline();
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') this.creditOffline();
+      else saveState(this.state);
+    });
     void this.net.pullWorld();
     this.bindGlobalShortcuts();
 
@@ -177,6 +185,7 @@ class TheFoundersApp {
           <span class="minimap-coords" id="minimap-coords">0, 0</span>
         </div>
         <div class="minimap-legend" id="minimap-legend"></div>
+        <div class="street-chip" id="street-chip" hidden></div>
       </div>
 
       <div id="threat-overlay-root"></div>
@@ -365,6 +374,21 @@ class TheFoundersApp {
   /** Missões cumpridas: paga, anuncia e salva (systems/Quests.ts). */
   private processQuests(): void {
     const dt = 0.35;
+    const streetTick = tickStreet(this.state, dt, this.isAtBase(), computeEconomy(this.state).totalCashPerSec);
+    if (streetTick.delivery) {
+      const d = streetTick.delivery;
+      const res = addXp(this.state, d.xp);
+      const list = d.items.map((it) => `${CARGO_INFO[it.kind].label} ${RARITY_INFO[it.rarity].label.toLowerCase()}`).join(', ');
+      this.pushToast(
+        `Carga entregue (${d.items.length})`,
+        `${list}. +${formatMoney(d.cash)}${d.bonus ? ' (bônus ×2)' : ''} · +${d.xp} XP. O estoque vai para as salas da base (celular → Rua).`,
+        'briefcase',
+        'success'
+      );
+      this.sfx.playBuy();
+      if (res.leveledUp) this.onLevelUp(res.unlockedWorld);
+      saveState(this.state);
+    }
     const arrived = tickDilemmas(this.state, dt);
     if (arrived) {
       this.pushToast(`Mensagem: ${arrived.from}`, 'Uma decisão espera por você. Celular [TAB] → Mensagens.', 'bell', 'info');
@@ -464,7 +488,12 @@ class TheFoundersApp {
       this.openTravelModal('travel');
       return;
     }
-    this.locationModals.open(id, this.state, {
+    this.locationModals.open(id, this.state, this.modalCallbacks());
+  }
+
+  /** Callbacks do celular e dos locais (compartilhados por openLandmark e pela Rua). */
+  private modalCallbacks(): LocationCallbacks {
+    return {
       onStateMutated: () => {
         this.world.syncZone(this.state, false);
         saveState(this.state);
@@ -493,7 +522,86 @@ class TheFoundersApp {
       onPrestige: (res) => this.afterExit(res),
       onToast: (title, msg, opts) => this.pushToast(title, msg, opts?.icon, opts?.tone),
       onClose: () => this.renderHUD(),
-    });
+      onXp: (amount) => {
+        const res = addXp(this.state, amount);
+        if (res.leveledUp) this.onLevelUp(res.unlockedWorld);
+      },
+      isAtBase: () => this.isAtBase(),
+    };
+  }
+
+  /** Marcador da missão de rua ativa no minimapa. */
+  private streetMarkers(): { x: number; z: number; color: string; tag: string }[] {
+    const m = activeMission(this.state);
+    if (!m || this.state.currentZone !== 'city') return [];
+    const spot = spotById(m.spotId);
+    return spot ? [{ x: spot.x, z: spot.z, color: RARITY_INFO[m.rarity].color, tag: 'MISSÃO' }] : [];
+  }
+
+  private streetChipKey = '';
+  /** Chegada no ponto da missão abre a Rua no celular; o chip no minimapa mostra supervisão, mochila e distância. */
+  private updateStreetArrival(t: WorldTelemetry): void {
+    const s = this.state.street;
+    const m = activeMission(this.state);
+    const dist = distanceToActive(this.state, t.playerX, t.playerZ);
+    if (m && dist !== null) {
+      if (dist <= SPOT_RADIUS && s.arrivedId !== m.id) {
+        s.arrivedId = m.id;
+        // Abre a Rua no celular (ou navega até ela, se o celular já estiver aberto).
+        if (!this.anyModalOpen() || this.locationModals.currentPhoneApp() !== null) {
+          this.locationModals.openPhoneApp('street', this.state, this.modalCallbacks());
+        }
+        this.sfx.playGoodChoice();
+      } else if (dist > SPOT_RADIUS + 4 && s.arrivedId === m.id && this.locationModals.currentPhoneApp() !== 'street') {
+        s.arrivedId = null;
+      }
+    }
+    const chip = document.getElementById('street-chip');
+    if (!chip) return;
+    if (!this.state.started || !streetUnlocked(this.state)) {
+      chip.hidden = true;
+      return;
+    }
+    const sup = Math.round(s.supervision * 100);
+    const mission = m && dist !== null ? `${spotById(m.spotId)?.label ?? ''} · ${Math.round(dist)} m` : m ? 'Missão na Founders City' : 'Celular → Rua';
+    const base = this.isAtBase() ? 'NA BASE' : 'FORA';
+    const key = `${sup}|${s.backpack.length}|${mission}|${base}`;
+    if (key === this.streetChipKey) return;
+    this.streetChipKey = key;
+    chip.hidden = false;
+    chip.innerHTML = `<span class="sc-sup" title="Supervisão da base">${base} ${sup}%</span><span class="sc-bag" title="Mochila">${s.backpack.length} carga</span><span class="sc-msn">${mission}</span>`;
+  }
+
+  /** Na Founders City, perto da HQ ou de casa. */
+  private isAtBase(): boolean {
+    if (this.state.currentZone !== 'city') return false;
+    const t = this.lastTelemetry;
+    return CITY_LANDMARKS.some((l) => (l.id === 'hq' || l.id === 'home') && Math.hypot(l.x - t.playerX, l.z - t.playerZ) <= BASE_RADIUS);
+  }
+
+  /** Ganho offline: credita o tempo com o jogo fechado ou a aba em segundo plano. */
+  private creditOffline(): void {
+    if (!this.state.started) return;
+    const eco = computeEconomy(this.state);
+    const rep = applyOffline(this.state, eco.netCashPerSec / supervisionMult(this.state));
+    if (!rep) return;
+    saveState(this.state);
+    this.renderHUD();
+    // Espera a abertura e a enxurrada de avisos do carregamento (a pilha mostra só 4).
+    if (rep.cash > 0 || rep.returnBonus) window.setTimeout(() => this.showOfflineReport(rep), 2600);
+  }
+
+  private showOfflineReport(rep: OfflineReport): void {
+    const h = Math.floor(rep.seconds / 3600);
+    const m = Math.floor((rep.seconds % 3600) / 60);
+    const away = h > 0 ? `${h} h ${m} min` : `${Math.max(1, m)} min`;
+    const capped = rep.counted < rep.seconds ? ` Contaram ${rep.capHours} h (limite; a sala Operações 24h aumenta).` : '';
+    const bonus = rep.returnBonus ? ' Bônus de retorno: as próximas 3 entregas de carga pagam em dobro.' : '';
+    this.toasts.push(
+      `Enquanto você esteve fora (${away})`,
+      `A empresa rendeu ${formatMoney(rep.cash)} (${Math.round(rep.rate * 100)}% do ritmo normal).${capped}${bonus}`,
+      { icon: 'clock', tone: 'success', durationMs: 14000 }
+    );
   }
 
   private openCyberModal(tab: 'alignment' | 'security' | 'raids'): void {
@@ -921,7 +1029,8 @@ class TheFoundersApp {
       color: '#fbbf24',
     }));
     const activeLandmarks = this.state.currentZone === 'city' ? CITY_LANDMARKS : [];
-    this.minimap.render(telemetry, this.state.currentZone, activeLandmarks, zoneNpcs);
+    this.minimap.render(telemetry, this.state.currentZone, activeLandmarks, zoneNpcs, this.streetMarkers());
+    this.updateStreetArrival(telemetry);
     const curZoneDef = ZONES.find((z) => z.id === this.state.currentZone);
     this.minimapZoneEl.textContent = curZoneDef?.name || 'Founders City';
     this.minimapCoordsEl.textContent = `${Math.round(telemetry.playerX)}, ${Math.round(telemetry.playerZ)}`;
