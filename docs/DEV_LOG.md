@@ -279,6 +279,32 @@ Meta de design: Singularidade em ~6–8 semanas de jogo regular, não em 2 h.
 
 ---
 
+## Fase 5 — Loop Base e Rua (2026-12-18, em andamento)
+
+Commit `2d066c3`. Sistema em `src/game/systems/Street.ts` (sem tela), app `src/ui/StreetApp.ts`.
+
+- **Ganho offline:** `applyOffline` credita o tempo desde `street.lastSeen` (60% da receita líquida
+  sem supervisão, até 8 h; sala Operações 24h leva a 92% e 24 h). Roda no carregamento e quando a
+  aba volta a ficar visível (`visibilitychange`). Relatório em aviso de 14 s, 2,6 s após carregar.
+  Depois de 4 h fora: as 3 próximas entregas pagam em dobro.
+- **Supervisão:** enche em 15 min na base (HQ ou casa, raio 9), esvazia em 10 min fora. Receita
+  +50% cheio; Sala de Servidores +10 pontos por nível.
+- **Mural:** 3 missões em `STREET_SPOTS` (12 pontos sobre as ruas), renova a cada 10 min. Abre no
+  nível 2. Chegar a 4 unidades do ponto abre a Rua no celular com 3 abordagens (segura 92%, ousada
+  60% com +1 raridade, Hat: Black hackeia com +8 de calor, White gasta mais energia, Grey paga 50% a
+  mais). 8 de energia por tentativa.
+- **Carga:** raridade 68/24/7/1 com garantia de épica a cada 12. Mochila 2 a pé, 3 a 7 com carro.
+  Entrega automática na base: dinheiro (segundos de receita × raridade), XP e estoque para salas.
+- **Salas:** Vendas (+10% receita/nível), Servidores, Laboratório (+12% XP/nível), Operações 24h.
+  Custo do nível n: 2n da carga certa + caixa. Recomeçam no Exit.
+- **Dev:** `?slot=nome` na URL usa um save separado (só em desenvolvimento).
+- **Simulação:** perfil ativo sai para a rua depois de 4 min na base; casual fica na base.
+  `SIM_STREET=0|1` força. Resultado (3 h, ativo): com rua +58% de valuation, 18% do tempo na rua,
+  15 salas. Carreira: Singularidade em ~29h50 (ativo) e ~38h45 (casual). A simulação ainda não
+  modela sessões com tempo offline; recalibrar a carreira quando modelar (Fase 5.7).
+- **Falta na Fase 5:** Espaço vira Campanha depois do 1º escritório; equipe de campo e chefes;
+  tutorial do novo loop; recalibração. Visual 3D dos pontos e salas: ver `docs/CODEX_3D.md`.
+
 ## Problemas conhecidos / riscos
 
 - Visual não verificado em navegador pelo agente (sem screenshots). Valores de luz foram calibrados
