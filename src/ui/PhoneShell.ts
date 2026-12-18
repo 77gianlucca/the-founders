@@ -87,7 +87,7 @@ const GRID: AppTile[] = [
   { app: 'garage', label: 'Garagem', title: 'Concessionária e garagem', icon: 'car', tint: ['#7c2d12', '#fb923c'] },
   { app: 'club', label: 'Club Zero', title: 'Networking e Dilema do Prisioneiro', icon: 'club', tint: ['#831843', '#f472b6'] },
   { app: 'feats', label: 'Conquistas', title: 'Conquistas, títulos e cosméticos', icon: 'medal', tint: ['#78350f', '#fbbf24'] },
-  { app: 'career', label: 'Carreira', title: 'Eras da IA, Exit e Convergência AGI', icon: 'rocket', tint: ['#3b0764', '#e879f9'], badge: (s) => (canExit(s).ok && s.convergence.exits === 0 ? '!' : null) },
+  { app: 'career', label: 'Carreira', title: 'Eras da IA, Exit e Convergência AGI', icon: 'rocket', tint: ['#3b0764', '#e879f9'], badge: (s) => (s.scenario?.choices.length || (canExit(s).ok && s.convergence.exits === 0) ? '!' : null) },
   { app: 'dossier', label: 'Dossiê', title: 'Seu perfil de founder', icon: 'doc', tint: ['#334155', 'var(--hx-text-dim)'] },
 ];
 

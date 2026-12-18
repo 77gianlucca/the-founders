@@ -17,6 +17,7 @@ import {
   nextEra,
 } from '../game/systems/Convergence';
 import { legacyPointsForExit } from '../game/systems/Legacy';
+import { SCENARIOS, currentScenario } from '../game/systems/Scenario';
 import { icon } from './icons';
 
 const esc = (s: string) =>
@@ -56,8 +57,28 @@ export function renderCareerApp(state: GameState, armed: boolean): string {
       ? `<button type="button" class="ib-choice ca-danger" data-action="career-exit-confirm"><span class="ib-choice-label">${icon('alert')} Confirmar Exit</span><span class="ib-choice-fx">A startup atual recomeça do zero. Isso não pode ser desfeito.</span></button>`
       : `<button type="button" class="ib-choice" data-action="career-exit"><span class="ib-choice-label">${icon('rocket')} Fazer Exit da ${esc(state.startupName)}</span><span class="ib-choice-fx">Vender ou abrir capital agora</span></button>`;
 
+  const choices = state.scenario?.choices ?? [];
+  const sc = currentScenario(state);
+  const scenarioCard = choices.length
+    ? `
+      <div class="ib-card ib-pending">
+        <div class="ib-from">${icon('chart')} Escolha o cenário de mercado desta startup</div>
+        <div class="ib-choices">
+          ${choices
+            .map((id) => SCENARIOS.find((x) => x.id === id))
+            .filter((x): x is NonNullable<typeof x> => !!x)
+            .map((x) => `<button type="button" class="ib-choice" data-scenario="${x.id}"><span class="ib-choice-label">${esc(x.name)}</span><span class="ib-choice-fx">${esc(x.desc)}</span></button>`)
+            .join('')}
+        </div>
+        <div class="ib-hint">Cenário mais difícil paga mais Convergência no próximo Exit. Sem escolher, o mercado fica neutro.</div>
+      </div>`
+    : sc
+      ? `<div class="ib-card"><div class="ib-row"><span class="ib-from">${icon('chart')} Cenário: ${esc(sc.name)}</span></div><div class="ib-hint">${esc(sc.desc)}</div></div>`
+      : '';
+
   return `
     <div class="ib">
+      ${scenarioCard}
       <div class="ib-card ib-pending">
         <div class="ib-row"><span class="ib-from">${icon('agi')} ${esc(era.name)}</span><span class="ib-mood ib-mood-cool">Exits: ${c.exits}</span></div>
         <div class="ib-sub">${esc(era.tagline)}</div>

@@ -779,7 +779,7 @@ class TheFoundersApp {
     const c = this.state.convergence;
     this.pushToast(
       `Exit #${c.exits} concluído`,
-      `+${(res?.lp ?? 0).toLocaleString('pt-BR')} Legacy Points e +${(res?.convergence ?? 0).toLocaleString('pt-BR')} de Convergência AGI. Nova startup na ${currentEra(this.state).name}.`,
+      `+${(res?.lp ?? 0).toLocaleString('pt-BR')} Legacy Points e +${(res?.convergence ?? 0).toLocaleString('pt-BR')} de Convergência AGI. Nova startup na ${currentEra(this.state).name}. Escolha o cenário de mercado no celular → Carreira.`,
       'rocket',
       'success'
     );

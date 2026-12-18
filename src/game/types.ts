@@ -297,6 +297,8 @@ export interface GameState {
   convergence: import('./systems/Convergence').ConvergenceState;
   /** Loop Base ↔ Rua: supervisão, mural, carga, salas, ganho offline (systems/Street.ts). */
   street: import('./systems/Street').StreetState;
+  /** Cenário de mercado da startup atual (systems/Scenario.ts). */
+  scenario: import('./systems/Scenario').ScenarioState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 

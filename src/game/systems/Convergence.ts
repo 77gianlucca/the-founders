@@ -12,6 +12,7 @@
  * Meta de ritmo: primeiro Exit em 2–4 h; Singularidade em ~6–8 semanas de jogo regular.
  * Os números moram aqui (ERAS, CONVERGENCE_*), para a simulação de carreira ajustar.
  */
+import { scenarioConvMult } from './Scenario';
 import type { GameState, ZoneId } from '../types';
 
 export type EraId = 'saas' | 'genai' | 'compute' | 'agi';
@@ -174,7 +175,7 @@ export function convergenceForExit(s: GameState): number {
   const base = CAREER.convScale * Math.pow(decades, CAREER.convExp);
   const models = CAREER.convPerModel * (s.model?.gen ?? 0);
   const sing = s.singularityAchieved ? 500 : 0;
-  return Math.floor(base + models + sing);
+  return Math.floor((base + models + sing) * scenarioConvMult(s));
 }
 
 /** Aplica o Exit à Convergência (antes do reset da startup). Devolve se mudou de era. */

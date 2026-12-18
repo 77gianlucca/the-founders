@@ -61,6 +61,7 @@ import {
 } from './systems/Convergence';
 import { campaignMult, createStreetState, roomIncomeMult, roomXpMult, sanitizeStreetState, supervisionMult } from './systems/Street';
 import { VECTOR_LABEL, POSTURES, capFine, postureOf, resolveUndefendedHack } from './systems/Security';
+import { createScenarioState, rollScenarioChoices, sanitizeScenarioState, scenarioCostMult, scenarioIncomeMult } from './systems/Scenario';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -184,6 +185,7 @@ export function createInitialState(): GameState {
     challenges: createChallengeState(),
     convergence: createConvergenceState(),
     street: createStreetState(),
+    scenario: createScenarioState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -297,6 +299,7 @@ export function loadState(): GameState {
       challenges: sanitizeChallengeState(parsed.challenges),
       convergence: sanitizeConvergenceState(parsed.convergence, parsed),
       street: sanitizeStreetState(parsed.street),
+      scenario: sanitizeScenarioState(parsed.scenario),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
@@ -390,14 +393,14 @@ export function getRoleCost(state: GameState, roleId: string): number {
   const role = TEAM_ROLES.find((r) => r.id === roleId);
   if (!role) return 0;
   const count = state.team[roleId] || 0;
-  return Math.floor(role.baseCost * Math.pow(role.costMult + PACING.costGrowthBonus, count) * legacyHireCostMult(state));
+  return Math.floor(role.baseCost * Math.pow(role.costMult + PACING.costGrowthBonus, count) * legacyHireCostMult(state) * scenarioCostMult(state));
 }
 
 export function getProductCost(state: GameState, productId: string): number {
   const prod = AI_PRODUCTS.find((p) => p.id === productId);
   if (!prod) return 0;
   const lvl = state.products[productId] || 0;
-  return Math.floor(prod.baseCost * Math.pow(prod.costMult + PACING.costGrowthBonus, lvl));
+  return Math.floor(prod.baseCost * Math.pow(prod.costMult + PACING.costGrowthBonus, lvl) * scenarioCostMult(state));
 }
 
 export function getVerticalCost(state: GameState, verticalId: string): number {
@@ -574,7 +577,8 @@ export function computeEconomy(state: GameState): ComputedEconomy {
     alignmentMult *
     supervisionMult(state) *
     roomIncomeMult(state) *
-    campaignMult(state);
+    campaignMult(state) *
+    scenarioIncomeMult(state);
 
   const avgDealValue = totalCloseCap > 0 ? weightedDealValue / totalCloseCap : 18;
   const effectiveClosesPerSec = Math.min(leadsPerSec, closeCapacityPerSec);
@@ -2182,6 +2186,8 @@ export function triggerPrestigeCycle(state: GameState, viaExit = false): GameSta
   state.trust = preservedTrust;
   state.feats = preservedFeats ?? state.feats;
   state.convergence = preservedConvergence;
+  // Cenário de mercado da nova startup: 3 opções para escolher no app Carreira.
+  state.scenario = { id: null, choices: rollScenarioChoices() };
   // Desafios continuam (sem pagar de novo o que já completou), medidos a partir de agora.
   if (preservedChallenges) {
     state.challenges = preservedChallenges;

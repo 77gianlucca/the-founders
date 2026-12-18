@@ -2,6 +2,7 @@ import { renderCareerApp } from './CareerApp';
 import { convergenceForExit, verticalEraLock } from '../game/systems/Convergence';
 import { renderInboxApp } from './InboxApp';
 import { renderStreetApp } from './StreetApp';
+import { SCENARIOS, chooseScenario } from '../game/systems/Scenario';
 import { CARGO_INFO, RARITY_INFO, acceptMission, attemptMission, buildRoom, cancelMission, ROOMS, sendField } from '../game/systems/Street';
 import type { Approach, RoomId } from '../game/systems/Street';
 import { resolveDilemma } from '../game/systems/Dilemmas';
@@ -2203,6 +2204,19 @@ export class LocationModals {
       }
       this.close();
       cb?.onPrestige(res);
+    });
+
+    // Cenário de mercado (systems/Scenario.ts)
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-scenario]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.scenario ?? '';
+        if (chooseScenario(state, id)) {
+          const sc = SCENARIOS.find((x) => x.id === id);
+          this.toast(`Cenário: ${sc?.name ?? ''}`, sc?.desc ?? '', { icon: 'chart' });
+          this.callbacks?.onStateMutated();
+          this.render();
+        }
+      });
     });
 
     // Rua (systems/Street.ts)
