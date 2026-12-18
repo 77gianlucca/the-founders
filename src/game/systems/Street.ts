@@ -103,6 +103,8 @@ export interface FieldJob {
 }
 
 export interface StreetState {
+  /** Postura de defesa contra ataques (systems/Security.ts). */
+  posture: 'firewall' | 'honeypot' | 'audit';
   /** Campanha de lançamento: segundos restantes ativos e de recarga. */
   campaignLeft: number;
   campaignCooldown: number;
@@ -155,6 +157,7 @@ function emptyStock(): Record<CargoKind, number> {
 
 export function createStreetState(): StreetState {
   return {
+    posture: 'firewall',
     campaignLeft: 0,
     campaignCooldown: 0,
     field: [],
@@ -186,6 +189,7 @@ export function sanitizeStreetState(raw: unknown): StreetState {
   if (!raw || typeof raw !== 'object') return s;
   const r = raw as Partial<StreetState>;
   s.supervision = num(r.supervision, 0, 0, 1);
+  s.posture = r.posture === 'honeypot' || r.posture === 'audit' ? r.posture : 'firewall';
   s.campaignLeft = num(r.campaignLeft, 0, 0, CAMPAIGN_DURATION);
   s.campaignCooldown = num(r.campaignCooldown, 0, 0, CAMPAIGN_COOLDOWN);
   if (Array.isArray(r.field)) {

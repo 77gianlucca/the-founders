@@ -1031,7 +1031,9 @@ class TheFoundersApp {
         const raid = events.threatSpawned.kind === 'gov_raid';
         this.pushToast(
           raid ? 'OPERAÇÃO POLICIAL FEDERAL!' : 'INVASÃO BLACK HAT DETECTADA!',
-          `${events.threatSpawned.attackerName} está atacando sua startup! Responda no alerta vermelho no topo!`,
+          raid
+            ? `${events.threatSpawned.attackerName} está atacando sua startup! Responda no alerta vermelho no topo!`
+            : `${events.threatSpawned.attackerName} está atacando. Sua defesa resolve sozinha; responder no alerta dá bônus.`,
           raid ? 'siren' : 'skull',
           'error'
         );

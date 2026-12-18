@@ -60,6 +60,7 @@ import {
   zoneEraLock,
 } from './systems/Convergence';
 import { campaignMult, createStreetState, roomIncomeMult, roomXpMult, sanitizeStreetState, supervisionMult } from './systems/Street';
+import { VECTOR_LABEL, POSTURES, capFine, postureOf, resolveUndefendedHack } from './systems/Security';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -746,8 +747,9 @@ function applyGovRaidFailure(
   state: GameState,
   threat: ActiveThreat
 ): { title: string; detail: string; arrested: boolean; cashLost: number } & NoticeMeta {
+  const gross = computeEconomy(state).totalCashPerSec;
   if (state.alignment === 'black') {
-    const fine = Math.min(Math.floor(state.cash), Math.max(1000, Math.floor(state.cash * 0.25)));
+    const fine = capFine(state, Math.min(Math.floor(state.cash), Math.max(1000, Math.floor(state.cash * 0.25))), gross, 0.25);
     state.cash = Math.max(0, state.cash - fine);
     state.jailSeconds = 25;
     state.govHeat = 20;
@@ -758,14 +760,14 @@ function applyGovRaidFailure(
       title: 'PRESO PELA POLÍCIA FEDERAL!',
       icon: 'police',
       tone: 'error',
-      detail: `${threat.attackerName} executou o mandado! Você ficará 25s detido e sofreu bloqueio de ${formatMoney(fine)} (25% do caixa).`,
+      detail: `${threat.attackerName} executou o mandado! Você ficará 25s detido e sofreu bloqueio de ${formatMoney(fine)} (o cofre protegeu parte do caixa).`,
       arrested: true,
       cashLost: fine,
     };
   }
 
   // Grey Hat: heavy regulatory fine without jail
-  const fine = Math.min(Math.floor(state.cash), Math.max(1500, Math.floor(state.cash * 0.18)));
+  const fine = capFine(state, Math.min(Math.floor(state.cash), Math.max(1500, Math.floor(state.cash * 0.18))), gross, 0.18);
   state.cash = Math.max(0, state.cash - fine);
   state.govHeat = 25;
   state.stress = Math.min(100, state.stress + 14);
@@ -947,26 +949,33 @@ export function tickState(state: GameState, dt: number): TickEvents {
       state.activeThreat = null;
 
       if (expired.kind === 'rival_hack') {
+        // Defesa automática: vetor do ataque × postura + itens de segurança + cofre (systems/Security.ts).
         const secPower = getSecurityPower(state);
         const mitigation = Math.min(0.75, secPower * 0.0012);
-        const loss = Math.min(
-          Math.floor(state.cash),
-          Math.round(expired.cashAtRisk * (1 - mitigation))
-        );
-        state.cash = Math.max(0, state.cash - loss);
-        state.stress = Math.min(100, state.stress + 12);
+        const auto = resolveUndefendedHack(state, expired, mitigation, eco.totalCashPerSec);
+        const posture = POSTURES.find((p) => p.id === postureOf(state))?.label ?? 'Firewall';
+        const vec = VECTOR_LABEL[auto.vector];
+        if (auto.matchup !== 'blocked') state.stress = Math.min(100, state.stress + 6);
         threatCooldown = 32;
         computeEconomy(state);
-        threatExpiredResult = {
-          title: 'Invasão Rival Sem Defesa!',
-          icon: 'explosion',
-          tone: 'error',
-          detail: `${expired.attackerName} invadiu seus servidores e drenou ${formatMoney(loss)}${
-            secPower > 0 ? ' (dano parcialmente mitigado pela sua segurança)' : ''
-          }!`,
-          arrested: false,
-          cashLost: loss,
-        };
+        threatExpiredResult =
+          auto.matchup === 'blocked'
+            ? {
+                title: `Ataque bloqueado: ${vec}`,
+                icon: 'shield',
+                tone: 'success',
+                detail: `${expired.attackerName} tentou ${vec} e a sua postura ${posture} segurou.${auto.refund ? ` O honeypot devolveu ${formatMoney(auto.refund)}.` : ''}`,
+                arrested: false,
+                cashLost: 0,
+              }
+            : {
+                title: auto.matchup === 'partial' ? `Ataque parcial: ${vec}` : `Ataque passou: ${vec}`,
+                icon: 'explosion',
+                tone: auto.matchup === 'partial' ? 'warn' : 'error',
+                detail: `${expired.attackerName} levou ${formatMoney(auto.loss)} do caixa exposto (o cofre protegeu o resto). Postura ${posture} ${auto.matchup === 'partial' ? 'segurou metade' : 'não cobre ' + vec}: troque em Cyber [C] → Segurança.`,
+                arrested: false,
+                cashLost: auto.loss,
+              };
       } else {
         threatExpiredResult = applyGovRaidFailure(state, expired);
       }

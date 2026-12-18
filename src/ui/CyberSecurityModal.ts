@@ -1,10 +1,13 @@
 import { ALIGNMENT_INFO, RIVAL_FOUNDERS, SECURITY_ITEMS, ZONES } from '../game/data';
+import { POSTURES, VECTOR_LABEL, postureOf, setPosture, vectorOf, vaultAmount } from '../game/systems/Security';
+import type { Posture } from '../game/systems/Security';
 import { patchInPlace } from './domPatch';
 import { icon, IconName, iconizeHtml } from './icons';
 import type { ToastOpts } from './Toasts';
 import { hatDealEffectFor } from '../game/systems/Hats';
 import {
   buySecurity,
+  computeEconomy,
   formatMoney,
   getExposureRisk,
   getHeatReductionPower,
@@ -1076,6 +1079,21 @@ function ensureCyberStyles(): void {
       color: #fca5a5;
       white-space: nowrap;
     }
+    .cs-threat-auto { font-size: 11px; line-height: 1.35; color: var(--hx-text-dim); }
+    .cs-threat-auto b { color: var(--hx-text); }
+    .cs-posture { display: flex; flex-direction: column; gap: 8px; padding: 12px; margin-bottom: 12px; background: rgba(255,255,255,.03); box-shadow: inset 0 0 0 1px var(--hx-line); }
+    .cs-posture-head { font-size: 12px; color: var(--hx-text-dim); }
+    .cs-posture-head b { color: var(--hx-text); }
+    .cs-posture-head svg { width: 14px; height: 14px; vertical-align: -2px; }
+    .cs-posture-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .cs-posture-btn { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px var(--hx-line); }
+    .cs-posture-btn:hover, .cs-posture-btn:focus-visible { box-shadow: inset 0 0 0 1px var(--hx-accent); }
+    .cs-posture-btn.on { background: rgba(var(--hx-accent-rgb), .14); box-shadow: inset 0 0 0 1px var(--hx-accent); }
+    .cs-posture-name { font: 800 12px/1.2 'JetBrains Mono', monospace; color: var(--hx-text); }
+    .cs-posture-fx { font-size: 11px; color: #86efac; line-height: 1.3; }
+    .cs-posture-weak { font-size: 11px; color: #fca5a5; line-height: 1.3; }
+    .cs-posture-note { font-size: 11px; color: var(--hx-text-dim); line-height: 1.4; }
+    @media (max-width: 560px) { .cs-posture-row { grid-template-columns: 1fr; } }
     .cs-threat-progress {
       width: 100%;
       height: 4px;
@@ -1330,6 +1348,11 @@ export function renderThreatBanner(
             Caixa em Risco: <span data-role="threat-risk">${escapeHtml(riskDisplay)}</span>
           </div>
         </div>
+        ${
+          isGov
+            ? ''
+            : `<div class="cs-threat-auto">Vetor: <b>${escapeHtml(VECTOR_LABEL[vectorOf(threat)])}</b> · sua postura: <b>${escapeHtml(POSTURES.find((p) => p.id === postureOf(state))?.label ?? '')}</b>. Se ninguém responder, a defesa resolve sozinha e o cofre protege parte do caixa. Responder dá bônus.</div>`
+        }
         <div class="cs-threat-progress">
           <div class="cs-threat-progress-fill" data-role="threat-progress" style="width:100%"></div>
         </div>
@@ -1643,6 +1666,25 @@ export class CyberSecurityModal {
     `;
   }
 
+  private renderPostureCard(state: GameState): string {
+    const cur = postureOf(state);
+    const vault = vaultAmount(computeEconomy(state).totalCashPerSec);
+    return `
+      <div class="cs-posture">
+        <div class="cs-posture-head">${icon('shield')} <b>Postura de defesa</b> · ataques sem resposta se resolvem sozinhos</div>
+        <div class="cs-posture-row">
+          ${POSTURES.map(
+            (p) => `<button type="button" class="cs-posture-btn${p.id === cur ? ' on' : ''}" data-posture="${p.id}">
+              <span class="cs-posture-name">${escapeHtml(p.label)}</span>
+              <span class="cs-posture-fx">${escapeHtml(p.blocks)}</span>
+              <span class="cs-posture-weak">${escapeHtml(p.weak)}</span>
+            </button>`
+          ).join('')}
+        </div>
+        <div class="cs-posture-note">Nenhuma postura cobre tudo: varie para os rivais não aprenderem. Cofre: ${escapeHtml(formatMoney(vault))} do caixa nunca é roubado; cada ataque leva no máximo 10% do que passar disso.</div>
+      </div>`;
+  }
+
   private renderSecurityTab(state: GameState): string {
     const secPower = Math.round(getSecurityPower(state));
     const exposureRiskPct = getClampedRiskPercent(state);
@@ -1727,6 +1769,7 @@ export class CyberSecurityModal {
     }).join('');
 
     return `
+      ${this.renderPostureCard(state)}
       <section class="cs-exposure-box${isCritical ? ' critical' : ''}">
         <div class="cs-exposure-head">
           <div>
@@ -2138,6 +2181,16 @@ export class CyberSecurityModal {
     });
 
     // Tab 2: Buy Security Item
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-posture]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setPosture(state, btn.dataset.posture as Posture);
+        const p = POSTURES.find((x) => x.id === btn.dataset.posture);
+        this.callbacks?.onToast(`Postura: ${p?.label ?? ''}`, `${p?.blocks ?? ''}. ${p?.weak ?? ''}.`, { icon: 'shield', tone: 'info' });
+        this.callbacks?.onStateMutated();
+        this.render();
+      });
+    });
+
     this.overlay.querySelectorAll<HTMLButtonElement>('[data-buy-security]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const secId = btn.dataset.buySecurity;
