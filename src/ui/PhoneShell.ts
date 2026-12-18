@@ -226,7 +226,7 @@ export function renderDossier(state: GameState, starterName: string, starterElem
       ${row('level', 'Nível', String(state.level))}
       ${row('mmr', 'MMR', String(Math.round(state.mmrScore)))}
       ${row('equity', 'Equity', `${state.equity.toFixed(1)}%`)}
-      ${row('guanxi', 'Guanxi', `${Math.round(state.guanxi)}/100`)}
+      ${row('guanxi', 'Network', `${Math.round(state.guanxi)}/100`)}
       ${row('clout', 'Clout', String(Math.floor(state.clout)))}
       ${row('crown', 'Prestige', `x${eco.prestigeMult}`)}
       ${row('handshake', 'Deals fechados', String(state.completedDeals.length))}

@@ -1952,7 +1952,7 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     noticeIcon = 'handshake';
     noticeTone = 'success';
     detail =
-      'Ambos cooperaram e dividiram uma carteira enterprise gigante. Confiança e Guanxi em alta!';
+      'Ambos cooperaram e dividiram uma carteira enterprise gigante. Confiança e Network em alta!';
   } else if (!playerCooperates && rivalCooperates) {
     // (D, C) — Traição bem-sucedida (Temptation Payoff)
     cashDelta = Math.round(stake * 2.5);
@@ -1964,7 +1964,7 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     noticeIcon = 'dagger';
     noticeTone = 'info';
     detail =
-      'Você roubou todos os clientes do rival enquanto ele confiava em você. Lucro imediato absurdo, mas sua reputação (Guanxi) despencou!';
+      'Você roubou todos os clientes do rival enquanto ele confiava em você. Lucro imediato absurdo, mas sua reputação (Network) despencou!';
   } else if (playerCooperates && !rivalCooperates) {
     // (C, D) — Sucker's Payoff com ganho de integridade
     cashDelta = -Math.min(Math.floor(state.cash), Math.round(stake * 0.5));
@@ -1976,7 +1976,7 @@ export function resolveClubActivity(state: GameState, action: ClubAction): ClubO
     noticeIcon = 'shield';
     noticeTone = 'success';
     detail =
-      'O rival furou o acordo e levou o lote curto, mas o mercado viu sua palavra firme (+8 Guanxi).';
+      'O rival furou o acordo e levou o lote curto, mas o mercado viu sua palavra firme (+8 Network).';
   } else {
     // (D, D) — Guerra de Preços (Nash Defection)
     cashDelta = -Math.min(Math.floor(state.cash), Math.round(stake * 0.85));

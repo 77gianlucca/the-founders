@@ -1238,7 +1238,7 @@ export class LocationModals {
       }
       if (o.guanxiDelta !== 0) {
         deltas.push(
-          `<span class="lm-pill ${o.guanxiDelta > 0 ? 'cyan' : 'rose'}">${o.guanxiDelta > 0 ? '+' : ''}${o.guanxiDelta} Guanxi</span>`
+          `<span class="lm-pill ${o.guanxiDelta > 0 ? 'cyan' : 'rose'}">${o.guanxiDelta > 0 ? '+' : ''}${o.guanxiDelta} Network</span>`
         );
       }
       if (o.stressDelta !== 0) {
@@ -1278,7 +1278,7 @@ export class LocationModals {
         </div>
         <div class="lm-meter-card">
           <div class="lm-meter-head">
-            <span>${icon('handshake')} Guanxi (Reputação)</span>
+            <span>${icon('handshake')} Network (Reputação)</span>
             <span class="lm-meter-val">${guanxiPct}/100</span>
           </div>
           <div class="lm-bar-track">
@@ -1333,7 +1333,7 @@ export class LocationModals {
               <span class="lm-pill amber">+25 Clout</span>
               <span class="lm-pill pos">-70 Estresse</span>
               <span class="lm-pill violet">+150 XP</span>
-              <span class="lm-pill cyan">+3 Guanxi</span>
+              <span class="lm-pill cyan">+3 Network</span>
             </div>
           </div>
           <button type="button" class="lm-btn amber full" data-club-action="vip_table" ${state.cash >= 1500 ? '' : 'disabled'}>
@@ -1405,20 +1405,20 @@ export class LocationModals {
           <tbody>
             <tr>
               <td><strong>${icon('handshake')} Você Coopera</strong></td>
-              <td><strong style="color:#6ee7b7;">Win-Win:</strong> +${escapeHtml(formatMoney(Math.round(stake * 1.45)))} • +15 Clout • +10 Guanxi • -15 Estresse</td>
-              <td><strong style="color:#fde68a;">Honrado:</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.5)))} • +5 Clout • +8 Guanxi</td>
+              <td><strong style="color:#6ee7b7;">Win-Win:</strong> +${escapeHtml(formatMoney(Math.round(stake * 1.45)))} • +15 Clout • +10 Network • -15 Estresse</td>
+              <td><strong style="color:#fde68a;">Honrado:</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.5)))} • +5 Clout • +8 Network</td>
             </tr>
             <tr>
               <td><strong>${icon('dagger')} Você Trai / Dumping</strong></td>
-              <td><strong style="color:#fbbf24;">Golpe:</strong> +${escapeHtml(formatMoney(Math.round(stake * 2.5)))} • -25 Guanxi • -4 Clout</td>
-              <td><strong style="color:#fda4af;">Guerra (Nash):</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.85)))} • -10 Guanxi • +22 Estresse</td>
+              <td><strong style="color:#fbbf24;">Golpe:</strong> +${escapeHtml(formatMoney(Math.round(stake * 2.5)))} • -25 Network • -4 Clout</td>
+              <td><strong style="color:#fda4af;">Guerra (Nash):</strong> -${escapeHtml(formatMoney(Math.round(stake * 0.85)))} • -10 Network • +22 Estresse</td>
             </tr>
           </tbody>
         </table>
 
         <div class="lm-grid-2">
           <button type="button" class="lm-btn success" data-club-action="prisoner_cooperate">
-            ${icon('handshake')} Cooperar (Dividir Margem &amp; Ganhar Guanxi)
+            ${icon('handshake')} Cooperar (Dividir Margem &amp; Ganhar Network)
           </button>
           <button type="button" class="lm-btn danger" data-club-action="prisoner_betray">
             ${icon('dagger')} Trair / Fazer Dumping (Roubar Caixa Agora)

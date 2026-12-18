@@ -153,7 +153,7 @@ export const STARTERS: StarterDef[] = [
     pros: [
       '+25% Retenção e MRR recorrente estável',
       'Alta credibilidade em Courchevel e rodadas VC',
-      'Moat defensável com Guanxi inicial elevado',
+      'Moat defensável com Network inicial elevado',
     ],
     cons: [
       'Caixa inicial moderado (1.0x)',

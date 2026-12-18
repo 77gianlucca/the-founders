@@ -88,7 +88,7 @@ export interface UiUnlocks {
   rank: boolean;
   cyber: boolean;
   map: boolean;
-  /** Guanxi e Escolta (as métricas de nicho do painel econômico). */
+  /** Network e Escolta (as métricas de nicho do painel econômico). */
   extraMetrics: boolean;
 }
 
@@ -96,7 +96,7 @@ export const UNLOCK_LABELS: Record<keyof UiUnlocks, string> = {
   rank: 'Rank e pontos de skill [R]',
   cyber: 'Cyber e escolta [C]',
   map: 'Mapa mundial e viagens [M]',
-  extraMetrics: 'Guanxi e Escolta no painel',
+  extraMetrics: 'Network e Escolta no painel',
 };
 
 export function uiUnlocks(s: GameState): UiUnlocks {

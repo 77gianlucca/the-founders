@@ -254,7 +254,7 @@ export interface GameState {
   equity: number; // 100% down to ~20%
   distribution: number;
   clout: number; // Status / Reputation (cars, home, club)
-  guanxi: number; // Trust / international reputation (0..100)
+  guanxi: number; // Network (nome na tela): contatos, confiança e favores (0..100). Campo mantém o nome antigo por causa dos saves.
   energy: number; // 0..100
   maxEnergy: number;
   stress: number; // 0..100 (recover at Club Zero or Home)

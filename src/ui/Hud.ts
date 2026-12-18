@@ -352,7 +352,7 @@ export class Hud {
       metric('valuation', 'VAL', this.valuation, 'Valuation: quanto sua startup vale no mercado', 'm-val'),
       metric('clout', 'CLOUT', this.clout, 'Clout: fama e influência no ecossistema', 'm-clout'),
       ...(this.extraMetricEls = [
-        metric('guanxi', 'GUANXI', this.guanxi, 'Guanxi: rede de relacionamentos e favores', 'm-guanxi'),
+        metric('guanxi', 'NETWORK', this.guanxi, 'Network: sua rede de contatos, confiança e favores', 'm-guanxi'),
         metric('bodyguard', 'ESCOLTA', this.escort, 'Guarda-costas 3D contratados', 'm-escort'),
       ])
     );
