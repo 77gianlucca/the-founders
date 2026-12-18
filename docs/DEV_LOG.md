@@ -279,7 +279,7 @@ Meta de design: Singularidade em ~6–8 semanas de jogo regular, não em 2 h.
 
 ---
 
-## Fase 5 — Loop Base e Rua (2026-12-18, em andamento)
+## Fase 5 — Loop Base e Rua (2026-12-18)
 
 Commit `2d066c3`. Sistema em `src/game/systems/Street.ts` (sem tela), app `src/ui/StreetApp.ts`.
 
@@ -304,6 +304,23 @@ Commit `2d066c3`. Sistema em `src/game/systems/Street.ts` (sem tela), app `src/u
   modela sessões com tempo offline; recalibrar a carreira quando modelar (Fase 5.7).
 - **Falta na Fase 5:** Espaço vira Campanha depois do 1º escritório; equipe de campo e chefes;
   tutorial do novo loop; recalibração. Visual 3D dos pontos e salas: ver `docs/CODEX_3D.md`.
+
+## Fases 6–7 — Campanha, segurança por preparação e cenários (2026-12-18)
+
+- **Campanha de lançamento [G]** (`systems/Street.ts`): substitui o "spam de Espaço" como pico
+  ativo. +50% de receita por 30 s, recarga de 4 min, abre com o 1º escritório. Botão no dock.
+- **Equipe de campo**: com 3+ pessoas no time, uma missão do mural pode ir sem o jogador.
+  Leva 5 min + 8 s por unidade de distância da HQ, 75% de chance, rende 60%; anda com o jogo
+  fechado e entra no relatório de retorno. Vagas: 1, +1 com Ops nv.3, +1 com Vendas nv.3.
+- **Segurança por preparação** (`systems/Security.ts`): ataque rival sem resposta se resolve
+  sozinho. Vetor (DDoS, phishing, infiltrado) contra postura (firewall, honeypot, auditoria),
+  mais a mitigação dos itens. Cofre = 5 min de receita bruta, nunca roubado; perda máxima de 10%
+  do caixa exposto. Multas da PF também respeitam o cofre. Responder ao alerta continua valendo.
+- **Cenário de mercado** (`systems/Scenario.ts`): depois de cada Exit, 3 cenários sorteados para
+  escolher no app Carreira (Boom, Crise de crédito, Regulação, Guerra de GPUs, Inverno, Bolha).
+  Mudam receita e custos de time/produto; os difíceis pagam mais Convergência.
+- **HUD**: layout de celular (≤640 px) sem sobreposições; barra de atalhos numa linha em
+  1366×768; Carreira na primeira linha do celular.
 
 ## Problemas conhecidos / riscos
 
@@ -466,3 +483,8 @@ Commit `2d066c3`. Sistema em `src/game/systems/Street.ts` (sem tela), app `src/u
 - [ ] Build de produção (`npm run build && npm run preview`): botões Nv.30/AGI NÃO aparecem.
 - [ ] Cada hub internacional: girar a câmera 360° — não deve haver "borda do mundo"/vazio.
 - [ ] Courchevel: Alpes no horizonte; teleférico com pilones apoiados no chão.
+- [ ] [G] lança a campanha (botão "No ar · 30 s", receita sobe ~50%); depois "Recarga".
+- [ ] Rua → "Equipe · N min" manda a equipe; volta com toast (ou no relatório de retorno).
+- [ ] Cyber [C] → Segurança: trocar postura; ataque ignorado mostra "bloqueado/parcial/passou".
+- [ ] Depois de um Exit: Carreira com "!" e 3 cenários; escolher muda receita.
+- [ ] Celular 375×812: painéis do topo e minimapa/dock não se cruzam.
