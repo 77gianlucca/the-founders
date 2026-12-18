@@ -109,7 +109,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'a_prestige', name: 'Do zero, de novo', desc: 'Faça o primeiro Prestige.', icon: 'refresh', cosmetic: 'phone_legacy', check: (s) => s.prestigeCount >= 1 },
 
   // Volume
-  { id: 'a_commits', name: 'Mil commits', desc: '1.000 commits com o Claude Code.', icon: 'code', cosmetic: 'paint_terminal', check: (s) => s.claudeCommits >= 1000 },
+  { id: 'a_commits', name: 'Cem commits', desc: '100 commits com o Claude Code (antes de virar chefe).', icon: 'code', cosmetic: 'paint_terminal', check: (s) => s.claudeCommits >= 100 },
   { id: 'a_tenx', name: '10x Engineer', desc: 'Chegue ao combo máximo.', icon: 'bolt', title: '10x Engineer', check: (_s, f) => f.stats.maxCombo >= 20 },
   { id: 'a_team50', name: 'Cinquenta crachás', desc: 'Time com 50 pessoas.', icon: 'team', title: 'Empregador do Ano', check: (s) => teamSize(s) >= 50 },
   { id: 'a_garage', name: 'Garagem completa', desc: 'Tenha todos os carros.', icon: 'car', title: 'Colecionador', cosmetic: 'paint_chrome', check: (s) => CARS.every((c) => s.ownedCars.includes(c.id)) },

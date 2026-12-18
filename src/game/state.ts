@@ -1671,7 +1671,12 @@ export function runClaudeCodeSprint(state: GameState): SprintResult {
   const fatigueMult = exhausted ? 0.35 : 1.0;
   const critMult = critical ? CRIT_MULT : 1;
 
-  const cashGained = Math.max(1, Math.round(eco.clickCash * comboMult * fatigueMult * critMult));
+  // Plano 4.6: depois da 1ª contratação o código sai sozinho; o commit manual vale no máximo
+  // alguns segundos da renda passiva (×combo), para não competir com a base e a rua.
+  const hired = Object.values(state.team).some((n) => (n || 0) > 0);
+  const rawCash = eco.clickCash * comboMult * fatigueMult * critMult;
+  const cap = hired && eco.totalCashPerSec > 0 ? eco.totalCashPerSec * 3 * comboMult * critMult : Infinity;
+  const cashGained = Math.max(1, Math.round(Math.min(rawCash, cap)));
   const xpGained = Math.max(
     1,
     Math.round(eco.clickXp * PACING.clickXpMult * comboMult * fatigueMult * (critical ? 2 : 1))

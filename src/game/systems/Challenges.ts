@@ -14,6 +14,8 @@ import type { QuestReward } from './Quests';
 
 export interface ChallengeCounters {
   commits: number;
+  /** Cargas entregues (Rua); ausente em períodos salvos antes da troca. */
+  cargo?: number;
   earned: number;
   deals: number;
   team: number;
@@ -68,6 +70,7 @@ const teamSize = (s: GameState) => Object.values(s.team).reduce((a, b) => a + (b
 export function snapshot(s: GameState, gross: number): ChallengeCounters {
   return {
     commits: s.claudeCommits,
+    cargo: s.street?.deliveries ?? 0,
     earned: s.totalEarned,
     deals: s.completedDeals.length,
     team: teamSize(s),
@@ -97,8 +100,8 @@ const has = (cur: number, target: number) => ({ cur: Math.max(0, Math.min(cur, t
 const earnTarget = (start: ChallengeCounters, secs: number) => Math.max(2_000, Math.round(start.grossAtStart * secs));
 
 const DAILY: ChallengeDef[] = [
-  { id: 'd_commits', kind: 'daily', title: '300 commits hoje', icon: 'code', minLevel: 1,
-    progress: (s, st) => has(s.claudeCommits - st.commits, 300), reward: { incomeSeconds: 90, cash: 300, xp: 150 } },
+  { id: 'd_cargo', kind: 'daily', title: 'Entregar 3 cargas da Rua', icon: 'map', minLevel: 2,
+    progress: (s, st) => has((s.street?.deliveries ?? 0) - (st.cargo ?? Infinity), 3), reward: { incomeSeconds: 90, cash: 300, xp: 150 } },
   { id: 'd_earn', kind: 'daily', title: 'Faturar 15 min de receita', icon: 'cash', minLevel: 2,
     progress: (s, st) => has(s.totalEarned - st.earned, earnTarget(st, 900)), reward: { incomeSeconds: 120, cash: 400, xp: 150 } },
   { id: 'd_hire', kind: 'daily', title: 'Contratar 5 pessoas', icon: 'team', minLevel: 2,
@@ -116,8 +119,8 @@ const DAILY: ChallengeDef[] = [
 ];
 
 const WEEKLY: ChallengeDef[] = [
-  { id: 'w_commits', kind: 'weekly', title: '2.500 commits na semana', icon: 'terminal', minLevel: 1,
-    progress: (s, st) => has(s.claudeCommits - st.commits, 2500), reward: { incomeSeconds: 480, cash: 2_000, xp: 800, clout: 8 } },
+  { id: 'w_cargo', kind: 'weekly', title: 'Entregar 20 cargas na semana', icon: 'map', minLevel: 2,
+    progress: (s, st) => has((s.street?.deliveries ?? 0) - (st.cargo ?? Infinity), 20), reward: { incomeSeconds: 480, cash: 2_000, xp: 800, clout: 8 } },
   { id: 'w_earn', kind: 'weekly', title: 'Faturar 2 h de receita', icon: 'mrr', minLevel: 2,
     progress: (s, st) => has(s.totalEarned - st.earned, earnTarget(st, 7200)), reward: { incomeSeconds: 600, cash: 2_500, xp: 800 } },
   { id: 'w_levels', kind: 'weekly', title: 'Subir 4 níveis', icon: 'crown', minLevel: 1,

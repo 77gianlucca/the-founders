@@ -220,6 +220,7 @@ export class Hud {
   private campaignFill = el('span', 'hx-campaign-fill');
   private comboBadge = el('span', 'hx-combo');
   private soundHint = el('span', '');
+  private spaceHint = el('span', '', 'codar');
 
   // Prompt central
   private promptBtn = el('button', 'hx-prompt-btn');
@@ -530,7 +531,6 @@ export class Hud {
       ['E', 'interagir'],
       ['F', 'carro'],
       ['ESPAÇO', 'codar'],
-      ['G', 'campanha'],
       ['TAB', 'celular'],
       ['C', 'cyber'],
       ['M', 'mapa'],
@@ -538,8 +538,8 @@ export class Hud {
     ];
     for (const [k, label] of hints) {
       const item = el('span', 'hx-hint-item');
-      const labelEl = k === 'N' ? this.soundHint : el('span', '', label);
-      if (k === 'N') labelEl.textContent = label;
+      const labelEl = k === 'N' ? this.soundHint : k === 'ESPAÇO' ? this.spaceHint : el('span', '', label);
+      if (k === 'N' || k === 'ESPAÇO') labelEl.textContent = label;
       item.append(kbd(k), labelEl);
       hint.append(item);
     }
@@ -680,9 +680,12 @@ export class Hud {
     // Velocímetro / dock
     const driving = t.inCar && !!carDef;
     show(this.speedoCard, driving);
-    show(this.claudeBtn, !driving);
     const st = state.street;
-    const camp = !!st && state.officeTier >= 1 && !driving;
+    // Plano 4.6: depois do 1º escritório o Espaço deixa de codar e vira a Campanha.
+    const campaignEra = !!st && state.officeTier >= 1;
+    show(this.claudeBtn, !driving && !campaignEra);
+    setText(this.spaceHint, campaignEra ? 'campanha' : 'codar');
+    const camp = campaignEra && !driving;
     show(this.campaignBtn, camp);
     if (camp && st) {
       const live = st.campaignLeft > 0;

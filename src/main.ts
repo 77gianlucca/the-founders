@@ -332,6 +332,11 @@ class TheFoundersApp {
 
   private handleClaudeSprint(): void {
     if (this.state.jailSeconds > 0) return;
+    // Plano 4.6: com escritório, o Espaço lança a Campanha (você lidera, o time coda).
+    if (this.state.officeTier >= 1) {
+      this.handleCampaign();
+      return;
+    }
     const res = runClaudeCodeSprint(this.state);
     this.comboDecayTimer = 3.2;
     this.world.triggerClaudePulse();
@@ -378,6 +383,15 @@ class TheFoundersApp {
   private processQuests(): void {
     const dt = 0.35;
     const streetTick = tickStreet(this.state, dt, this.isAtBase(), computeEconomy(this.state).totalCashPerSec);
+    if (this.lastOfficeTier === 0 && this.state.officeTier >= 1) {
+      this.pushToast(
+        'Agora você lidera, não coda',
+        'Com escritório, o time faz o código. [ESPAÇO] passa a lançar a Campanha (+50% por 30 s). Seu tempo rende mais na Rua e supervisionando a base.',
+        'rocket',
+        'success'
+      );
+    }
+    this.lastOfficeTier = this.state.officeTier;
     for (const f of streetTick.field) {
       this.pushToast(
         f.job.success ? 'Equipe de campo voltou' : 'Equipe de campo falhou',
@@ -545,6 +559,9 @@ class TheFoundersApp {
     };
   }
 
+  private lastCampaignMsg = -99;
+  private lastOfficeTier = -1;
+
   private handleCampaign(): void {
     if (!this.state.started || this.anyModalOpen()) return;
     const res = launchCampaign(this.state);
@@ -553,7 +570,9 @@ class TheFoundersApp {
       this.sfx.playLevelUp();
       saveState(this.state);
       this.renderHUD();
-    } else if (res.reason) {
+    } else if (res.reason && this.elapsed - this.lastCampaignMsg > 4) {
+      // Espaço tem auto-repeat: segurar a tecla não pode empilhar avisos.
+      this.lastCampaignMsg = this.elapsed;
       this.pushToast('Campanha', res.reason, 'rocket', 'info');
     }
   }
