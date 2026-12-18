@@ -5,6 +5,7 @@ import { GameState, HatAlignment, LandmarkId } from '../game/types';
 import { WorldTelemetry } from '../world/World3D';
 import { icon, IconName, stripEmoji } from './icons';
 import { flowTier } from '../game/systems/Flow';
+import { networkEffects, networkLabel, networkOf } from '../game/systems/Network';
 import { activeMain, activeSide, describeReward } from '../game/systems/Quests';
 import { currentTitle } from '../game/systems/Achievements';
 import { currentCoach, noteOnboardingEvent, skipCoach, uiUnlocks, UNLOCK_LABELS, type UiUnlocks } from '../game/systems/Onboarding';
@@ -639,6 +640,9 @@ export class Hud {
     setText(this.valuation, formatMoney(state.valuation));
     setText(this.clout, String(Math.floor(state.clout)));
     setText(this.guanxi, String(Math.floor(state.guanxi)));
+    const netTip = `Network ${networkLabel(networkOf(state))}: ${networkEffects(state).join(' · ')}. Sobe com acordos, entregas da Rua e equipe de campo; cai ao trair parceiros.`;
+    const netEl = this.extraMetricEls?.[0];
+    if (netEl && netEl.title !== netTip) netEl.title = netTip;
     setText(this.escort, `${state.security['bodyguard'] || 0}/4`);
 
     // --- Vitais ---

@@ -3,6 +3,7 @@ import { formatMoney } from '../game/state';
 import { DealNPCDef, GameState, PuzzleOption, StatKey } from '../game/types';
 import { icon, iconizeHtml } from './icons';
 import { negotiationTrustBonus } from '../game/systems/TrustLedger';
+import { networkNegotiationBonus } from '../game/systems/Network';
 import { legacyNegotiationBonus } from '../game/systems/Legacy';
 import { hatDealEffect } from '../game/systems/Hats';
 import {
@@ -608,7 +609,7 @@ export class NegotiationModal {
 
   /** Confiança inicial extra: Trust Ledger + Legado (Warm Intros) + doutrina (Hat). */
   private startTrustBonus(state: GameState): number {
-    return negotiationTrustBonus(state) + legacyNegotiationBonus(state) + hatDealEffect(state).trust;
+    return negotiationTrustBonus(state) + networkNegotiationBonus(state) + legacyNegotiationBonus(state) + hatDealEffect(state).trust;
   }
 
   /** Pílula com o efeito do Trust Ledger na confiança inicial (some quando é 0). */

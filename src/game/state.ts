@@ -62,6 +62,7 @@ import {
 import { campaignMult, createStreetState, roomIncomeMult, roomXpMult, sanitizeStreetState, supervisionMult } from './systems/Street';
 import { VECTOR_LABEL, POSTURES, capFine, postureOf, resolveUndefendedHack } from './systems/Security';
 import { createScenarioState, rollScenarioChoices, sanitizeScenarioState, scenarioCostMult, scenarioIncomeMult } from './systems/Scenario';
+import { networkHireMult } from './systems/Network';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -393,7 +394,7 @@ export function getRoleCost(state: GameState, roleId: string): number {
   const role = TEAM_ROLES.find((r) => r.id === roleId);
   if (!role) return 0;
   const count = state.team[roleId] || 0;
-  return Math.floor(role.baseCost * Math.pow(role.costMult + PACING.costGrowthBonus, count) * legacyHireCostMult(state) * scenarioCostMult(state));
+  return Math.floor(role.baseCost * Math.pow(role.costMult + PACING.costGrowthBonus, count) * legacyHireCostMult(state) * scenarioCostMult(state) * networkHireMult(state));
 }
 
 export function getProductCost(state: GameState, productId: string): number {

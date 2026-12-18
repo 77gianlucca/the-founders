@@ -1,5 +1,6 @@
 import { canExit } from '../game/systems/Convergence';
 import { activeSide } from '../game/systems/Quests';
+import { networkEffects, networkLabel, networkOf } from '../game/systems/Network';
 import { viewChallenges } from '../game/systems/Challenges';
 import { ACHIEVEMENTS, currentTitle, phoneTheme } from '../game/systems/Achievements';
 import '../styles/phone.css';
@@ -226,7 +227,8 @@ export function renderDossier(state: GameState, starterName: string, starterElem
       ${row('level', 'Nível', String(state.level))}
       ${row('mmr', 'MMR', String(Math.round(state.mmrScore)))}
       ${row('equity', 'Equity', `${state.equity.toFixed(1)}%`)}
-      ${row('guanxi', 'Network', `${Math.round(state.guanxi)}/100`)}
+      ${row('guanxi', 'Network', `${Math.round(state.guanxi)}/100 · ${networkLabel(networkOf(state))}`)}
+      <div class="ph-dos-net">${networkEffects(state).map((e) => `<span>${esc(e)}</span>`).join('')}</div>
       ${row('clout', 'Clout', String(Math.floor(state.clout)))}
       ${row('crown', 'Prestige', `x${eco.prestigeMult}`)}
       ${row('handshake', 'Deals fechados', String(state.completedDeals.length))}

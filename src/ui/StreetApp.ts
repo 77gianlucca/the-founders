@@ -22,6 +22,7 @@ import {
   streetUnlocked,
   supervisionMaxFor,
 } from '../game/systems/Street';
+import { networkFieldSuccess } from '../game/systems/Network';
 import type { CargoKind } from '../game/systems/Street';
 import { icon, type IconName } from './icons';
 
@@ -103,7 +104,7 @@ export function renderStreetApp(state: GameState, gross: number, atBase: boolean
             <span class="ib-choice-fx">${esc(spot?.label ?? '')} · ${esc(spot?.district ?? '')} · ir pessoalmente</span>
             ${cargoChip(x.kind, x.rarity)}
           </button>
-          ${slots > 0 ? `<button type="button" class="st-field-btn" data-street-field="${x.id}" ${freeField > 0 ? '' : 'disabled'} title="A equipe vai sozinha: leva ${Math.round(fieldDuration(x.spotId) / 60)} min, 75% de chance, rende 60%">${icon('team')}<span>Equipe · ${Math.round(fieldDuration(x.spotId) / 60)} min</span></button>` : ''}
+          ${slots > 0 ? `<button type="button" class="st-field-btn" data-street-field="${x.id}" ${freeField > 0 ? '' : 'disabled'} title="A equipe vai sozinha: leva ${Math.round(fieldDuration(x.spotId) / 60)} min, ${Math.round(networkFieldSuccess(state) * 100)}% de chance (Network), rende 60%">${icon('team')}<span>Equipe · ${Math.round(fieldDuration(x.spotId) / 60)} min</span></button>` : ''}
         </div>`;
     })
     .join('');

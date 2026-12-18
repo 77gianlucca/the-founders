@@ -11,6 +11,7 @@
  * Os pontos de missão (`STREET_SPOTS`) ficam sobre as ruas da Founders City; o 3D pode decorá-los.
  */
 import type { GameState } from '../types';
+import { addNetwork, networkBoardSlots, networkFieldSuccess, networkRarityBoost } from './Network';
 
 export type CargoKind = 'contracts' | 'talent' | 'hardware' | 'data' | 'capital';
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
@@ -282,7 +283,7 @@ export function sendField(state: GameState, missionId: string, now: number = Dat
   if (s.field.length >= slots) return { ok: false, reason: 'Toda a equipe de campo está fora.' };
   s.board = s.board.filter((x) => x.id !== m.id);
   if (s.activeId === m.id) cancelMission(state);
-  s.field.push({ id: m.id, kind: m.kind, rarity: m.rarity, spotId: m.spotId, title: m.title, endsAt: now + fieldDuration(m.spotId) * 1000, success: rng() < FIELD_SUCCESS });
+  s.field.push({ id: m.id, kind: m.kind, rarity: m.rarity, spotId: m.spotId, title: m.title, endsAt: now + fieldDuration(m.spotId) * 1000, success: rng() < networkFieldSuccess(state) });
   return { ok: true };
 }
 
@@ -303,6 +304,7 @@ function resolveField(state: GameState, grossPerSec: number, now: number): Field
       s.stock[job.kind] += r.stock;
       state.cash += cash;
       state.totalEarned += cash;
+      addNetwork(state, 1);
     }
     out.push({ job, cash });
     return false;
@@ -348,24 +350,26 @@ const TITLES: Record<CargoKind, string[]> = {
   capital: ['Café com anjo investidor', 'Pitch relâmpago para fundo', 'Cobrar aporte prometido'],
 };
 
-function rollRarity(s: StreetState, rng: () => number): Rarity {
+function rollRarity(s: StreetState, rng: () => number, boost = 1): Rarity {
   if (s.sinceEpic >= EPIC_PITY - 1) return 'epic';
-  const total = RARITY_ORDER.reduce((a, r) => a + RARITY_INFO[r].weight, 0);
+  // Network: mais contatos, mais cargas raras (pesos acima de comum ×1 a ×2).
+  const w = (r: Rarity) => RARITY_INFO[r].weight * (r === 'common' ? 1 : boost);
+  const total = RARITY_ORDER.reduce((a, r) => a + w(r), 0);
   let x = rng() * total;
   for (const r of RARITY_ORDER) {
-    x -= RARITY_INFO[r].weight;
+    x -= w(r);
     if (x <= 0) return r;
   }
   return 'common';
 }
 
-function newMission(s: StreetState, rng: () => number, taken: Set<string>): StreetMission {
+function newMission(s: StreetState, rng: () => number, taken: Set<string>, boost = 1): StreetMission {
   const free = STREET_SPOTS.filter((p) => !taken.has(p.id));
   const spot = free[Math.floor(rng() * free.length)] ?? STREET_SPOTS[0];
   const kind = spot.kinds[Math.floor(rng() * spot.kinds.length)];
   const titles = TITLES[kind];
   s.seq += 1;
-  return { id: `m${s.seq}`, kind, spotId: spot.id, rarity: rollRarity(s, rng), title: titles[Math.floor(rng() * titles.length)] };
+  return { id: `m${s.seq}`, kind, spotId: spot.id, rarity: rollRarity(s, rng, boost), title: titles[Math.floor(rng() * titles.length)] };
 }
 
 export function refreshBoard(state: GameState, rng: () => number = Math.random): void {
@@ -373,8 +377,10 @@ export function refreshBoard(state: GameState, rng: () => number = Math.random):
   const keep = s.board.filter((m) => m.id === s.activeId);
   const taken = new Set(keep.map((m) => m.spotId));
   const board = [...keep];
-  while (board.length < BOARD_SLOTS) {
-    const m = newMission(s, rng, taken);
+  const slots = BOARD_SLOTS + networkBoardSlots(state);
+  const boost = networkRarityBoost(state);
+  while (board.length < slots) {
+    const m = newMission(s, rng, taken, boost);
     taken.add(m.spotId);
     board.push(m);
   }
@@ -498,6 +504,8 @@ function deliver(state: GameState, grossPerSec: number): DeliveryReport | null {
   const items = s.backpack;
   s.backpack = [];
   s.deliveries += items.length;
+  // Cada entrega amplia a rede; contratos valem o dobro.
+  addNetwork(state, items.reduce((a, it) => a + (it.kind === 'contracts' ? 2 : 1), 0));
   return { items, cash, xp: Math.round(xp * roomXpMult(state)), bonus };
 }
 
