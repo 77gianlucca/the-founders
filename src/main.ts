@@ -52,7 +52,7 @@ import { ToastManager, ToastTone } from './ui/Toasts';
 import { TravelAndRankModal } from './ui/TravelAndRankModal';
 import { isZoneTransitionActive, playZoneTransition } from './ui/ZoneTransition';
 import { LabelData, World3D, WorldTelemetry } from './world/World3D';
-import { CARGO_INFO, RARITY_INFO, BASE_RADIUS, SPOT_RADIUS, activeMission, applyOffline, distanceToActive, spotById, streetUnlocked, supervisionMult, tickStreet } from './game/systems/Street';
+import { launchCampaign, CARGO_INFO, RARITY_INFO, BASE_RADIUS, SPOT_RADIUS, activeMission, applyOffline, distanceToActive, spotById, streetUnlocked, supervisionMult, tickStreet } from './game/systems/Street';
 import type { OfflineReport } from './game/systems/Street';
 
 const CLAUDE_COMMIT_SNIPPETS = [
@@ -226,6 +226,7 @@ class TheFoundersApp {
         }
       },
       onToggleCar: () => this.world.toggleCar(this.state),
+      onCampaign: () => this.handleCampaign(),
       onClaude: () => this.handleClaudeSprint(),
       onInteract: () => this.world.interactNearest(this.state),
     });
@@ -293,6 +294,8 @@ class TheFoundersApp {
         this.openTravelModal('rank');
       } else if (k === 'c') {
         this.openCyberModal('alignment');
+      } else if (k === 'g') {
+        this.handleCampaign();
       } else if (k === 'n') {
         this.toggleSound();
       }
@@ -375,6 +378,18 @@ class TheFoundersApp {
   private processQuests(): void {
     const dt = 0.35;
     const streetTick = tickStreet(this.state, dt, this.isAtBase(), computeEconomy(this.state).totalCashPerSec);
+    for (const f of streetTick.field) {
+      this.pushToast(
+        f.job.success ? 'Equipe de campo voltou' : 'Equipe de campo falhou',
+        f.job.success
+          ? `${f.job.title}: ${CARGO_INFO[f.job.kind].label} ${RARITY_INFO[f.job.rarity].label.toLowerCase()} entregue. +${formatMoney(f.cash)}.`
+          : `${f.job.title}: não rolou desta vez.`,
+        'team',
+        f.job.success ? 'success' : 'warn'
+      );
+    }
+    if (streetTick.field.length) saveState(this.state);
+    if (streetTick.campaignEnded) this.pushToast('Campanha encerrada', 'Recarga de 4 min. [G] de novo quando estiver pronta.', 'rocket', 'info');
     if (streetTick.delivery) {
       const d = streetTick.delivery;
       const res = addXp(this.state, d.xp);
@@ -530,6 +545,19 @@ class TheFoundersApp {
     };
   }
 
+  private handleCampaign(): void {
+    if (!this.state.started || this.anyModalOpen()) return;
+    const res = launchCampaign(this.state);
+    if (res.ok) {
+      this.pushToast('Campanha no ar!', 'Receita +50% por 30 s. Combine com a supervisão cheia e eventos da rede.', 'rocket', 'success');
+      this.sfx.playLevelUp();
+      saveState(this.state);
+      this.renderHUD();
+    } else if (res.reason) {
+      this.pushToast('Campanha', res.reason, 'rocket', 'info');
+    }
+  }
+
   /** Marcador da missão de rua ativa no minimapa. */
   private streetMarkers(): { x: number; z: number; color: string; tag: string }[] {
     const m = activeMission(this.state);
@@ -588,7 +616,7 @@ class TheFoundersApp {
     saveState(this.state);
     this.renderHUD();
     // Espera a abertura e a enxurrada de avisos do carregamento (a pilha mostra só 4).
-    if (rep.cash > 0 || rep.returnBonus) window.setTimeout(() => this.showOfflineReport(rep), 2600);
+    if (rep.cash > 0 || rep.returnBonus || rep.field.length) window.setTimeout(() => this.showOfflineReport(rep), 2600);
   }
 
   private showOfflineReport(rep: OfflineReport): void {
@@ -597,9 +625,11 @@ class TheFoundersApp {
     const away = h > 0 ? `${h} h ${m} min` : `${Math.max(1, m)} min`;
     const capped = rep.counted < rep.seconds ? ` Contaram ${rep.capHours} h (limite; a sala Operações 24h aumenta).` : '';
     const bonus = rep.returnBonus ? ' Bônus de retorno: as próximas 3 entregas de carga pagam em dobro.' : '';
+    const okField = rep.field.filter((f) => f.job.success);
+    const field = rep.field.length ? ` Equipe de campo: ${okField.length}/${rep.field.length} missões, +${formatMoney(okField.reduce((x, f) => x + f.cash, 0))}.` : '';
     this.toasts.push(
       `Enquanto você esteve fora (${away})`,
-      `A empresa rendeu ${formatMoney(rep.cash)} (${Math.round(rep.rate * 100)}% do ritmo normal).${capped}${bonus}`,
+      `A empresa rendeu ${formatMoney(rep.cash)} (${Math.round(rep.rate * 100)}% do ritmo normal).${field}${capped}${bonus}`,
       { icon: 'clock', tone: 'success', durationMs: 14000 }
     );
   }

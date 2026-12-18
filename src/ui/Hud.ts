@@ -38,6 +38,8 @@ export interface HudCallbacks {
   onToggleCar: () => void;
   onClaude: () => void;
   onInteract: () => void;
+  /** Campanha de lançamento [G] (systems/Street.ts). */
+  onCampaign?: () => void;
   /** Algo da HUD apareceu pela primeira vez nesta sessão (onboarding progressivo). */
   onUnlock?: (label: string) => void;
 }
@@ -213,6 +215,9 @@ export class Hud {
   private carBtn = el('button', 'hx-dock-btn');
   private carBtnLabel = el('span');
   private claudeBtn = el('button', 'hx-claude');
+  private campaignBtn = el('button', 'hx-campaign');
+  private campaignLabel = el('span', 'hx-campaign-label', 'Campanha');
+  private campaignFill = el('span', 'hx-campaign-fill');
   private comboBadge = el('span', 'hx-combo');
   private soundHint = el('span', '');
 
@@ -425,7 +430,13 @@ export class Hud {
     this.claudeBtn.append(claudeMain, this.comboBadge);
     this.claudeBtn.addEventListener('click', () => this.cb.onClaude());
 
-    wrap.append(this.speedoCard, this.carBtn, this.claudeBtn);
+    this.campaignBtn.type = 'button';
+    this.campaignBtn.title = 'Campanha de lançamento [G]: +50% de receita por 30 s, recarga de 4 min';
+    this.campaignBtn.append(this.campaignFill, iconSpan('rocket'), this.campaignLabel, kbd('G'));
+    this.campaignBtn.addEventListener('click', () => this.cb.onCampaign?.());
+    this.campaignBtn.hidden = true;
+
+    wrap.append(this.speedoCard, this.carBtn, this.campaignBtn, this.claudeBtn);
     return wrap;
   }
 
@@ -670,6 +681,17 @@ export class Hud {
     const driving = t.inCar && !!carDef;
     show(this.speedoCard, driving);
     show(this.claudeBtn, !driving);
+    const st = state.street;
+    const camp = !!st && state.officeTier >= 1 && !driving;
+    show(this.campaignBtn, camp);
+    if (camp && st) {
+      const live = st.campaignLeft > 0;
+      const cd = st.campaignCooldown;
+      setText(this.campaignLabel, live ? `No ar · ${Math.ceil(st.campaignLeft)} s` : cd > 0 ? `Recarga · ${Math.ceil(cd)} s` : 'Campanha +50%');
+      this.campaignBtn.classList.toggle('live', live);
+      this.campaignBtn.classList.toggle('ready', !live && cd <= 0);
+      setWidth(this.campaignFill, live ? (st.campaignLeft / 30) * 100 : cd > 0 ? (1 - cd / 240) * 100 : 100);
+    }
     if (driving && carDef) {
       setText(this.speedoVal, String(Math.round(t.speedKmh)));
       setText(this.speedoCar, carDef.name);

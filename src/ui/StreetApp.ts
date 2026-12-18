@@ -14,6 +14,9 @@ import {
   activeMission,
   approachOptions,
   backpackCapacity,
+  fieldDuration,
+  fieldSlots,
+  FIELD_MIN_STAFF,
   roomCost,
   spotById,
   streetUnlocked,
@@ -87,18 +90,36 @@ export function renderStreetApp(state: GameState, gross: number, atBase: boolean
       </div>`;
   }
 
+  const slots = fieldSlots(state);
+  const freeField = slots - s.field.length;
   const board = s.board
     .filter((x) => x.id !== s.activeId)
     .map((x) => {
       const spot = spotById(x.spotId);
       return `
-        <button type="button" class="ib-choice st-mission" data-street-accept="${x.id}">
-          <span class="ib-choice-label">${esc(x.title)}</span>
-          <span class="ib-choice-fx">${esc(spot?.label ?? '')} · ${esc(spot?.district ?? '')}</span>
-          ${cargoChip(x.kind, x.rarity)}
-        </button>`;
+        <div class="st-mission-row">
+          <button type="button" class="ib-choice st-mission" data-street-accept="${x.id}">
+            <span class="ib-choice-label">${esc(x.title)}</span>
+            <span class="ib-choice-fx">${esc(spot?.label ?? '')} · ${esc(spot?.district ?? '')} · ir pessoalmente</span>
+            ${cargoChip(x.kind, x.rarity)}
+          </button>
+          ${slots > 0 ? `<button type="button" class="st-field-btn" data-street-field="${x.id}" ${freeField > 0 ? '' : 'disabled'} title="A equipe vai sozinha: leva ${Math.round(fieldDuration(x.spotId) / 60)} min, 75% de chance, rende 60%">${icon('team')}<span>Equipe · ${Math.round(fieldDuration(x.spotId) / 60)} min</span></button>` : ''}
+        </div>`;
     })
     .join('');
+
+  const now = Date.now();
+  const field =
+    slots === 0
+      ? `<div class="ib-card ib-muted">${icon('team')} Equipe de campo abre com ${FIELD_MIN_STAFF} pessoas no time.</div>`
+      : `<div class="ib-card">
+          <div class="ib-row"><span class="ib-from">${icon('team')} Equipe de campo ${s.field.length}/${slots}</span></div>
+          ${
+            s.field.length
+              ? s.field.map((f) => `<div class="ib-row"><span class="ib-choice-fx">${esc(f.title)}</span><b class="st-lvl">${Math.max(0, Math.ceil((f.endsAt - now) / 60000))} min</b></div>`).join('')
+              : '<span class="ib-hint">Livre. Mande a equipe numa missão do mural: ela continua com o jogo fechado.</span>'
+          }
+        </div>`;
 
   const cap = backpackCapacity(state);
   const backpack = `
@@ -137,6 +158,7 @@ export function renderStreetApp(state: GameState, gross: number, atBase: boolean
       ${active}
       <div class="qa-h">Mural · renova em ${fmtTime(s.boardIn)}</div>
       ${board || '<div class="ib-card ib-muted">Sem missões livres agora.</div>'}
+      ${field}
       ${backpack}
       <div class="qa-h">Salas da base</div>
       <div class="st-stocks">${stock}</div>

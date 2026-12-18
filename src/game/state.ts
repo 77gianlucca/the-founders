@@ -59,7 +59,7 @@ import {
   verticalEraLock,
   zoneEraLock,
 } from './systems/Convergence';
-import { createStreetState, roomIncomeMult, roomXpMult, sanitizeStreetState, supervisionMult } from './systems/Street';
+import { campaignMult, createStreetState, roomIncomeMult, roomXpMult, sanitizeStreetState, supervisionMult } from './systems/Street';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -572,7 +572,8 @@ export function computeEconomy(state: GameState): ComputedEconomy {
     singularityCashMult *
     alignmentMult *
     supervisionMult(state) *
-    roomIncomeMult(state);
+    roomIncomeMult(state) *
+    campaignMult(state);
 
   const avgDealValue = totalCloseCap > 0 ? weightedDealValue / totalCloseCap : 18;
   const effectiveClosesPerSec = Math.min(leadsPerSec, closeCapacityPerSec);

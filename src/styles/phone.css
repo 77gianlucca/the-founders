@@ -764,3 +764,9 @@
 .st-build { all: unset; cursor: pointer; align-self: flex-start; padding: 5px 8px; font: 700 10.5px/1.2 var(--hx-font-mono); color: #0b0306; background: var(--hx-accent); }
 .st-build[disabled] { cursor: not-allowed; background: rgba(255,255,255,.08); color: var(--hx-text-dim); }
 .ib-choice[disabled] { cursor: not-allowed; opacity: .5; }
+.st-mission-row { display: flex; gap: 6px; align-items: stretch; }
+.st-mission-row .st-mission { flex: 1; min-width: 0; }
+.st-field-btn { all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 64px; padding: 6px 4px; text-align: center; font: 700 9.5px/1.2 var(--hx-font-mono); color: var(--hx-text); background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.st-field-btn svg { width: 16px; height: 16px; }
+.st-field-btn:hover, .st-field-btn:focus-visible { border-color: var(--hx-accent); }
+.st-field-btn[disabled] { cursor: not-allowed; opacity: .45; }

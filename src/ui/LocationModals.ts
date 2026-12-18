@@ -2,7 +2,7 @@ import { renderCareerApp } from './CareerApp';
 import { convergenceForExit, verticalEraLock } from '../game/systems/Convergence';
 import { renderInboxApp } from './InboxApp';
 import { renderStreetApp } from './StreetApp';
-import { CARGO_INFO, RARITY_INFO, acceptMission, attemptMission, buildRoom, cancelMission, ROOMS } from '../game/systems/Street';
+import { CARGO_INFO, RARITY_INFO, acceptMission, attemptMission, buildRoom, cancelMission, ROOMS, sendField } from '../game/systems/Street';
 import type { Approach, RoomId } from '../game/systems/Street';
 import { resolveDilemma } from '../game/systems/Dilemmas';
 import { renderFeatsApp } from './FeatsApp';
@@ -2213,6 +2213,15 @@ export class LocationModals {
           this.callbacks?.onStateMutated();
           this.render();
         }
+      });
+    });
+    this.overlay.querySelectorAll<HTMLButtonElement>('[data-street-field]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = sendField(state, btn.dataset.streetField ?? '');
+        if (res.ok) this.toast('Equipe em campo', 'Ela volta sozinha, mesmo com o jogo fechado.', { icon: 'team' });
+        else this.toast('Não deu', res.reason ?? '', { icon: 'alert' });
+        this.callbacks?.onStateMutated();
+        this.render();
       });
     });
     this.overlay.querySelector<HTMLButtonElement>('[data-street-cancel]')?.addEventListener('click', () => {

@@ -91,7 +91,23 @@ export interface CargoItem {
   bonus?: number;
 }
 
+export interface FieldJob {
+  id: string;
+  kind: CargoKind;
+  rarity: Rarity;
+  spotId: string;
+  title: string;
+  /** Fim da operação (ms desde 1970): anda com o jogo fechado. */
+  endsAt: number;
+  success: boolean;
+}
+
 export interface StreetState {
+  /** Campanha de lançamento: segundos restantes ativos e de recarga. */
+  campaignLeft: number;
+  campaignCooldown: number;
+  /** Equipe de campo em missão. */
+  field: FieldJob[];
   supervision: number;
   board: StreetMission[];
   boardIn: number;
@@ -139,6 +155,9 @@ function emptyStock(): Record<CargoKind, number> {
 
 export function createStreetState(): StreetState {
   return {
+    campaignLeft: 0,
+    campaignCooldown: 0,
+    field: [],
     supervision: 0,
     board: [],
     boardIn: 0,
@@ -167,6 +186,14 @@ export function sanitizeStreetState(raw: unknown): StreetState {
   if (!raw || typeof raw !== 'object') return s;
   const r = raw as Partial<StreetState>;
   s.supervision = num(r.supervision, 0, 0, 1);
+  s.campaignLeft = num(r.campaignLeft, 0, 0, CAMPAIGN_DURATION);
+  s.campaignCooldown = num(r.campaignCooldown, 0, 0, CAMPAIGN_COOLDOWN);
+  if (Array.isArray(r.field)) {
+    s.field = r.field
+      .filter((f) => f && typeof f.id === 'string' && isKind(f.kind) && isRarity(f.rarity) && typeof f.endsAt === 'number')
+      .slice(0, 3)
+      .map((f) => ({ id: f.id, kind: f.kind, rarity: f.rarity, spotId: String(f.spotId), title: String(f.title ?? ''), endsAt: f.endsAt, success: !!f.success }));
+  }
   s.boardIn = num(r.boardIn, 0, 0, BOARD_REFRESH);
   if (Array.isArray(r.board)) {
     s.board = r.board
@@ -197,6 +224,86 @@ export function supervisionMult(state: GameState): number {
   const s = state.street;
   if (!s) return 1;
   return 1 + supervisionMaxFor(s.rooms.servers) * s.supervision;
+}
+
+export const CAMPAIGN_DURATION = 30;
+export const CAMPAIGN_COOLDOWN = 240;
+export const CAMPAIGN_BOOST = 0.5;
+
+/** A Campanha abre com o primeiro escritório (antes disso, o founder ainda coda sozinho). */
+export function campaignUnlocked(state: GameState): boolean {
+  return state.officeTier >= 1;
+}
+
+export function campaignMult(state: GameState): number {
+  return (state.street?.campaignLeft ?? 0) > 0 ? 1 + CAMPAIGN_BOOST : 1;
+}
+
+export function launchCampaign(state: GameState): { ok: boolean; reason?: string } {
+  const s = state.street;
+  if (!campaignUnlocked(state)) return { ok: false, reason: 'A Campanha abre com o primeiro escritório.' };
+  if (s.campaignLeft > 0) return { ok: false, reason: 'A campanha já está no ar.' };
+  if (s.campaignCooldown > 0) return { ok: false, reason: `Recarga: ${Math.ceil(s.campaignCooldown)} s.` };
+  s.campaignLeft = CAMPAIGN_DURATION;
+  s.campaignCooldown = CAMPAIGN_COOLDOWN;
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Equipe de campo
+// ---------------------------------------------------------------------------
+
+export const FIELD_MIN_STAFF = 3;
+export const FIELD_SUCCESS = 0.75;
+export const FIELD_VALUE = 0.6;
+
+export function fieldSlots(state: GameState): number {
+  const staff = Object.values(state.team ?? {}).reduce((a, b) => a + b, 0);
+  if (staff < FIELD_MIN_STAFF) return 0;
+  return 1 + (state.street.rooms.ops >= 3 ? 1 : 0) + (state.street.rooms.sales >= 3 ? 1 : 0);
+}
+
+export function fieldDuration(spotId: string): number {
+  const spot = spotById(spotId);
+  const d = spot ? Math.hypot(spot.x + 18, spot.z + 18) : 40;
+  return Math.round(300 + d * 8);
+}
+
+export function sendField(state: GameState, missionId: string, now: number = Date.now(), rng: () => number = Math.random): { ok: boolean; reason?: string } {
+  const s = state.street;
+  const m = s.board.find((x) => x.id === missionId);
+  if (!m) return { ok: false, reason: 'Missão não está mais no mural.' };
+  const slots = fieldSlots(state);
+  if (slots === 0) return { ok: false, reason: `Contrate pelo menos ${FIELD_MIN_STAFF} pessoas para ter equipe de campo.` };
+  if (s.field.length >= slots) return { ok: false, reason: 'Toda a equipe de campo está fora.' };
+  s.board = s.board.filter((x) => x.id !== m.id);
+  if (s.activeId === m.id) cancelMission(state);
+  s.field.push({ id: m.id, kind: m.kind, rarity: m.rarity, spotId: m.spotId, title: m.title, endsAt: now + fieldDuration(m.spotId) * 1000, success: rng() < FIELD_SUCCESS });
+  return { ok: true };
+}
+
+export interface FieldReturn {
+  job: FieldJob;
+  cash: number;
+}
+
+function resolveField(state: GameState, grossPerSec: number, now: number): FieldReturn[] {
+  const s = state.street;
+  const out: FieldReturn[] = [];
+  s.field = s.field.filter((job) => {
+    if (job.endsAt > now) return true;
+    let cash = 0;
+    if (job.success) {
+      const r = RARITY_INFO[job.rarity];
+      cash = Math.round(Math.max(60, grossPerSec * CARGO_INFO[job.kind].incomeSeconds) * r.mult * FIELD_VALUE);
+      s.stock[job.kind] += r.stock;
+      state.cash += cash;
+      state.totalEarned += cash;
+    }
+    out.push({ job, cash });
+    return false;
+  });
+  return out;
 }
 
 export function roomIncomeMult(state: GameState): number {
@@ -420,6 +527,8 @@ export function buildRoom(state: GameState, id: RoomId, grossPerSec: number): { 
 export interface StreetTick {
   delivery: DeliveryReport | null;
   boardRefreshed: boolean;
+  field: FieldReturn[];
+  campaignEnded: boolean;
 }
 
 /**
@@ -436,8 +545,15 @@ export function tickStreet(
 ): StreetTick {
   const s = state.street;
   s.lastSeen = now;
-  const out: StreetTick = { delivery: null, boardRefreshed: false };
-  if (!state.started || !streetUnlocked(state)) return out;
+  const out: StreetTick = { delivery: null, boardRefreshed: false, field: [], campaignEnded: false };
+  if (!state.started) return out;
+  if (s.campaignLeft > 0) {
+    s.campaignLeft = Math.max(0, s.campaignLeft - dt);
+    out.campaignEnded = s.campaignLeft === 0;
+  }
+  s.campaignCooldown = Math.max(0, s.campaignCooldown - dt);
+  if (!streetUnlocked(state)) return out;
+  if (s.field.length) out.field = resolveField(state, grossPerSec, now);
   s.supervision = Math.max(0, Math.min(1, s.supervision + (atBase ? dt / SUPERVISION_FILL : -dt / SUPERVISION_DRAIN)));
   s.boardIn -= dt;
   if (s.boardIn <= 0 || s.board.length === 0) {
@@ -449,6 +565,7 @@ export function tickStreet(
 }
 
 export interface OfflineReport {
+  field: FieldReturn[];
   seconds: number;
   counted: number;
   cash: number;
@@ -477,10 +594,13 @@ export function applyOffline(state: GameState, netPerSecNoSupervision: number, n
   state.cash += cash;
   state.totalEarned += cash;
   s.supervision = Math.max(0, s.supervision - seconds / SUPERVISION_DRAIN);
+  const field = s.field.length ? resolveField(state, Math.max(0, netPerSecNoSupervision), now) : [];
+  s.campaignLeft = 0;
+  s.campaignCooldown = Math.max(0, s.campaignCooldown - seconds);
   const returnBonus = seconds >= RETURN_BONUS_AWAY && streetUnlocked(state);
   if (returnBonus) s.returnBonus = 3;
   if (seconds >= BOARD_REFRESH) s.boardIn = 0;
-  return { seconds, counted, cash, rate, capHours, returnBonus };
+  return { field, seconds, counted, cash, rate, capHours, returnBonus };
 }
 
 /** Distância do jogador até o ponto da missão ativa (null fora da cidade ou sem missão). */
