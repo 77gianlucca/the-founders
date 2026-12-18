@@ -28,6 +28,10 @@ import { resolveDilemma, tickDilemmas } from '../src/game/systems/Dilemmas';
 import { tickNemesis } from '../src/game/systems/Nemesis';
 import { checkAchievements } from '../src/game/systems/Achievements';
 import { overridePacing, setExploring } from '../src/game/systems/Pacing';
+import { canExit, currentEra, convergenceForExit, overrideCareer, ERAS } from '../src/game/systems/Convergence';
+if (process.env.CAREER) overrideCareer(JSON.parse(process.env.CAREER));
+if (process.env.ERA_PTS) JSON.parse(process.env.ERA_PTS).forEach((v: number, i: number) => { ERAS[i + 1].minPoints = v; });
+import { LEGACY_PERKS, buyPerk, legacyPointsForExit, perkCost, perkLevel } from '../src/game/systems/Legacy';
 if (process.env.PACING) overridePacing(JSON.parse(process.env.PACING));
 import type { GameState, StatKey } from '../src/game/types';
 
@@ -47,7 +51,10 @@ const PROFILES: Profile[] = [
 ];
 
 const DT = 0.25;
-const MAX_SECONDS = Number(process.env.SIM_SECONDS ?? 3 * 3600);
+const CAREER = !!process.env.SIM_CAREER;
+const MAX_SECONDS = Number(process.env.SIM_SECONDS ?? (CAREER ? 200 * 3600 : 3 * 3600));
+/** Modo carreira: faz Exit quando o LP para de crescer (menos de +15% em 10 min) ou após 6 h. */
+const EXIT_STALL = Number(process.env.SIM_EXIT_STALL ?? 1.15);
 
 function fmt(t: number): string {
   if (t < 60) return `${t.toFixed(0)}s`;
@@ -94,6 +101,10 @@ function run(p: Profile, seed: number) {
   const statKeys: StatKey[] = ['tech', 'distribuicao', 'pitch', 'negociacao'];
   let statIdx = 0;
   const tierRank: Record<string, number> = { warmup: 0, flow: 1, hyper: 2, tenx: 3 };
+  const careerLog: string[] = [];
+  let runStart = 0;
+  let lpCheckT = 0;
+  let lpCheck = 0;
 
   while (t < MAX_SECONDS) {
     // --- descanso (viagem até casa) ---
@@ -177,6 +188,30 @@ function run(p: Profile, seed: number) {
           if (purchases === 10) mark('10 compras', t);
         }
       }
+      if (CAREER && !st.singularityAchieved) {
+        const runT = t - runStart;
+        if (t - lpCheckT >= 600) {
+          const lpNow = legacyPointsForExit(st);
+          const stalled = runT >= 1200 && lpNow < lpCheck * EXIT_STALL;
+          lpCheckT = t;
+          lpCheck = Math.max(1, lpNow);
+          if ((stalled || runT >= 6 * 3600) && canExit(st).ok) {
+            const lv = st.level;
+            const val = st.valuation;
+            const res = S.exitStartup(st);
+            careerLog.push(`  ${fmt(t).padStart(7)}  Exit #${st.convergence.exits} após ${fmt(runT)} · nv ${lv} · val ${S.formatMoney(val)} · +${res.lp} LP · +${res.convergence} conv → ${st.convergence.points} (${currentEra(st).name})`);
+            if (res.newEra) mark(res.newEra.name, t);
+            // compra perks: o mais barato que couber, repetidamente
+            for (;;) {
+              const cand = LEGACY_PERKS.filter((d) => perkLevel(st, d.id) < d.maxLevel).sort((a, b) => perkCost(a, perkLevel(st, a.id)) - perkCost(b, perkLevel(st, b.id)))[0];
+              if (!cand || !buyPerk(st, cand.id).ok) break;
+            }
+            runStart = t;
+            lpCheck = 1;
+            st.comboCount = 0;
+          }
+        }
+      }
       if (st.singularityProgress !== undefined && (st.verticals['singularity_core'] || 0) > 0) {
         const r = S.boostSingularity(st);
         if (r.singularityCompleted) mark('SINGULARIDADE', t);
@@ -207,6 +242,11 @@ function run(p: Profile, seed: number) {
     if (st.singularityAchieved) break;
   }
 
+  if (CAREER) {
+    console.log(`\n--- carreira (${p.name}) ---`);
+    for (const l of careerLog) console.log(l);
+    console.log(`  agora: conv ${st.convergence.points} · ${currentEra(st).name} · nv ${st.level} · val ${S.formatMoney(st.valuation)} · exit renderia ${convergenceForExit(st)} conv`);
+  }
   return {
     profile: p.name,
     marks,
@@ -231,7 +271,7 @@ function run(p: Profile, seed: number) {
   };
 }
 
-for (const p of PROFILES) {
+for (const p of PROFILES.filter((x) => !process.env.SIM_PROFILE || x.name === process.env.SIM_PROFILE)) {
   const r = run(p, 1234);
   console.log(`\n=== Perfil ${r.profile} (${p.clickRate} toques/s, codando ${Math.round(p.codeShare * 100)}% do tempo) ===`);
   const entries = Object.entries(r.marks).sort((a, b) => a[1] - b[1]);

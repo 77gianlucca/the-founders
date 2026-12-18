@@ -14,7 +14,7 @@
 export const PACING = {
   /** XP para passar do nível L: xpBase × L^xpExp. */
   xpBase: 100,
-  xpExp: 2.6,
+  xpExp: 2.85,
   /** Multiplicador do XP ganho em compras (time, produto, casa, carro, escritório, VC). */
   purchaseXpMult: 0.15,
   /** Multiplicador do XP passivo (time trabalhando). */
@@ -22,13 +22,13 @@ export const PACING = {
   /** Multiplicador do XP de cada commit [ESPAÇO]. */
   clickXpMult: 1,
   /** Crescimento extra do custo de cada contratação/nível de produto (soma ao costMult). */
-  costGrowthBonus: 0.2,
+  costGrowthBonus: 0.4,
   /** Multiplicador do preço-base das verticais. */
   bigTicketMult: 1,
   /** Escala do termo de receita no valuation (adia as rodadas VC). */
   valuationArrScale: 0.05,
   /** Multiplicador da receita passiva (vendas + produtos + verticais). */
-  passiveCashMult: 0.15,
+  passiveCashMult: 0.12,
 
   // --- Energia / estresse do micro-loop ---
   /** Energia gasta por commit. */

@@ -738,3 +738,8 @@
   .ph-device { width: calc(100vw - 12px); padding: 6px; border-radius: 34px; }
   .ph-screen { border-radius: 28px; }
 }
+/* App Carreira */
+.ca-danger { border-color: var(--hx-alert, #ff3b6b) !important; background: rgba(255, 59, 107, .12) !important; }
+.ib-choice[disabled] { opacity: .55; cursor: not-allowed; }
+.qa-lock { opacity: .6; }
+.qa-desc { font-size: 11px; color: var(--hx-text-dim); line-height: 1.35; margin-top: 2px; }

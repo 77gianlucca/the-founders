@@ -50,6 +50,15 @@ import { createDilemmaState, sanitizeDilemmaState } from './systems/Dilemmas';
 import { createNemesisState, sanitizeNemesisState } from './systems/Nemesis';
 import { createChallengeState, sanitizeChallengeState, snapshot as challengeSnapshot, tickChallenges, type ChallengeCompletion } from './systems/Challenges';
 import { rewardCash } from './systems/Quests';
+import {
+  applyExitConvergence,
+  canExit,
+  careerMult,
+  createConvergenceState,
+  sanitizeConvergenceState,
+  verticalEraLock,
+  zoneEraLock,
+} from './systems/Convergence';
 import { createQuestState, sanitizeQuestState, syncQuestsSilently, checkQuests, type QuestCompletion } from './systems/Quests';
 import { PACING, noteSprint, purchaseXp, stressRelief, xpForLevel } from './systems/Pacing';
 import { getMacroMultipliers } from './systems/WorldSync';
@@ -101,7 +110,8 @@ export function getStarter(starterId: StarterId): StarterDef {
 }
 
 export function getPrestigeMult(state: GameState): number {
-  return Math.pow(2, Math.max(0, state.prestigeCount));
+  // Carreira de founder: +25% por Exit e ×2 por era (antes: ×2 por ciclo, explodia em poucos ciclos).
+  return careerMult(state);
 }
 
 export function createInitialState(): GameState {
@@ -156,6 +166,7 @@ export function createInitialState(): GameState {
     dilemmas: createDilemmaState(),
     nemesis: createNemesisState(),
     challenges: createChallengeState(),
+    convergence: createConvergenceState(),
 
     team: {},
     products: { claude_mvp: 1 },
@@ -267,6 +278,7 @@ export function loadState(): GameState {
       dilemmas: sanitizeDilemmaState(parsed.dilemmas),
       nemesis: sanitizeNemesisState(parsed.nemesis),
       challenges: sanitizeChallengeState(parsed.challenges),
+      convergence: sanitizeConvergenceState(parsed.convergence, parsed),
       critPity: sanitizeCritPity(parsed.critPity),
       comboCount: 0,
       rentStrikes: Number.isFinite(Number(parsed.rentStrikes))
@@ -311,10 +323,12 @@ export function startGameWithStarter(
   const preservedSound = state.soundEnabled;
   const preservedLegacy = state.legacy;
   const preservedFeats = state.feats;
+  const preservedConvergence = state.convergence;
 
   Object.assign(state, fresh);
   state.legacy = preservedLegacy ?? fresh.legacy;
   state.feats = preservedFeats ?? fresh.feats;
+  state.convergence = preservedConvergence ?? fresh.convergence;
 
   state.started = true;
   state.founderName = founderName.trim() || 'Founder';
@@ -1750,6 +1764,8 @@ export function openVertical(
   if (state.level < v.unlockLevel) {
     return { ok: false, reason: `Requer Nível ${v.unlockLevel}` };
   }
+  const eraLock = verticalEraLock(state, verticalId);
+  if (eraLock) return { ok: false, reason: eraLock };
 
   const cost = getVerticalCost(state, verticalId);
   if (state.cash < cost) {
@@ -2082,12 +2098,33 @@ export function boostSingularity(state: GameState): {
   };
 }
 
-export function triggerPrestigeCycle(state: GameState): GameState {
-  if (!state.singularityAchieved) {
+export interface ExitResult {
+  ok: boolean;
+  reason?: string;
+  lp?: number;
+  convergence?: number;
+  newEra?: import('./systems/Convergence').EraDef | null;
+}
+
+/** Exit (venda/IPO) da startup atual: substitui o antigo Prestige. Ver systems/Convergence.ts. */
+export function exitStartup(state: GameState): ExitResult {
+  const chk = canExit(state);
+  if (!chk.ok) return { ok: false, reason: chk.reason };
+  const lp = legacyPointsForExit(state);
+  const conv = applyExitConvergence(state);
+  triggerPrestigeCycle(state, true);
+  return { ok: true, lp, convergence: conv.gained, newEra: conv.newEra };
+}
+
+export function triggerPrestigeCycle(state: GameState, viaExit = false): GameState {
+  if (!viaExit) {
+    // Chamadas antigas (botão da vitória): passam pelo Exit para contar a Convergência.
+    exitStartup(state);
     return state;
   }
 
   const nextPrestige = state.prestigeCount + 1;
+  const preservedConvergence = state.convergence;
   // Serial Founder: LP do exit + legado e reputação (Trust Ledger) atravessam o ciclo.
   const earnedLp = legacyPointsForExit(state);
   const preservedLegacy = state.legacy;
@@ -2114,6 +2151,7 @@ export function triggerPrestigeCycle(state: GameState): GameState {
   state.legacy = preservedLegacy;
   state.trust = preservedTrust;
   state.feats = preservedFeats ?? state.feats;
+  state.convergence = preservedConvergence;
   // Desafios continuam (sem pagar de novo o que já completou), medidos a partir de agora.
   if (preservedChallenges) {
     state.challenges = preservedChallenges;
@@ -2187,6 +2225,8 @@ export function canTravelTo(state: GameState, zoneId: ZoneId): { ok: boolean; re
   if (state.level < zone.unlockLevel) {
     return { ok: false, reason: `Requer Nível ${zone.unlockLevel}` };
   }
+  const eraLock = zoneEraLock(state, zoneId);
+  if (eraLock) return { ok: false, reason: eraLock };
   return { ok: true };
 }
 

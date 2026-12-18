@@ -852,7 +852,7 @@ export class TravelAndRankModal {
   private renderLegacy(state: GameState): string {
     const lp = state.legacy.points;
     if (state.legacy.earnedTotal <= 0 && state.prestigeCount <= 0) {
-      return `<div class="tr-net-feed offline">${icon('crown')} <strong>Legado do Serial Founder</strong> — alcance a Singularidade e faça seu Exit (Prestige) para ganhar <strong>Legacy Points</strong> e comprar perks permanentes.</div>`;
+      return `<div class="tr-net-feed offline">${icon('crown')} <strong>Legado do Serial Founder</strong> — faça o Exit de uma startup (celular → Carreira, a partir do nível 20) para ganhar <strong>Legacy Points</strong> e comprar perks permanentes.</div>`;
     }
     const cards = LEGACY_PERKS.map((p) => {
       const lvl = perkLevel(state, p.id);

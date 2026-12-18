@@ -293,6 +293,8 @@ export interface GameState {
   nemesis: import('./systems/Nemesis').NemesisState;
   /** Desafios diários/semanais (systems/Challenges.ts). */
   challenges: import('./systems/Challenges').ChallengeState;
+  /** Carreira: Exits e Convergência AGI, nunca zera (systems/Convergence.ts). */
+  convergence: import('./systems/Convergence').ConvergenceState;
   /** Meses de aluguel atrasados seguidos (3 = despejo). Saves antigos: 0. */
   rentStrikes: number;
 

@@ -20,12 +20,13 @@ import {
   skipToWinter,
   startGameWithStarter,
   tickState,
-  triggerPrestigeCycle,
+  type ExitResult,
 } from './game/state';
 import { setExploring } from './game/systems/Pacing';
 import { noteOnboardingEvent } from './game/systems/Onboarding';
 import { checkAchievements, cosmeticById } from './game/systems/Achievements';
 import { tickDilemmas } from './game/systems/Dilemmas';
+import { currentEra } from './game/systems/Convergence';
 import { nemesisRival, tickNemesis } from './game/systems/Nemesis';
 import { tickQuests } from './game/state';
 import { DealNPCDef, GameState, LandmarkId, StatKey, ZoneId } from './game/types';
@@ -489,18 +490,7 @@ class TheFoundersApp {
       onSingularityVictory: () => {
         this.triggerSingularityCelebration();
       },
-      onPrestige: () => {
-        triggerPrestigeCycle(this.state);
-        saveState(this.state);
-        this.world.syncZone(this.state, true);
-        this.renderHUD();
-        this.pushToast(
-          `Ciclo Serial Founder #${this.state.prestigeCount}!`,
-          'Você renasceu com multiplicador permanente dobrado. Domine o mundo ainda mais rápido!',
-          'crown',
-          'success'
-        );
-      },
+      onPrestige: (res) => this.afterExit(res),
       onToast: (title, msg, opts) => this.pushToast(title, msg, opts?.icon, opts?.tone),
       onClose: () => this.renderHUD(),
     });
@@ -643,18 +633,30 @@ class TheFoundersApp {
     });
   }
 
+  /** Depois do Exit (app Carreira ou tela da Singularidade): a startup nova já está no estado. */
+  private afterExit(res?: ExitResult): void {
+    saveState(this.state);
+    this.world.syncZone(this.state, true);
+    this.renderHUD();
+    const c = this.state.convergence;
+    this.pushToast(
+      `Exit #${c.exits} concluído`,
+      `+${(res?.lp ?? 0).toLocaleString('pt-BR')} Legacy Points e +${(res?.convergence ?? 0).toLocaleString('pt-BR')} de Convergência AGI. Nova startup na ${currentEra(this.state).name}.`,
+      'rocket',
+      'success'
+    );
+    if (res?.newEra) {
+      this.pushToast(`Nova era: ${res.newEra.name}`, res.newEra.tagline, 'agi', 'success');
+      this.sfx.playGoodChoice();
+    }
+  }
+
   private triggerSingularityCelebration(): void {
     this.world.syncZone(this.state, false);
     this.spawnFloatingFX('A SINGULARIDADE FOI ALCANÇADA!', window.innerWidth * 0.5, window.innerHeight * 0.35, 'gold');
     this.locationModals.openSingularityVictory(
       this.state,
-      () => {
-        triggerPrestigeCycle(this.state);
-        saveState(this.state);
-        this.world.syncZone(this.state, true);
-        this.renderHUD();
-        this.pushToast(`Serial Founder #${this.state.prestigeCount}`, 'Novo ciclo iniciado com bônus permanente 2x!', 'crown', 'success');
-      },
+      (res) => this.afterExit(res),
       () => {
         this.renderHUD();
       }

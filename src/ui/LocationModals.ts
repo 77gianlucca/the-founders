@@ -1,3 +1,5 @@
+import { renderCareerApp } from './CareerApp';
+import { convergenceForExit, verticalEraLock } from '../game/systems/Convergence';
 import { renderInboxApp } from './InboxApp';
 import { resolveDilemma } from '../game/systems/Dilemmas';
 import { renderFeatsApp } from './FeatsApp';
@@ -60,7 +62,8 @@ import {
   openVertical,
   resolveClubActivity,
   restAtHome,
-  triggerPrestigeCycle,
+  exitStartup,
+  type ExitResult,
   upgradeHome,
   upgradeOffice,
   upgradeProduct,
@@ -86,7 +89,7 @@ export interface LocationCallbacks {
   onOpenCyber?: () => void;
   onCarEquipped: () => void;
   onSingularityVictory: () => void;
-  onPrestige: () => void;
+  onPrestige: (res?: ExitResult) => void;
   onToast: (title: string, msg: string, opts?: ToastOpts) => void;
   onClose: () => void;
 }
@@ -704,7 +707,9 @@ export class LocationModals {
   private lastClubOutcome: ClubOutcome | null = null;
 
   // Victory modal direct callbacks
-  private victoryOnPrestige: (() => void) | null = null;
+  private victoryOnPrestige: ((res?: ExitResult) => void) | null = null;
+  /** Exit armado (primeiro clique) no app Carreira; o segundo clique confirma. */
+  private careerExitArmed = false;
   private victoryOnContinue: (() => void) | null = null;
 
   /**
@@ -819,7 +824,7 @@ export class LocationModals {
 
   public openSingularityVictory(
     state: GameState,
-    onPrestige: () => void,
+    onPrestige: (res?: ExitResult) => void,
     onContinue: () => void
   ): void {
     ensureLocationModalStyles();
@@ -846,6 +851,7 @@ export class LocationModals {
   }
 
   public close(): void {
+    this.careerExitArmed = false;
     if (!this.overlay) return;
     const wasVictory = this.mode === 'victory';
     const wasPhone = this.mode === 'phone';
@@ -1690,7 +1696,7 @@ export class LocationModals {
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
           <span class="lm-pill amber">${icon('crown')}${icon('singularity')} SINGULARIDADE ALCANÇADA — RANKING GLOBAL #1!</span>
           <button type="button" class="lm-btn cosmic" data-action="open-victory">
-            ${icon('trophy')} Abrir Tela da Singularidade / Prestige 2x
+            ${icon('trophy')} Abrir Tela da Singularidade / Exit
           </button>
         </div>
       `;
@@ -1718,13 +1724,16 @@ export class LocationModals {
       const cost = getVerticalCost(state, v.id);
       const reqDef = v.requires ? VERTICALS.find((x) => x.id === v.requires) : undefined;
       const reqMet = !v.requires || (state.verticals[v.requires] || 0) > 0;
-      const levelMet = state.level >= v.unlockLevel;
+      const eraLock = verticalEraLock(state, v.id);
+      const levelMet = state.level >= v.unlockLevel && !eraLock;
       const canAfford = reqMet && levelMet && state.cash >= cost;
       const isSingularity = v.category === 'singularity';
 
       let btnLabel = lvl === 0 ? `${icon('rocket')} Lançar Vertical` : `${icon('arrowUp')} Expandir (Nv.${lvl + 1})`;
       if (!reqMet) {
         btnLabel = `${icon('lock')} Requer ${escapeHtml(reqDef ? reqDef.name : v.requires ?? '')}`;
+      } else if (eraLock) {
+        btnLabel = `${icon('lock')} ${escapeHtml(eraLock)}`;
       } else if (!levelMet) {
         btnLabel = `${icon('lock')} Requer Nível ${v.unlockLevel}`;
       } else if (isSingularity && lvl === 0) {
@@ -1955,6 +1964,8 @@ export class LocationModals {
         return renderFeatsApp(state);
       case 'inbox':
         return renderInboxApp(state, computeEconomy(state).totalCashPerSec);
+      case 'career':
+        return renderCareerApp(state, this.careerExitArmed);
       case 'dossier': {
         const starter = STARTERS.find((s) => s.id === state.starterId) ?? STARTERS[0];
         return renderDossier(state, starter.name, starter.element);
@@ -1963,7 +1974,7 @@ export class LocationModals {
   }
 
   private renderVictoryContent(state: GameState): string {
-    const nextPrestigeMult = Math.pow(2, state.prestigeCount + 1);
+    const nextConv = convergenceForExit(state);
     return `
       <div class="lm-victory-hero">
         <div style="font-size:3.2rem; line-height:1;">${icon('crown')}${icon('singularity')}</div>
@@ -1995,8 +2006,8 @@ export class LocationModals {
             <div class="lm-victory-stat-val" style="color:#fde68a;">${state.equity.toFixed(1)}%</div>
           </div>
           <div class="lm-victory-stat">
-            <div class="lm-victory-stat-label">Próximo Prestige</div>
-            <div class="lm-victory-stat-val" style="color:#f472b6;">${nextPrestigeMult}x Global</div>
+            <div class="lm-victory-stat-label">Convergência no Exit</div>
+            <div class="lm-victory-stat-val" style="color:#f472b6;">+${nextConv.toLocaleString('pt-BR')}</div>
           </div>
           <div class="lm-victory-stat" title="Legacy Points = ((Valuation × Equity) / 10^7)^0.65 × (1 + 0.2 · ciclo). Gaste em perks permanentes na aba Skills.">
             <div class="lm-victory-stat-label">Legacy Points no Exit</div>
@@ -2006,7 +2017,7 @@ export class LocationModals {
 
         <div class="lm-victory-actions">
           <button type="button" class="lm-btn cosmic" style="padding:13px 22px; font-size:0.95rem;" data-action="victory-prestige">
-            ${icon('refresh')} Novo Ciclo Serial Founder (Prestige ${nextPrestigeMult}x)
+            ${icon('refresh')} Fazer Exit e fundar a próxima startup
           </button>
           <button type="button" class="lm-btn ghost" style="padding:13px 22px; font-size:0.92rem;" data-action="victory-continue">
             ${icon('car')} Continuar Explorando a Cidade
@@ -2149,6 +2160,24 @@ export class LocationModals {
           this.render();
         }
       });
+    });
+
+    // Carreira: Exit em duas etapas (systems/Convergence.ts)
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="career-exit"]')?.addEventListener('click', () => {
+      this.careerExitArmed = true;
+      this.render();
+    });
+    this.overlay.querySelector<HTMLButtonElement>('[data-action="career-exit-confirm"]')?.addEventListener('click', () => {
+      this.careerExitArmed = false;
+      const cb = this.callbacks;
+      const res = exitStartup(state);
+      if (!res.ok) {
+        this.toast('Exit indisponível', res.reason ?? '', { icon: 'lock', tone: 'warn' });
+        this.render();
+        return;
+      }
+      this.close();
+      cb?.onPrestige(res);
     });
 
     // Dilemas (systems/Dilemmas.ts)
@@ -2389,14 +2418,14 @@ export class LocationModals {
     // Victory screen actions
     this.overlay.querySelector<HTMLButtonElement>('[data-action="victory-prestige"]')?.addEventListener('click', () => {
       const onPrestige = this.victoryOnPrestige ?? this.callbacks?.onPrestige ?? null;
-      triggerPrestigeCycle(state);
+      const res = exitStartup(state);
       this.teardownDom();
       this.mode = null;
       this.state = null;
       this.callbacks = null;
       this.victoryOnPrestige = null;
       this.victoryOnContinue = null;
-      onPrestige?.();
+      onPrestige?.(res);
     });
 
     this.overlay.querySelector<HTMLButtonElement>('[data-action="victory-continue"]')?.addEventListener('click', () => {

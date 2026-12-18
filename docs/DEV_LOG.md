@@ -261,6 +261,23 @@ custo extra +0,2 por unidade).
 
 ---
 
+## Fase 4 — Carreira longa: Exit e eras da IA (2026-12-18)
+
+Meta de design: Singularidade em ~6–8 semanas de jogo regular, não em 2 h.
+- `systems/Convergence.ts`: o Prestige virou **Exit** (celular → Carreira, a partir do nível 20,
+  confirmação em dois cliques). Cada Exit dá Legacy Points e **Convergência AGI**, que nunca zera.
+- 4 eras (SaaS 0 · IA Generativa 250 · Compute 1.100 · AGI 9.000 pontos). Cada era libera
+  verticais e destinos; o Projeto Singularidade só existe na Era AGI.
+- Multiplicador de carreira: +10% por Exit e ×1,5 por era (antes ×2 por ciclo, explodia).
+- Saves antigos: a era mínima sai do que a startup já possui (nada fica trancado).
+- Ritmo (`SIM_CAREER=1 npm run sim:playthrough`, só tempo ativo, sem ganho offline ainda):
+  ativo Singularidade em ~32 h (IA Gen 6 h, Compute 16 h, AGI 32 h); casual ~40 h.
+  Pacing: `xpExp` 2,85, `costGrowthBonus` 0,4, `passiveCashMult` 0,12.
+- Próximo: ganho offline + bônus de supervisão na base; depois mural/missões de rua com carga.
+  Ambos mudam a economia, então a calibragem da carreira deve ser refeita junto.
+
+---
+
 ## Problemas conhecidos / riscos
 
 - Visual não verificado em navegador pelo agente (sem screenshots). Valores de luz foram calibrados

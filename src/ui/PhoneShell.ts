@@ -1,3 +1,4 @@
+import { canExit } from '../game/systems/Convergence';
 import { activeSide } from '../game/systems/Quests';
 import { viewChallenges } from '../game/systems/Challenges';
 import { ACHIEVEMENTS, currentTitle, phoneTheme } from '../game/systems/Achievements';
@@ -19,7 +20,7 @@ import { icon, IconName, stripEmoji } from './icons';
  * atalhos externos usam `data-action="open-travel|open-rank|open-cyber"`.
  */
 
-export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests' | 'feats' | 'inbox';
+export type PhoneApp = 'home' | 'team' | 'products' | 'office' | 'vc' | 'empire' | 'house' | 'garage' | 'club' | 'dossier' | 'quests' | 'feats' | 'inbox' | 'career';
 
 interface AppTile {
   /** App interno (tela própria) ou atalho para outro painel do jogo. */
@@ -46,6 +47,7 @@ export const PHONE_APP_TITLES: Record<Exclude<PhoneApp, 'home'>, string> = {
   quests: 'Missões',
   feats: 'Conquistas',
   inbox: 'Mensagens',
+  career: 'Carreira',
 };
 
 const GRID: AppTile[] = [
@@ -76,6 +78,7 @@ const GRID: AppTile[] = [
   { app: 'garage', label: 'Garagem', title: 'Concessionária e garagem', icon: 'car', tint: ['#7c2d12', '#fb923c'] },
   { app: 'club', label: 'Club Zero', title: 'Networking e Dilema do Prisioneiro', icon: 'club', tint: ['#831843', '#f472b6'] },
   { app: 'feats', label: 'Conquistas', title: 'Conquistas, títulos e cosméticos', icon: 'medal', tint: ['#78350f', '#fbbf24'] },
+  { app: 'career', label: 'Carreira', title: 'Eras da IA, Exit e Convergência AGI', icon: 'rocket', tint: ['#3b0764', '#e879f9'], badge: (s) => (canExit(s).ok && s.convergence.exits === 0 ? '!' : null) },
   { app: 'dossier', label: 'Dossiê', title: 'Seu perfil de founder', icon: 'doc', tint: ['#334155', 'var(--hx-text-dim)'] },
 ];
 
